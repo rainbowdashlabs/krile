@@ -17,7 +17,7 @@ command-repo-owner-token-message-created =
     ||`{ $token }`||
     Request an update with `POST { $url }` and the header `Authorization: Bearer <token>`. While the token exists, Krile no longer checks this repository on its own.
 command-repo-owner-token-message-none = { $identifier } has no token.
-command-repo-owner-token-message-revoked = The token of { $identifier } is deleted. Krile checks the repository on its own again.
+command-repo-owner-token-message-revoked = The token of { $identifier } is deleted. Krile checks the repository on its own again once no repository in the same git repository has a token.
 command-repository-remove-message-notsubscribed = You are not subscribed to this repository.
 command-repository-remove-message-removed = Repository { $identifier } removed from guild.
 command-repository-reports-message-disabled = Update problems of repositories are no longer posted.

@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -31,13 +32,14 @@ import static org.mockito.Mockito.when;
 
 class RepoUpdateServiceTest {
     private static final String URL = "https://github.com/krile/tags.git";
+    private Configuration configuration;
     private RepositoryData repositories;
     private RepoUpdateService service;
     private ReportService reports;
 
     @BeforeEach
     void setUp() {
-        Configuration configuration = mock(Configuration.class, RETURNS_DEEP_STUBS);
+        configuration = mock(Configuration.class, RETURNS_DEEP_STUBS);
         repositories = mock(RepositoryData.class);
         when(repositories.leastUpdated(anyInt(), anyInt(), anyBoolean())).thenReturn(List.of());
         reports = mock(ReportService.class);
@@ -107,6 +109,24 @@ class RepoUpdateServiceTest {
         service.run();
 
         verify(reports, never()).report(any(), any());
+    }
+
+    @Test
+    void pollsTokenedUrlsWhileTheApiIsOff() {
+        when(configuration.main().api().enabled()).thenReturn(false);
+
+        service.run();
+
+        verify(repositories).leastUpdated(anyInt(), anyInt(), eq(true));
+    }
+
+    @Test
+    void leavesTokenedUrlsToTheApiWhileItRuns() {
+        when(configuration.main().api().enabled()).thenReturn(true);
+
+        service.run();
+
+        verify(repositories).leastUpdated(anyInt(), anyInt(), eq(false));
     }
 
     @Test
