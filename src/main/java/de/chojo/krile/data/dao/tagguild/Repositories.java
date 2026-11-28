@@ -54,9 +54,9 @@ public class Repositories {
     }
 
     /**
-     * Retrieves a guild repository by its ID.
+     * Retrieves a repository of this guild by its ID.
      *
-     * @param id The ID of the guild repository to retrieve.
+     * @param id The ID of the repository to retrieve. Repositories the guild does not use are not found.
      * @return An Optional containing the GuildRepository object representing the guild repository,
      * or an empty Optional if no matching repository was found.
      */
@@ -66,11 +66,11 @@ public class Repositories {
                 SELECT priority, r.id, url, identifier, directory
                 FROM guild_repository gr
                          LEFT JOIN repository r ON r.id = gr.repository_id
-                WHERE id = ?
-                ORDER BY priority""";
+                WHERE gr.guild_id = ?
+                  AND r.id = ?""";
 
         return query(select)
-                .single(call().bind(id))
+                .single(call().bind(guild.id()).bind(id))
                 .map(row -> GuildRepository.build(row, guild, configuration, categories, authors))
                 .first();
     }

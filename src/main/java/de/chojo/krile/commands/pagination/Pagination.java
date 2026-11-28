@@ -6,17 +6,20 @@
 
 package de.chojo.krile.commands.pagination;
 
+import de.chojo.krile.commands.Replies;
 import de.chojo.krile.util.Texts;
 import io.github.kaktushose.jdac.annotations.interactions.Button;
 import io.github.kaktushose.jdac.annotations.interactions.Interaction;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.ComponentEvent;
 import io.github.kaktushose.jdac.dispatching.reply.Component;
+import io.github.kaktushose.jdac.dispatching.reply.SendableReply;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Shows {@link Pages} one at a time, with buttons to the previous and the next page.
@@ -38,16 +41,35 @@ public class Pagination {
      */
     public static void reply(
             ReplyableEvent<?> event, Pages pages, boolean ephemeral, List<? extends ActionRowChildComponent> buttons) {
+        reply(event, pages, ephemeral, buttons, Optional.empty());
+    }
+
+    /**
+     * Replies with the first page and a further JDA-Commands component, such as a menu, in its own row.
+     *
+     * @param event     event to reply to
+     * @param pages     pages to show, at least one
+     * @param ephemeral whether only the user sees the reply
+     * @param buttons   further buttons shown in their own row, may be empty
+     * @param component further component, shown in its own row
+     */
+    public static void reply(
+            ReplyableEvent<?> event,
+            Pages pages,
+            boolean ephemeral,
+            List<? extends ActionRowChildComponent> buttons,
+            Optional<Component<?, ?, ?, ?>> component) {
         event.keyValueStore().put(STATE, new State(pages, 0));
         Texts texts = Texts.of(event);
-        event.with()
+        SendableReply reply = Replies.newMessage(event)
                 .ephemeral(ephemeral)
                 .builder(builder -> {
                     pages.render(0, builder, texts);
                     if (!buttons.isEmpty()) builder.addComponents(ActionRow.of(buttons));
                 })
-                .components(Component.button(Pagination.class, "previous"), Component.button(Pagination.class, "next"))
-                .reply();
+                .components(Component.button(Pagination.class, "previous"), Component.button(Pagination.class, "next"));
+        if (component.isPresent()) reply = reply.components(component.get());
+        reply.reply();
     }
 
     @Button(emoji = "◀️", style = ButtonStyle.SECONDARY)
@@ -63,7 +85,7 @@ public class Pagination {
     private void move(ComponentEvent event, int step) {
         State state = event.keyValueStore().getOrThrow(STATE, State.class);
         if (!state.pages().mayTurn(event.getUser().getIdLong())) {
-            event.with().editReply(false).keepComponents(false).ephemeral(true).reply("❌");
+            Replies.newMessage(event).ephemeral(true).reply("❌");
             return;
         }
         int page = Math.floorMod(state.current() + step, state.pages().count());

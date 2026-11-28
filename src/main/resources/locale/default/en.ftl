@@ -24,6 +24,7 @@ command-repository-reports-message-disabled = Update problems of repositories ar
 command-repository-reports-message-set = Update problems of repositories that belong to this server appear in { $channel } from now on.
 command-repository-update-message-cooldown = This repository was already checked in the last { $minutes } ({ $relative }) minutes. Please wait some time.
 command-repository-update-message-scheduled = Repository is scheduled for an update
+command-tag-related-placeholder = Related tags
 discover-description = Discover new tags and repositories
 discover-name = discover
 discover-repositories-description = Discover new repositories
