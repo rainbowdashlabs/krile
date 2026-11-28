@@ -71,17 +71,25 @@ public class RepoUpdateService implements Runnable {
         priorityQueue.add(repository.url());
     }
 
+    /**
+     * Updates the next queued repository. Errors are logged and never propagate, because an exception would cancel
+     * the fixed-rate schedule and stop every later update.
+     */
     @Override
     public void run() {
-        if (repositoryQueue.isEmpty()) {
-            schedule();
-        }
-        if (!priorityQueue.isEmpty()) {
-            update(priorityQueue.poll());
-            return;
-        }
-        if (!repositoryQueue.isEmpty()) {
-            update(repositoryQueue.poll());
+        try {
+            if (repositoryQueue.isEmpty()) {
+                schedule();
+            }
+            if (!priorityQueue.isEmpty()) {
+                update(priorityQueue.poll());
+                return;
+            }
+            if (!repositoryQueue.isEmpty()) {
+                update(repositoryQueue.poll());
+            }
+        } catch (RuntimeException e) {
+            log.error(LogNotify.NOTIFY_ADMIN, "Repository update failed", e);
         }
     }
 
@@ -92,8 +100,12 @@ public class RepoUpdateService implements Runnable {
      */
     private void update(String repository) {
         List<Repository> repositories = repositoryData.byUrl(repository);
+        if (repositories.isEmpty()) {
+            log.info("Skipping {}, its repositories were deleted", repository);
+            return;
+        }
 
-        Repository first = repositories.get(0);
+        Repository first = repositories.getFirst();
         log.info("Checking {} for updates", repository);
         try (var flat = RawRepository.remote(configuration, first.identifier(), true)) {
             if (flat.currentCommit().equals(first.data().get().commit())) {

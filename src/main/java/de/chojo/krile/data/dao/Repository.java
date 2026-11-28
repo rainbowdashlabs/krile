@@ -28,6 +28,8 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
 import static java.util.Objects.requireNonNullElse;
 
 public class Repository {
@@ -129,6 +131,26 @@ public class Repository {
 
     public Data data() {
         return data;
+    }
+
+    /**
+     * Counts the guilds that use this repository.
+     *
+     * @return the number of guilds
+     */
+    public int guildCount() {
+        return query("SELECT count(1) AS count FROM guild_repository WHERE repository_id = ?")
+                .single(call().bind(id))
+                .map(row -> row.getInt("count"))
+                .first()
+                .orElse(0);
+    }
+
+    /**
+     * Deletes the repository. Its tags, metadata, owners and the subscriptions of guilds go with it.
+     */
+    public void delete() {
+        query("DELETE FROM repository WHERE id = ?").single(call().bind(id)).delete();
     }
 
     public Meta meta() {

@@ -10,6 +10,7 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.util.CompletedCategory;
+import de.chojo.krile.data.util.CompletedRepository;
 import de.chojo.krile.data.util.RepositoryFilter;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -68,6 +69,29 @@ public class RepositoryData {
         var query = """
                 SELECT id, url, identifier, directory FROM repository WHERE id = ?""";
         return query(query).single(call().bind(id)).map(this::buildRepository).first();
+    }
+
+    /**
+     * Completes the repositories a user may manage, by identifier.
+     *
+     * @param userId id of the user
+     * @param all    whether the user may manage every repository, as bot owners do
+     * @param value  part of the identifier
+     * @return at most 25 matching repositories
+     */
+    public List<CompletedRepository> completeManaged(long userId, boolean all, String value) {
+        @Language("postgresql")
+        var select = """
+                SELECT id, identifier
+                FROM repository r
+                WHERE (? OR EXISTS(SELECT 1 FROM repository_owner o WHERE o.repository_id = r.id AND o.user_id = ?))
+                  AND identifier ILIKE '%%' || ? || '%%'
+                ORDER BY identifier
+                LIMIT 25""";
+        return query(select)
+                .single(call().bind(all).bind(userId).bind(value))
+                .map(row -> new CompletedRepository(row.getInt("id"), row.getString("identifier")))
+                .all();
     }
 
     /**

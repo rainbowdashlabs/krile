@@ -5,6 +5,13 @@ command-add-message-unknown = Unknown repository. Starting integration process.
 command-info-message-title = Information about Krile
 command-preview-modal-modal-field-label = Tag
 command-preview-modal-modal-label = Tag preview
+command-repo-owner-delete-confirm = Delete
+command-repo-owner-delete-message-confirm =
+    Delete { $identifier }? { $guilds ->
+        [one] One server uses it.
+       *[other] { $guilds } servers use it.
+    } Its tags are removed everywhere.
+command-repo-owner-delete-message-deleted = { $identifier } was deleted.
 command-repository-remove-message-notsubscribed = You are not subscribed to this repository.
 command-repository-remove-message-removed = Repository { $identifier } removed from guild.
 command-repository-update-message-cooldown = This repository was already checked in the last { $minutes } ({ $relative }) minutes. Please wait some time.
@@ -51,6 +58,7 @@ error-category-unknown = Unknown Category
 error-identifier-invalid = Invalid identifier
 error-repository-import = There was an internal error during the import.
 error-repository-notfound = No repository found.
+error-repository-notowner = You do not own this repository.
 error-repository-parsing =
     There was an error during parsing of the repository.
     { $error }
@@ -70,6 +78,12 @@ preview-url-description = Use a file from an url
 preview-url-name = url
 preview-url-options-url-description = Url to download
 preview-url-options-url-name = url
+repo-owner-delete-description = Delete a repository you own
+repo-owner-delete-name = delete
+repo-owner-delete-options-repository-description = repository identifier
+repo-owner-delete-options-repository-name = repository
+repo-owner-description = Manage repositories you own
+repo-owner-name = repo-owner
 repositories-description = Information about repositories on this server
 repositories-info-description = Information about a repository
 repositories-info-name = info

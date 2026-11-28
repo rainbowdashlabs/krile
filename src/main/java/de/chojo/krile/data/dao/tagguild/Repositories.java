@@ -11,6 +11,7 @@ import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.util.CompletedRepository;
 import org.intellij.lang.annotations.Language;
 
 import java.util.List;
@@ -155,6 +156,4 @@ public class Repositories {
                 })
                 .all();
     }
-
-    public record CompletedRepository(int id, String identifier) {}
 }

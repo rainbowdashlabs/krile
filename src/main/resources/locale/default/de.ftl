@@ -5,6 +5,13 @@ command-add-message-unknown = Unbekanntes Repository. Startet den Integrationspr
 command-info-message-title = Informationen über Krile
 command-preview-modal-modal-field-label = Tag
 command-preview-modal-modal-label = Tag Vorschau
+command-repo-owner-delete-confirm = Löschen
+command-repo-owner-delete-message-confirm =
+    { $identifier } löschen? { $guilds ->
+        [one] Ein Server nutzt es.
+       *[other] { $guilds } Server nutzen es.
+    } Seine Tags verschwinden überall.
+command-repo-owner-delete-message-deleted = { $identifier } wurde gelöscht.
 command-repository-remove-message-notsubscribed = Du bist für dieses Repository nicht angemeldet.
 command-repository-remove-message-removed = Projektarchiv { $identifier } aus der Gilde entfernt.
 command-repository-update-message-cooldown = Dieses Repository wurde bereits in den letzten { $minutes } ({ $relative }) Minuten geprüft. Bitte warte einige Zeit.
@@ -51,6 +58,7 @@ error-category-unknown = Unbekannte Kategorie
 error-identifier-invalid = Ungültiger Bezeichner
 error-repository-import = Während des Imports ist ein interner Fehler aufgetreten.
 error-repository-notfound = Kein Projektarchiv gefunden.
+error-repository-notowner = Dieses Repository gehört dir nicht.
 error-repository-parsing =
     Beim Parsen des Repositories ist ein Fehler aufgetreten.
     { $error }
@@ -70,6 +78,12 @@ preview-url-description = Lade einen Tag von einer URL
 preview-url-name = url
 preview-url-options-url-description = Url zum herunterladen
 preview-url-options-url-name = url
+repo-owner-delete-description = Lösche ein Repository, das dir gehört
+repo-owner-delete-name = löschen
+repo-owner-delete-options-repository-description = Repository-Bezeichner
+repo-owner-delete-options-repository-name = repository
+repo-owner-description = Verwalte Repositories, die dir gehören
+repo-owner-name = repo-owner
 repositories-description = Informationen über Repositories auf diesem Server
 repositories-info-description = Informationen über ein Repository
 repositories-info-name = info
