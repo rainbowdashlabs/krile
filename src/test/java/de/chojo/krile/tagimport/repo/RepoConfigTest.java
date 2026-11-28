@@ -95,4 +95,19 @@ class RepoConfigTest {
     void rejectsOverlongInvite() {
         assertThrows(JacksonException.class, () -> parse("invite: https://discord.gg/" + "a".repeat(65) + "\n"));
     }
+
+    @Test
+    void docsAreOptional() {
+        assertTrue(parse("name: tags\n").docs().isEmpty());
+        assertEquals(
+                List.of("docs", "wiki/pages"),
+                parse("docs: [docs, wiki/pages]\n").docs());
+    }
+
+    @Test
+    void rejectsBlankDocsEntries() {
+        assertThrows(JacksonException.class, () -> parse("docs: [\"\"]\n"));
+        assertThrows(JacksonException.class, () -> parse("docs: [\" \"]\n"));
+        assertThrows(JacksonException.class, () -> parse("docs:\n  -\n  - docs\n"));
+    }
 }

@@ -72,7 +72,8 @@ class RawRepositoryTest {
                 true,
                 oldConf.owners(),
                 oldConf.guild(),
-                oldConf.invite());
+                oldConf.invite(),
+                oldConf.docs());
         configuration.setAccessible(true);
         configuration.set(sub, newConf);
         List<RawTag> tags = sub.tags();

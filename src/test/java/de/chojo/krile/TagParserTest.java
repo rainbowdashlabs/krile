@@ -50,7 +50,7 @@ class TagParserTest {
 
     @Test
     void getAuthors() throws ImportException {
-        Collection<RawAuthor> rawAuthors = testTag.getAuthors();
+        Collection<RawAuthor> rawAuthors = testTag.fileMeta().authors();
         Assertions.assertEquals(1, rawAuthors.size());
     }
 

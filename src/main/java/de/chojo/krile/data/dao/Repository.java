@@ -119,14 +119,12 @@ public class Repository {
     }
 
     /**
-     * Generates a file link for the given path by appending the directory, identifier path, and
-     * repositoryLocation file path.
+     * Generates a link to a file of the repository.
      *
-     * @param path the path to generate a file link for
+     * @param path path of the file relative to the directory of this Krile repository, already URL-encoded
      * @return the generated file link
      */
     public String fileLink(String path) {
-        if (directory != null && !directory.isBlank()) path = directory + "/" + path;
         if (identifier.path() != null) path = identifier.path() + "/" + path;
         RepositoryLocation repositoryLocation =
                 configuration.main().repositories().find(identifier).get();
