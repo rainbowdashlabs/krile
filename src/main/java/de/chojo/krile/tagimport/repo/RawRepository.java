@@ -25,6 +25,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +54,8 @@ public class RawRepository {
     protected RawRepository(String url, Identifier identifier, Path root, Git git) {
         this.url = url;
         this.identifier = identifier;
-        this.root = root;
-        this.path = identifier.path() == null ? root : root.resolve(identifier.path());
+        this.root = root.toAbsolutePath().normalize();
+        this.path = identifier.path() == null ? this.root : this.root.resolve(identifier.path());
         this.git = git;
     }
 
@@ -163,7 +164,7 @@ public class RawRepository {
     public List<RawTag> tags() throws ParsingException, ImportException {
         RepoConfig configuration = configuration();
         try (var files = listFiles(tagPath(), configuration.deep())) {
-            List<Path> list = files.filter(p -> p.toFile().isFile())
+            List<Path> list = files.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
                     .filter(p -> p.toFile().getName().endsWith(".md"))
                     .filter(configuration::included)
                     .toList();
@@ -203,17 +204,66 @@ public class RawRepository {
      * @throws ParsingException if an error occurs while parsing the directory configuration
      */
     public Path tagPath() throws ParsingException {
-        return path.resolve(configuration().directory());
+        return contained(repositoryPath().resolve(configuration().directory()), "directory");
     }
 
     /**
-     * Relativizes the specified path relative to the root path.
+     * The directory of this Krile repository inside the git repository, the identifier's sub path.
+     *
+     * @return the directory
+     * @throws ParsingException when the sub path leaves the git repository
+     */
+    private Path repositoryPath() throws ParsingException {
+        return contained(path, "path");
+    }
+
+    /**
+     * Whether the real path of the nearest existing part of a path lies inside the repository. A final link is not
+     * followed when looking for that part, so a dangling link counts as outside.
+     *
+     * @param path the path to check
+     * @return true when the path stays inside the repository
+     */
+    private boolean realPathInside(Path path) {
+        Path existing = path;
+        while (existing != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) existing = existing.getParent();
+        if (existing == null) return false;
+        try {
+            return existing.toRealPath().startsWith(root.toRealPath());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Makes sure a path stays inside the cloned git repository, also after following symbolic links. A repository
+     * must not make Krile read files of the host, such as its configuration.
+     *
+     * @param candidate the path to check
+     * @param name      what the path is, for the error message
+     * @return the normalized path
+     * @throws ParsingException when the path leaves the repository
+     */
+    private Path contained(Path candidate, String name) throws ParsingException {
+        Path normalized = candidate.toAbsolutePath().normalize();
+        if (!normalized.startsWith(root) || !realPathInside(normalized))
+            throw new ParsingException("The %s leaves the repository.".formatted(name));
+        return normalized;
+    }
+
+    /**
+     * The path of a file relative to the root of the git repository, as git knows it. Symbolic links inside the
+     * repository are resolved, because git tracks the file under its real path.
      *
      * @param path the path to relativize
      * @return the relative path of the specified path
      */
     public Path relativize(Path path) {
-        return this.root.relativize(path);
+        try {
+            return root.toRealPath().relativize(path.toRealPath());
+        } catch (IOException e) {
+            return root.relativize(path.toAbsolutePath().normalize());
+        }
     }
 
     /**
@@ -324,10 +374,12 @@ public class RawRepository {
         // TODO: Probably a bot config value
         final String[] paths = new String[] {".krile", ".github", ".gitlab", ""};
         final String[] files = new String[] {"krile.yaml", "krile.yml", "krile.json"};
+        Path base = repositoryPath();
         for (String currPath : paths) {
             for (String currFile : files) {
-                Path resolved = path.resolve(currPath).resolve(currFile);
-                if (resolved.toFile().exists()) return resolved;
+                Path resolved = base.resolve(currPath).resolve(currFile);
+                if (Files.isRegularFile(resolved, LinkOption.NOFOLLOW_LINKS))
+                    return contained(resolved, "configuration");
             }
         }
         throw new ParsingException(

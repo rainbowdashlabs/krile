@@ -15,12 +15,15 @@ import de.chojo.krile.data.util.RepositoryFilter;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
+import de.chojo.krile.tagimport.repo.RemoteRepository;
 import de.chojo.krile.tagimport.repo.RepoConfig;
 import de.chojo.krile.util.Tokens;
+import de.chojo.logutil.marker.LogNotify;
 import de.chojo.sadu.mapper.wrapper.Row;
 import org.intellij.lang.annotations.Language;
 import org.slf4j.Logger;
 
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -156,15 +159,23 @@ public class RepositoryData {
         if (repository.isPresent()) return repository;
         log.info("Starting integration process for {}", identifier);
         progress.accept("command-add-message-unknown");
-        RawRepository rawRepository = RawRepository.remote(configuration, identifier);
-        log.info("Cloned repository");
-        progress.accept("command-add-message-parsing");
-        log.info("Creating database entry");
-        Optional<Repository> repo = create(rawRepository);
-        log.info("Inserting data");
-        repo.get().update(rawRepository);
-        log.info("Integration done.");
-        return repo;
+        RemoteRepository rawRepository = RawRepository.remote(configuration, identifier);
+        try {
+            log.info("Cloned repository");
+            progress.accept("command-add-message-parsing");
+            log.info("Creating database entry");
+            Optional<Repository> repo = create(rawRepository);
+            log.info("Inserting data");
+            repo.get().update(rawRepository);
+            log.info("Integration done.");
+            return repo;
+        } finally {
+            try {
+                rawRepository.close();
+            } catch (IOException e) {
+                log.error(LogNotify.NOTIFY_ADMIN, "Could not remove the clone of {}", identifier, e);
+            }
+        }
     }
 
     /**
