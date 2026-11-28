@@ -4,6 +4,7 @@ spotless = "8.12.0"
 shadow = "9.6.1"
 
 aether = "2.0.0"
+javalin = "7.3.0"
 jda = "6.7.0"
 jda-commands = "5.1.1"
 jgit = "7.8.1.202611041320-r"
@@ -22,6 +23,7 @@ mockito = "5.25.0"
 
 [libraries]
 aether-common = { module = "dev.chojo.aether:common", version.ref = "aether" }
+javalin = { module = "io.javalin:javalin", version.ref = "javalin" }
 jda = { module = "net.dv8tion:JDA", version.ref = "jda" }
 jda-commands = { module = "io.github.kaktushose:jda-commands", version.ref = "jda-commands" }
 jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }

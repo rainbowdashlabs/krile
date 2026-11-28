@@ -72,7 +72,7 @@ public class RepoUpdateService implements Runnable {
      *
      * @param repository the repository to be scheduled for update
      */
-    public void schedule(Repository repository) {
+    public synchronized void schedule(Repository repository) {
         if (priorityQueue.contains(repository.url())) return;
         repositoryQueue.remove(repository.url());
         priorityQueue.add(repository.url());
@@ -85,16 +85,8 @@ public class RepoUpdateService implements Runnable {
     @Override
     public void run() {
         try {
-            if (repositoryQueue.isEmpty()) {
-                schedule();
-            }
-            if (!priorityQueue.isEmpty()) {
-                update(priorityQueue.poll());
-                return;
-            }
-            if (!repositoryQueue.isEmpty()) {
-                update(repositoryQueue.poll());
-            }
+            String next = next();
+            if (next != null) update(next);
         } catch (RuntimeException e) {
             log.error(LogNotify.NOTIFY_ADMIN, "Repository update failed", e);
         }
@@ -180,12 +172,28 @@ public class RepoUpdateService implements Runnable {
     }
 
     /**
+     * Takes the next repository URL to update. Scheduled repositories come first, then the least recently updated
+     * ones. The queues are filled from the API and from commands as well, so access is synchronized.
+     *
+     * @return the URL, or null when nothing is to be updated
+     */
+    private synchronized String next() {
+        if (repositoryQueue.isEmpty()) {
+            schedule();
+        }
+        if (!priorityQueue.isEmpty()) return priorityQueue.poll();
+        return repositoryQueue.poll();
+    }
+
+    /**
      * Schedules the update of repositories.
      * The method adds the least updated repositories to the repository queue for further processing.
      */
     void schedule() {
-        repositoryQueue.addAll(
-                repositoryData.leastUpdated(configuration.main().repositories().check(), 10));
+        repositoryQueue.addAll(repositoryData.leastUpdated(
+                configuration.main().repositories().check(),
+                10,
+                !configuration.main().api().enabled()));
     }
 
     /**

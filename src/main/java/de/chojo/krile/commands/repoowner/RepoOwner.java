@@ -7,7 +7,10 @@
 package de.chojo.krile.commands.repoowner;
 
 import com.google.inject.Inject;
+import de.chojo.krile.api.ApiService;
 import de.chojo.krile.commands.repository.RepositoryCompletion;
+import de.chojo.krile.configuration.Configuration;
+import de.chojo.krile.configuration.elements.Api;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.service.Ownership;
@@ -40,11 +43,13 @@ public class RepoOwner {
     private static final String DELETE = "delete-repository";
     private final RepositoryData repositories;
     private final Ownership ownership;
+    private final Configuration configuration;
 
     @Inject
-    public RepoOwner(RepositoryData repositories, Ownership ownership) {
+    public RepoOwner(RepositoryData repositories, Ownership ownership, Configuration configuration) {
         this.repositories = repositories;
         this.ownership = ownership;
+        this.configuration = configuration;
     }
 
     @Command(value = "delete", desc = "Delete a repository you own")
@@ -83,7 +88,51 @@ public class RepoOwner {
                         entry("identifier", managed.get().identifier().toString()));
     }
 
-    @AutoComplete(value = "delete", options = "repository")
+    @Command(value = "token create", desc = "Create a token to request updates of a repository you own")
+    public void createToken(
+            CommandEvent event, @Param(name = "repository", value = "repository identifier") String repository) {
+        Api api = configuration.main().api();
+        if (!api.enabled()) {
+            event.reply("error-api-disabled");
+            return;
+        }
+        Optional<Repository> managed = managed(event.getUser().getIdLong(), repository);
+        if (managed.isEmpty()) {
+            event.reply("error-repository-notowner");
+            return;
+        }
+        String token = managed.get().token().create();
+        String path = ApiService.REFRESH_PATH.replace(
+                "{id}", String.valueOf(managed.get().id()));
+        event.reply(
+                "command-repo-owner-token-message-created",
+                entry("identifier", managed.get().identifier().toString()),
+                entry("token", token),
+                entry("url", api.url() + path));
+    }
+
+    @Command(value = "token revoke", desc = "Delete the token of a repository you own")
+    public void revokeToken(
+            CommandEvent event, @Param(name = "repository", value = "repository identifier") String repository) {
+        Optional<Repository> managed = managed(event.getUser().getIdLong(), repository);
+        if (managed.isEmpty()) {
+            event.reply("error-repository-notowner");
+            return;
+        }
+        if (managed.get().token().revoke()) {
+            event.reply(
+                    "command-repo-owner-token-message-revoked",
+                    entry("identifier", managed.get().identifier().toString()));
+        } else {
+            event.reply(
+                    "command-repo-owner-token-message-none",
+                    entry("identifier", managed.get().identifier().toString()));
+        }
+    }
+
+    @AutoComplete(
+            value = {"delete", "createToken", "revokeToken"},
+            options = "repository")
     public void completeRepository(AutoCompleteEvent event) {
         long user = event.getUser().getIdLong();
         RepositoryCompletion.replyRepositories(

@@ -16,6 +16,7 @@ import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
 import de.chojo.krile.tagimport.repo.RepoConfig;
+import de.chojo.krile.util.Tokens;
 import de.chojo.sadu.mapper.wrapper.Row;
 import org.intellij.lang.annotations.Language;
 import org.slf4j.Logger;
@@ -69,6 +70,22 @@ public class RepositoryData {
         var query = """
                 SELECT id, url, identifier, directory FROM repository WHERE id = ?""";
         return query(query).single(call().bind(id)).map(this::buildRepository).first();
+    }
+
+    /**
+     * Checks the API token of a repository without loading the repository.
+     *
+     * @param id    id of the repository
+     * @param token the presented token
+     * @return true when the repository has a token and it is this one
+     */
+    public boolean tokenMatches(int id, String token) {
+        return query("SELECT token_hash FROM repository_token WHERE repository_id = ?")
+                .single(call().bind(id))
+                .map(row -> row.getBytes("token_hash"))
+                .first()
+                .map(hash -> Tokens.matches(token, hash))
+                .orElse(false);
     }
 
     /**
@@ -234,18 +251,21 @@ public class RepositoryData {
      * @param check The number of minutes to check against the "checked" timestamp. Only repositories that have not been
      *              updated in the last "check" number of minutes will be included in the result.
      * @param limit The maximum number of repositories to be returned.
+     * @param withTokens Whether URLs with an API token are included. They are left out while the API runs, because
+     *                   their owners request updates through it.
      * @return A list of Repository objects representing the least recently updated repositories.
      */
-    public List<String> leastUpdated(int check, int limit) {
+    public List<String> leastUpdated(int check, int limit, boolean withTokens) {
         @Language("postgresql")
         var select = """
                 SELECT url
                 FROM repository_updates r
                 WHERE checked < now() AT TIME ZONE 'UTC' - (?::TEXT || ' MINUTES')::INTERVAL
+                  AND (NOT tokened OR ?)
                 ORDER BY checked
                 LIMIT ?""";
         return query(select)
-                .single(call().bind(check).bind(limit))
+                .single(call().bind(check).bind(withTokens).bind(limit))
                 .map(r -> r.getString("url"))
                 .all();
     }

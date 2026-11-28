@@ -13,6 +13,7 @@ import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.dao.repository.Data;
 import de.chojo.krile.data.dao.repository.Meta;
 import de.chojo.krile.data.dao.repository.RepositoryMeta;
+import de.chojo.krile.data.dao.repository.RepositoryToken;
 import de.chojo.krile.data.dao.repository.Tags;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -41,6 +42,7 @@ public class Repository {
     private final Data data;
     private final Meta meta;
     private final Tags tags;
+    private final RepositoryToken token;
 
     public Repository(
             int id,
@@ -58,6 +60,7 @@ public class Repository {
         data = new Data(this);
         meta = new Meta(this, categories);
         tags = new Tags(this, categories, authors);
+        token = new RepositoryToken(this);
     }
 
     public static Repository build(Row row, Configuration configuration, CategoryData categories, AuthorData authors)
@@ -159,6 +162,10 @@ public class Repository {
 
     public Tags tags() {
         return tags;
+    }
+
+    public RepositoryToken token() {
+        return token;
     }
 
     public String link() {

@@ -7,6 +7,8 @@ services:
       - postgres
     volumes:
       - ./config/:/app/config/
+    expose:
+      - 8080
   postgres:
     networks:
       - krile

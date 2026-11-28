@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
@@ -38,7 +39,7 @@ class RepoUpdateServiceTest {
     void setUp() {
         Configuration configuration = mock(Configuration.class, RETURNS_DEEP_STUBS);
         repositories = mock(RepositoryData.class);
-        when(repositories.leastUpdated(anyInt(), anyInt())).thenReturn(List.of());
+        when(repositories.leastUpdated(anyInt(), anyInt(), anyBoolean())).thenReturn(List.of());
         reports = mock(ReportService.class);
         service = new RepoUpdateService(configuration, repositories, reports);
         Repository repository = mock(Repository.class);

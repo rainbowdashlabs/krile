@@ -45,6 +45,7 @@ configurations.all {
 dependencies {
     implementation(libs.jgit)
     implementation(libs.aether.common)
+    implementation(libs.javalin)
     implementation(libs.jda)
     implementation(libs.jda.commands)
 

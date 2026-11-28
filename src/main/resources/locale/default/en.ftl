@@ -12,6 +12,12 @@ command-repo-owner-delete-message-confirm =
        *[other] { $guilds } servers use it.
     } Its tags are removed everywhere.
 command-repo-owner-delete-message-deleted = { $identifier } was deleted.
+command-repo-owner-token-message-created =
+    New token for { $identifier }. It is shown only this once:
+    ||`{ $token }`||
+    Request an update with `POST { $url }` and the header `Authorization: Bearer <token>`. While the token exists, Krile no longer checks this repository on its own.
+command-repo-owner-token-message-none = { $identifier } has no token.
+command-repo-owner-token-message-revoked = The token of { $identifier } is deleted. Krile checks the repository on its own again.
 command-repository-remove-message-notsubscribed = You are not subscribed to this repository.
 command-repository-remove-message-removed = Repository { $identifier } removed from guild.
 command-repository-reports-message-disabled = Update problems of repositories are no longer posted.
@@ -59,6 +65,7 @@ embeds-repository-community = Community server
 embeds-repository-last-checked = Last Updated
 embeds-repository-last-update = Last Checked
 embeds-tag-author = ID: { $id } Repository: { $identifier }
+error-api-disabled = The API of this Krile is disabled, so tokens cannot be used.
 error-category-unknown = Unknown Category
 error-identifier-invalid = Invalid identifier
 error-report-channel-permissions = Krile cannot post embeds in { $channel }. Allow Krile to send messages and embed links there first.
@@ -90,6 +97,16 @@ repo-owner-delete-options-repository-description = repository identifier
 repo-owner-delete-options-repository-name = repository
 repo-owner-description = Manage repositories you own
 repo-owner-name = repo-owner
+repo-owner-token-create-description = Create a token to request updates of a repository you own
+repo-owner-token-create-name = create
+repo-owner-token-create-options-repository-description = repository identifier
+repo-owner-token-create-options-repository-name = repository
+repo-owner-token-description = Manage the API token of a repository you own
+repo-owner-token-name = token
+repo-owner-token-revoke-description = Delete the token of a repository you own
+repo-owner-token-revoke-name = revoke
+repo-owner-token-revoke-options-repository-description = repository identifier
+repo-owner-token-revoke-options-repository-name = repository
 repositories-description = Information about repositories on this server
 repositories-info-description = Information about a repository
 repositories-info-name = info
