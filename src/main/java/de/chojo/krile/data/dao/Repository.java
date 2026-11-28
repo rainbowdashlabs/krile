@@ -13,6 +13,7 @@ import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.dao.repository.Data;
 import de.chojo.krile.data.dao.repository.Meta;
 import de.chojo.krile.data.dao.repository.RepositoryMeta;
+import de.chojo.krile.data.dao.repository.RepositoryToken;
 import de.chojo.krile.data.dao.repository.Tags;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -21,11 +22,15 @@ import de.chojo.krile.util.Texts;
 import de.chojo.sadu.mapper.wrapper.Row;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.UserSnowflake;
 import net.dv8tion.jda.api.utils.TimeFormat;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
 import static java.util.Objects.requireNonNullElse;
 
 public class Repository {
@@ -37,6 +42,7 @@ public class Repository {
     private final Data data;
     private final Meta meta;
     private final Tags tags;
+    private final RepositoryToken token;
 
     public Repository(
             int id,
@@ -54,6 +60,7 @@ public class Repository {
         data = new Data(this);
         meta = new Meta(this, categories);
         tags = new Tags(this, categories, authors);
+        token = new RepositoryToken(this);
     }
 
     public static Repository build(Row row, Configuration configuration, CategoryData categories, AuthorData authors)
@@ -129,12 +136,36 @@ public class Repository {
         return data;
     }
 
+    /**
+     * Counts the guilds that use this repository.
+     *
+     * @return the number of guilds
+     */
+    public int guildCount() {
+        return query("SELECT count(1) AS count FROM guild_repository WHERE repository_id = ?")
+                .single(call().bind(id))
+                .map(row -> row.getInt("count"))
+                .first()
+                .orElse(0);
+    }
+
+    /**
+     * Deletes the repository. Its tags, metadata, owners and the subscriptions of guilds go with it.
+     */
+    public void delete() {
+        query("DELETE FROM repository WHERE id = ?").single(call().bind(id)).delete();
+    }
+
     public Meta meta() {
         return meta;
     }
 
     public Tags tags() {
         return tags;
+    }
+
+    public RepositoryToken token() {
+        return token;
     }
 
     public String link() {
@@ -170,6 +201,20 @@ public class Repository {
         builder.addField(texts.get("words-public"), texts.get(meta.visible() ? "words-yes" : "words-no"), true);
         if (!categories.isEmpty()) builder.addField(texts.get("words-categories"), String.join(", ", categories), true);
         builder.addField(texts.get("words-tags"), String.valueOf(tags.count()), true);
+        List<Long> owners = this.meta.owners().all();
+        if (!owners.isEmpty()) {
+            builder.addField(
+                    texts.get("words-owners"),
+                    owners.stream()
+                            .map(UserSnowflake::fromId)
+                            .map(UserSnowflake::getAsMention)
+                            .collect(Collectors.joining(", ")),
+                    true);
+        }
+        if (meta.invite() != null) {
+            builder.addField(
+                    texts.get("embeds-repository-community"), "[%s](%s)".formatted(meta.invite(), meta.invite()), true);
+        }
         builder.addBlankField(false);
         builder.addField(
                 texts.get("words-status"), "%s / %s".formatted(data.commit().substring(0, 8), data.branch()), true);

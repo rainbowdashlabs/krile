@@ -10,11 +10,13 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.util.CompletedCategory;
+import de.chojo.krile.data.util.CompletedRepository;
 import de.chojo.krile.data.util.RepositoryFilter;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
 import de.chojo.krile.tagimport.repo.RepoConfig;
+import de.chojo.krile.util.Tokens;
 import de.chojo.sadu.mapper.wrapper.Row;
 import org.intellij.lang.annotations.Language;
 import org.slf4j.Logger;
@@ -68,6 +70,45 @@ public class RepositoryData {
         var query = """
                 SELECT id, url, identifier, directory FROM repository WHERE id = ?""";
         return query(query).single(call().bind(id)).map(this::buildRepository).first();
+    }
+
+    /**
+     * Checks the API token of a repository without loading the repository.
+     *
+     * @param id    id of the repository
+     * @param token the presented token
+     * @return true when the repository has a token and it is this one
+     */
+    public boolean tokenMatches(int id, String token) {
+        return query("SELECT token_hash FROM repository_token WHERE repository_id = ?")
+                .single(call().bind(id))
+                .map(row -> row.getBytes("token_hash"))
+                .first()
+                .map(hash -> Tokens.matches(token, hash))
+                .orElse(false);
+    }
+
+    /**
+     * Completes the repositories a user may manage, by identifier.
+     *
+     * @param userId id of the user
+     * @param all    whether the user may manage every repository, as bot owners do
+     * @param value  part of the identifier
+     * @return at most 25 matching repositories
+     */
+    public List<CompletedRepository> completeManaged(long userId, boolean all, String value) {
+        @Language("postgresql")
+        var select = """
+                SELECT id, identifier
+                FROM repository r
+                WHERE (? OR EXISTS(SELECT 1 FROM repository_owner o WHERE o.repository_id = r.id AND o.user_id = ?))
+                  AND identifier ILIKE '%%' || ? || '%%'
+                ORDER BY identifier
+                LIMIT 25""";
+        return query(select)
+                .single(call().bind(all).bind(userId).bind(value))
+                .map(row -> new CompletedRepository(row.getInt("id"), row.getString("identifier")))
+                .all();
     }
 
     /**
@@ -210,18 +251,21 @@ public class RepositoryData {
      * @param check The number of minutes to check against the "checked" timestamp. Only repositories that have not been
      *              updated in the last "check" number of minutes will be included in the result.
      * @param limit The maximum number of repositories to be returned.
+     * @param withTokens Whether URLs with an API token are included. They are left out while the API runs, because
+     *                   their owners request updates through it.
      * @return A list of Repository objects representing the least recently updated repositories.
      */
-    public List<String> leastUpdated(int check, int limit) {
+    public List<String> leastUpdated(int check, int limit, boolean withTokens) {
         @Language("postgresql")
         var select = """
                 SELECT url
                 FROM repository_updates r
                 WHERE checked < now() AT TIME ZONE 'UTC' - (?::TEXT || ' MINUTES')::INTERVAL
+                  AND (NOT tokened OR ?)
                 ORDER BY checked
                 LIMIT ?""";
         return query(select)
-                .single(call().bind(check).bind(limit))
+                .single(call().bind(check).bind(withTokens).bind(limit))
                 .map(r -> r.getString("url"))
                 .all();
     }

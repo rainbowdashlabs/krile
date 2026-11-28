@@ -5,8 +5,23 @@ command-add-message-unknown = Unknown repository. Starting integration process.
 command-info-message-title = Information about Krile
 command-preview-modal-modal-field-label = Tag
 command-preview-modal-modal-label = Tag preview
+command-repo-owner-delete-confirm = Delete
+command-repo-owner-delete-message-confirm =
+    Delete { $identifier }? { $guilds ->
+        [one] One server uses it.
+       *[other] { $guilds } servers use it.
+    } Its tags are removed everywhere.
+command-repo-owner-delete-message-deleted = { $identifier } was deleted.
+command-repo-owner-token-message-created =
+    New token for { $identifier }. It is shown only this once:
+    ||`{ $token }`||
+    Request an update with `POST { $url }` and the header `Authorization: Bearer <token>`. While the token exists, Krile no longer checks this repository on its own.
+command-repo-owner-token-message-none = { $identifier } has no token.
+command-repo-owner-token-message-revoked = The token of { $identifier } is deleted. Krile checks the repository on its own again once no repository in the same git repository has a token.
 command-repository-remove-message-notsubscribed = You are not subscribed to this repository.
 command-repository-remove-message-removed = Repository { $identifier } removed from guild.
+command-repository-reports-message-disabled = Update problems of repositories are no longer posted.
+command-repository-reports-message-set = Update problems of repositories that belong to this server appear in { $channel } from now on.
 command-repository-update-message-cooldown = This repository was already checked in the last { $minutes } ({ $relative }) minutes. Please wait some time.
 command-repository-update-message-scheduled = Repository is scheduled for an update
 discover-description = Discover new tags and repositories
@@ -43,13 +58,20 @@ discover-tags-search-options-language-description = language of the repository c
 discover-tags-search-options-language-name = language
 discover-tags-search-options-name-description = Part of the tag name
 discover-tags-search-options-name-name = name
+embeds-report-failed = Update failed
+embeds-report-last-commit = Last imported commit
+embeds-report-recovered = Updates work again
+embeds-repository-community = Community server
 embeds-repository-last-checked = Last Updated
 embeds-repository-last-update = Last Checked
 embeds-tag-author = ID: { $id } Repository: { $identifier }
+error-api-disabled = The API of this Krile is disabled, so tokens cannot be used.
 error-category-unknown = Unknown Category
 error-identifier-invalid = Invalid identifier
+error-report-channel-permissions = Krile cannot post embeds in { $channel }. Allow Krile to send messages and embed links there first.
 error-repository-import = There was an internal error during the import.
 error-repository-notfound = No repository found.
+error-repository-notowner = You do not own this repository.
 error-repository-parsing =
     There was an error during parsing of the repository.
     { $error }
@@ -69,6 +91,22 @@ preview-url-description = Use a file from an url
 preview-url-name = url
 preview-url-options-url-description = Url to download
 preview-url-options-url-name = url
+repo-owner-delete-description = Delete a repository you own
+repo-owner-delete-name = delete
+repo-owner-delete-options-repository-description = repository identifier
+repo-owner-delete-options-repository-name = repository
+repo-owner-description = Manage repositories you own
+repo-owner-name = repo-owner
+repo-owner-token-create-description = Create a token to request updates of a repository you own
+repo-owner-token-create-name = create
+repo-owner-token-create-options-repository-description = repository identifier
+repo-owner-token-create-options-repository-name = repository
+repo-owner-token-description = Manage the API token of a repository you own
+repo-owner-token-name = token
+repo-owner-token-revoke-description = Delete the token of a repository you own
+repo-owner-token-revoke-name = revoke
+repo-owner-token-revoke-options-repository-description = repository identifier
+repo-owner-token-revoke-options-repository-name = repository
 repositories-description = Information about repositories on this server
 repositories-info-description = Information about a repository
 repositories-info-name = info
@@ -103,6 +141,14 @@ repository-remove-description = Remove a repository
 repository-remove-name = remove
 repository-remove-options-repository-description = repository identifier
 repository-remove-options-repository-name = repository
+repository-reports-channel-description = Post update problems of repositories that belong to this server into a channel
+repository-reports-channel-name = channel
+repository-reports-channel-options-channel-description = channel for the reports
+repository-reports-channel-options-channel-name = channel
+repository-reports-description = Reports about repositories that belong to this server
+repository-reports-disable-description = Stop posting update problems of repositories
+repository-reports-disable-name = disable
+repository-reports-name = reports
 repository-update-description = Manually update a repository
 repository-update-name = update
 repository-update-options-repository-description = repository identifier
@@ -132,6 +178,7 @@ words-language = Language
 words-links = Links
 words-modified = modified
 words-no = No
+words-owners = Owners
 words-public = Public
 words-repositories = Repositories
 words-repository = Repository

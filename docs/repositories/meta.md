@@ -18,6 +18,9 @@ directory: tags
 include: ["included_tag"]
 exclude: ["excluded_tag"]
 deep: true
+owners: [123456789012345678]
+guild: 987654321098765432
+invite: https://discord.gg/abcdef
 ```
 
 ## Options
@@ -86,3 +89,29 @@ You may only set include or exclude
 
 This changes if files in subdirectories of [`directory`](#directory) are processed.
 The default is `false`.
+
+### owners
+
+**type:** `number list`
+
+The Discord user ids of the people who own this repository.
+Owners can [delete](ownership.md#delete-a-repository) the repository and create [API tokens](api.md) for it.
+You can list up to 25 owners.
+
+To copy a user id, turn on the developer mode in the Discord settings and right-click the user.
+
+### guild
+
+**type:** `number`
+
+The id of the Discord server responsible for this repository.
+That server can receive [reports](reports.md) when the repository can no longer be updated.
+
+### invite
+
+**type:** `text`
+
+An invite to your Discord server, shown in the repository info.
+It has to be a Discord invite link starting with `https://`, like `https://discord.gg/abcdef` or
+`https://discord.com/invite/abcdef`.
+Other links stop the import with an error.

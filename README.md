@@ -25,6 +25,23 @@ release, `dev` follows the `main` branch.
 converted to `config/config.yml` on the first start. Remove `-Dbot.config=config/config.json` or
 `BOT_CONFIG=config/config.json` from older start commands first: the bot refuses to start while it is set.
 
+### Update API
+
+Repository owners can request updates over HTTP with a token. The API is off by default; turn it on in
+`config/config.yml`:
+
+```yaml
+api:
+  enabled: true
+  host: 0.0.0.0
+  port: 8080
+  url: https://krile.example.com
+```
+
+`url` is optional: the public address shown to owners together with their token. Without it, owners only see the
+path. The API uses plain HTTP, so put it behind a reverse proxy with TLS, which is also the place for rate limiting.
+[`compose.yml`](compose.yml) exposes the port inside its network only.
+
 ## Build
 
 Java 25 is required.

@@ -10,6 +10,7 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
+import de.chojo.krile.data.util.CompletedRepository;
 import de.chojo.krile.util.Numbers;
 import dev.chojo.aether.common.completion.Choice;
 import dev.chojo.aether.common.completion.Completion;
@@ -33,9 +34,29 @@ public final class RepositoryCompletion {
      * @param guild guild whose repositories are offered
      */
     public static void complete(AutoCompleteEvent event, TagGuild guild) {
-        event.replyChoices(guild.repositories().complete(event.getValue()).stream()
+        replyRepositories(event, guild.repositories().complete(event.getValue()));
+    }
+
+    /**
+     * Replies with repositories, named by identifier and carrying the repository id as value.
+     *
+     * @param event        autocomplete event
+     * @param repositories repositories to offer
+     */
+    public static void replyRepositories(AutoCompleteEvent event, List<CompletedRepository> repositories) {
+        event.replyChoices(repositories.stream()
                 .map(repository -> new Command.Choice(repository.identifier(), repository.id()))
                 .toList());
+    }
+
+    /**
+     * Reads the repository id from the value of a repository option.
+     *
+     * @param value option value, the id chosen from the completion
+     * @return the id, or empty when the value is no id
+     */
+    public static Optional<Integer> id(String value) {
+        return Numbers.parseInt(value.trim());
     }
 
     /**
@@ -46,7 +67,7 @@ public final class RepositoryCompletion {
      * @return the repository, or empty when the value is no id of a repository of the guild
      */
     public static Optional<GuildRepository> resolve(TagGuild guild, String value) {
-        return Numbers.parseInt(value.trim()).flatMap(id -> guild.repositories().byId(id));
+        return id(value).flatMap(id -> guild.repositories().byId(id));
     }
 
     /**

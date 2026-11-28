@@ -14,6 +14,7 @@ import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.service.RepoUpdateService;
+import de.chojo.krile.service.report.ReportService;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.logutil.marker.LogNotify;
@@ -26,6 +27,7 @@ import io.github.kaktushose.jdac.annotations.interactions.ReplyConfig;
 import io.github.kaktushose.jdac.dispatching.events.interactions.AutoCompleteEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
 import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.utils.TimeFormat;
 import org.slf4j.Logger;
@@ -171,6 +173,26 @@ public class Repository {
             options = "repository")
     public void completeGuildRepository(AutoCompleteEvent event) {
         RepositoryCompletion.complete(event, guilds.guild(event.getGuild()));
+    }
+
+    @Command(
+            value = "reports channel",
+            desc = "Post update problems of repositories that belong to this server into a channel")
+    public void reportsChannel(
+            CommandEvent event,
+            @Param(name = "channel", value = "channel for the reports") GuildMessageChannel channel) {
+        if (!ReportService.canPost(channel)) {
+            event.reply("error-report-channel-permissions", entry("channel", channel.getAsMention()));
+            return;
+        }
+        guilds.reportChannel(event.getGuild().getIdLong(), channel.getIdLong());
+        event.reply("command-repository-reports-message-set", entry("channel", channel.getAsMention()));
+    }
+
+    @Command(value = "reports disable", desc = "Stop posting update problems of repositories")
+    public void reportsDisable(CommandEvent event) {
+        guilds.disableReports(event.getGuild().getIdLong());
+        event.reply("command-repository-reports-message-disabled");
     }
 
     private void add(CommandEvent event, Identifier identifier) {

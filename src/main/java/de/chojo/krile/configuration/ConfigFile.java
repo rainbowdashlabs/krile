@@ -6,6 +6,7 @@
 
 package de.chojo.krile.configuration;
 
+import de.chojo.krile.configuration.elements.Api;
 import de.chojo.krile.configuration.elements.BaseSettings;
 import de.chojo.krile.configuration.elements.Database;
 import de.chojo.krile.configuration.elements.Repositories;
@@ -16,6 +17,7 @@ public class ConfigFile {
     private Database database = new Database();
     private Repositories repositories = new Repositories();
     private Links links = new Links();
+    private Api api = new Api();
 
     public BaseSettings baseSettings() {
         return baseSettings;
@@ -31,5 +33,9 @@ public class ConfigFile {
 
     public Links links() {
         return links;
+    }
+
+    public Api api() {
+        return api;
     }
 }

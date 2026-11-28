@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static java.util.Collections.emptyList;
 import static java.util.Objects.requireNonNullElse;
@@ -27,7 +28,17 @@ public record RepoConfig(
         @Nullable String language,
         List<String> include,
         List<String> exclude,
-        boolean deep) {
+        boolean deep,
+        List<Long> owners,
+        @Nullable Long guild,
+        @Nullable String invite) {
+    /**
+     * Most owners a repository may list, so they fit into one field of the repository info.
+     */
+    public static final int MAX_OWNERS = 25;
+
+    private static final Pattern INVITE =
+            Pattern.compile("^https://(?:www\\.)?(?:discord\\.gg|discord(?:app)?\\.com/invite)/[A-Za-z0-9-]{1,64}/?$");
 
     /**
      * Creates a new {@code RepoConfig} object with the given parameters.
@@ -41,7 +52,12 @@ public record RepoConfig(
      * @param include     the list of files to include in the repository
      * @param exclude     the list of files to exclude from the repository
      * @param deep        whether to include subdirectories in the repository
+     * @param owners      Discord user ids of the users who own the repository
+     * @param guild       id of the Discord guild responsible for the repository
+     * @param invite      invite to that guild, a {@code discord.gg} or {@code discord.com/invite} link
      * @return a new {@code RepoConfig} object with the given parameters
+     * @throws IllegalArgumentException when the invite is no Discord invite link, an owner or the guild is no id, or
+     *                                  more than {@link #MAX_OWNERS} owners are listed
      */
     @JsonCreator
     public static RepoConfig create(
@@ -53,7 +69,24 @@ public record RepoConfig(
             @JsonProperty("directory") String directory,
             @JsonProperty("include") List<String> include,
             @JsonProperty("exclude") List<String> exclude,
-            @JsonProperty("deep") Boolean deep) {
+            @JsonProperty("deep") Boolean deep,
+            @JsonProperty("owners") List<Long> owners,
+            @JsonProperty("guild") Long guild,
+            @JsonProperty("invite") String invite) {
+        List<Long> ownerIds = requireNonNullElse(owners, emptyList());
+        if (ownerIds.size() > MAX_OWNERS) {
+            throw new IllegalArgumentException("owners may list at most %d users".formatted(MAX_OWNERS));
+        }
+        if (ownerIds.stream().anyMatch(owner -> owner == null || owner <= 0)) {
+            throw new IllegalArgumentException("owners must only contain Discord user ids");
+        }
+        if (guild != null && guild <= 0) {
+            throw new IllegalArgumentException("guild must be a Discord guild id");
+        }
+        if (invite != null && !INVITE.matcher(invite).matches()) {
+            throw new IllegalArgumentException(
+                    "invite must be a Discord invite link like https://discord.gg/abc, not " + invite);
+        }
         return new RepoConfig(
                 name,
                 description,
@@ -63,7 +96,10 @@ public record RepoConfig(
                 language,
                 requireNonNullElse(include, emptyList()),
                 requireNonNullElse(exclude, emptyList()),
-                requireNonNullElse(deep, false));
+                requireNonNullElse(deep, false),
+                List.copyOf(ownerIds),
+                guild,
+                invite);
     }
 
     /**
