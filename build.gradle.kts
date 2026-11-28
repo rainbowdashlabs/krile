@@ -35,6 +35,8 @@ spotless {
     }
 }
 
+val mockitoAgent: Configuration = configurations.create("mockitoAgent")
+
 configurations.all {
     exclude(group = "org.slf4j", module = "slf4j-simple")
     exclude(group = "club.minnced", module = "opus-java")
@@ -62,6 +64,10 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.mockito)
+    mockitoAgent(libs.mockito) { isTransitive = false }
     testCompileOnly(libs.jetbrains.annotations)
 }
 
@@ -84,6 +90,7 @@ tasks {
 
     test {
         useJUnitPlatform()
+        jvmArgs("-javaagent:${mockitoAgent.asPath}")
         testLogging {
             events("passed", "skipped", "failed")
         }

@@ -21,10 +21,12 @@ import de.chojo.krile.util.Texts;
 import de.chojo.sadu.mapper.wrapper.Row;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.UserSnowflake;
 import net.dv8tion.jda.api.utils.TimeFormat;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static java.util.Objects.requireNonNullElse;
 
@@ -170,6 +172,20 @@ public class Repository {
         builder.addField(texts.get("words-public"), texts.get(meta.visible() ? "words-yes" : "words-no"), true);
         if (!categories.isEmpty()) builder.addField(texts.get("words-categories"), String.join(", ", categories), true);
         builder.addField(texts.get("words-tags"), String.valueOf(tags.count()), true);
+        List<Long> owners = this.meta.owners().all();
+        if (!owners.isEmpty()) {
+            builder.addField(
+                    texts.get("words-owners"),
+                    owners.stream()
+                            .map(UserSnowflake::fromId)
+                            .map(UserSnowflake::getAsMention)
+                            .collect(Collectors.joining(", ")),
+                    true);
+        }
+        if (meta.invite() != null) {
+            builder.addField(
+                    texts.get("embeds-repository-community"), "[%s](%s)".formatted(meta.invite(), meta.invite()), true);
+        }
         builder.addBlankField(false);
         builder.addField(
                 texts.get("words-status"), "%s / %s".formatted(data.commit().substring(0, 8), data.branch()), true);

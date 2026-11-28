@@ -19,10 +19,12 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 public class Meta {
     private final Repository repository;
     private final RepositoryCategories categories;
+    private final RepositoryOwners owners;
 
     public Meta(Repository repository, CategoryData categories) {
         this.repository = repository;
         this.categories = new RepositoryCategories(this, categories);
+        this.owners = new RepositoryOwners(this);
     }
 
     /**
@@ -35,14 +37,16 @@ public class Meta {
         RepoConfig configuration = repository.configuration();
         @Language("postgresql")
         var insert = """
-                INSERT INTO repository_meta(repository_id, name, description, public_repo, language)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO repository_meta(repository_id, name, description, public_repo, language, guild_id, invite)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(repository_id)
                     DO UPDATE
                     SET name        = excluded.name,
                         description = excluded.description,
                         public_repo = excluded.public_repo,
-                        language    = excluded.language""";
+                        language    = excluded.language,
+                        guild_id    = excluded.guild_id,
+                        invite      = excluded.invite""";
         // Update meta
 
         query(insert)
@@ -50,10 +54,13 @@ public class Meta {
                         .bind(configuration.name())
                         .bind(configuration.description())
                         .bind(configuration.publicRepo())
-                        .bind(configuration.language()))
+                        .bind(configuration.language())
+                        .bind(configuration.guild())
+                        .bind(configuration.invite()))
                 .insert();
 
         categories.updateCategories(repository);
+        owners.replace(configuration.owners());
     }
 
     /**
@@ -64,7 +71,9 @@ public class Meta {
     public RepositoryMeta get() {
         @Language("postgresql")
         var select = """
-                SELECT name, description, public_repo, language, public FROM repository_meta WHERE repository_id = ?""";
+                SELECT name, description, public_repo, language, public, guild_id, invite
+                FROM repository_meta
+                WHERE repository_id = ?""";
 
         return query(select)
                 .single(call().bind(repository.id()))
@@ -73,7 +82,9 @@ public class Meta {
                         row.getString("description"),
                         row.getBoolean("public_repo"),
                         row.getBoolean("public"),
-                        row.getString("language")))
+                        row.getString("language"),
+                        row.getObject("guild_id", Long.class),
+                        row.getString("invite")))
                 .first()
                 .get();
     }
@@ -84,5 +95,9 @@ public class Meta {
 
     public RepositoryCategories categories() {
         return categories;
+    }
+
+    public RepositoryOwners owners() {
+        return owners;
     }
 }
