@@ -13,6 +13,7 @@ import org.intellij.lang.annotations.Language;
 import org.slf4j.Logger;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -73,6 +74,18 @@ public class Data {
                         row.getString("branch")))
                 .first()
                 .get();
+    }
+
+    /**
+     * The failure message of the last update, if it failed.
+     *
+     * @return the message, or empty when the last update or check succeeded or the repository was never checked
+     */
+    public Optional<String> status() {
+        return query("SELECT status FROM repository_data WHERE repository_id = ? AND status IS NOT NULL")
+                .single(call().bind(repository.id()))
+                .map(row -> row.getString("status"))
+                .first();
     }
 
     /**

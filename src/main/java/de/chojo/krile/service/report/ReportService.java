@@ -1,0 +1,119 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+
+package de.chojo.krile.service.report;
+
+import com.google.inject.Inject;
+import com.google.inject.Singleton;
+import de.chojo.krile.core.Bot;
+import de.chojo.krile.data.access.GuildData;
+import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.util.Texts;
+import dev.chojo.aether.common.util.Colors;
+import dev.goldmensch.fluava.Bundle;
+import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
+import net.dv8tion.jda.api.sharding.ShardManager;
+import org.slf4j.Logger;
+
+import java.util.Optional;
+
+import static org.slf4j.LoggerFactory.getLogger;
+
+/**
+ * Posts changes of the update status of a repository into the report channel of its guild.
+ * <p>
+ * A report is only posted when both sides agree: the {@code krile.yml} of the repository sets the guild, and that
+ * guild set a report channel. Without a connection to Discord, the guild, the channel or the permission to post, the
+ * report is dropped.
+ */
+@Singleton
+public class ReportService {
+    private static final Logger log = getLogger(ReportService.class);
+    private static final int MAX_FAILURE_LENGTH = 1000;
+    private final Bot bot;
+    private final GuildData guilds;
+    private final Bundle texts;
+
+    @Inject
+    public ReportService(Bot bot, GuildData guilds, Bundle texts) {
+        this.bot = bot;
+        this.guilds = guilds;
+        this.texts = texts;
+    }
+
+    /**
+     * Reports a status change of a repository.
+     *
+     * @param repository the repository
+     * @param change     the change
+     */
+    public void report(Repository repository, StatusChange change) {
+        Long guildId = repository.meta().get().guild();
+        if (guildId == null) return;
+        Optional<Long> channelId = guilds.reportChannel(guildId);
+        if (channelId.isEmpty()) return;
+        Optional<GuildMessageChannel> channel = channel(guildId, channelId.get());
+        if (channel.isEmpty()) return;
+        Texts localized = Texts.of(texts, channel.get().getGuild().getLocale().toLocale());
+        channel.get()
+                .sendMessageEmbeds(embed(repository, change, localized))
+                .queue(null, error -> log.debug("Could not post report for {}", repository.identifier(), error));
+    }
+
+    private Optional<GuildMessageChannel> channel(long guildId, long channelId) {
+        ShardManager shardManager = bot.shardManager();
+        if (shardManager == null) {
+            log.debug("Not connected to Discord, dropping report for guild {}", guildId);
+            return Optional.empty();
+        }
+        Guild guild = shardManager.getGuildById(guildId);
+        if (guild == null) {
+            log.debug("Guild {} is unknown, dropping report", guildId);
+            return Optional.empty();
+        }
+        GuildMessageChannel channel = guild.getChannelById(GuildMessageChannel.class, channelId);
+        if (channel == null || !canPost(channel)) {
+            log.debug("Cannot post into channel {} of guild {}, dropping report", channelId, guildId);
+            return Optional.empty();
+        }
+        return Optional.of(channel);
+    }
+
+    /**
+     * Whether Krile may post reports into a channel: send messages and embed links.
+     *
+     * @param channel the channel
+     * @return true when reports can be posted
+     */
+    public static boolean canPost(GuildMessageChannel channel) {
+        return channel.canTalk()
+                && channel.getGuild().getSelfMember().hasPermission(channel, Permission.MESSAGE_EMBED_LINKS);
+    }
+
+    private static MessageEmbed embed(Repository repository, StatusChange change, Texts texts) {
+        String identifier = repository.identifier().toString();
+        EmbedBuilder builder = new EmbedBuilder().setAuthor(identifier, repository.link());
+        if (change.recovered()) {
+            return builder.setTitle(texts.get("embeds-report-recovered"))
+                    .setColor(Colors.Pastel.GREEN)
+                    .build();
+        }
+        String failure = change.failure();
+        if (failure.length() > MAX_FAILURE_LENGTH) failure = failure.substring(0, MAX_FAILURE_LENGTH) + "…";
+        return builder.setTitle(texts.get("embeds-report-failed"))
+                .setDescription("```\n%s\n```".formatted(failure.replace("```", "'''")))
+                .addField(
+                        texts.get("embeds-report-last-commit"),
+                        repository.data().get().commit().substring(0, 8),
+                        true)
+                .setColor(Colors.Pastel.RED)
+                .build();
+    }
+}

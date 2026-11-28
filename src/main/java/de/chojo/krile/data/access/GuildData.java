@@ -10,6 +10,12 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.dao.TagGuild;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.GenericInteractionCreateEvent;
+import org.intellij.lang.annotations.Language;
+
+import java.util.Optional;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
 
 public class GuildData {
     private final Configuration configuration;
@@ -20,6 +26,44 @@ public class GuildData {
         this.configuration = configuration;
         this.authors = authors;
         this.categories = categories;
+    }
+
+    /**
+     * The channel a guild set for reports about repositories that belong to it.
+     *
+     * @param guildId id of the guild
+     * @return the channel id, or empty when the guild set none
+     */
+    public Optional<Long> reportChannel(long guildId) {
+        return query("SELECT report_channel FROM guild_settings WHERE guild_id = ? AND report_channel IS NOT NULL")
+                .single(call().bind(guildId))
+                .map(row -> row.getLong("report_channel"))
+                .first();
+    }
+
+    /**
+     * Sets the channel for reports about repositories that belong to the guild.
+     *
+     * @param guildId   id of the guild
+     * @param channelId id of the channel
+     */
+    public void reportChannel(long guildId, long channelId) {
+        @Language("postgresql")
+        var upsert = """
+                INSERT INTO guild_settings(guild_id, report_channel) VALUES (?, ?)
+                ON CONFLICT(guild_id) DO UPDATE SET report_channel = excluded.report_channel""";
+        query(upsert).single(call().bind(guildId).bind(channelId)).insert();
+    }
+
+    /**
+     * Stops reports for the guild.
+     *
+     * @param guildId id of the guild
+     */
+    public void disableReports(long guildId) {
+        query("UPDATE guild_settings SET report_channel = NULL WHERE guild_id = ?")
+                .single(call().bind(guildId))
+                .update();
     }
 
     /**

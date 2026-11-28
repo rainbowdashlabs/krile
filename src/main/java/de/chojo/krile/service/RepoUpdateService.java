@@ -10,6 +10,8 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.core.Threading;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.service.report.ReportService;
+import de.chojo.krile.service.report.StatusChange;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
@@ -18,7 +20,9 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -36,12 +40,14 @@ public class RepoUpdateService implements Runnable {
     private static final Logger log = getLogger(RepoUpdateService.class);
     private final Configuration configuration;
     private final RepositoryData repositoryData;
+    private final ReportService reports;
     private final Queue<String> priorityQueue = new ArrayDeque<>();
     private final Queue<String> repositoryQueue = new ArrayDeque<>();
 
-    RepoUpdateService(Configuration configuration, RepositoryData repositoryData) {
+    RepoUpdateService(Configuration configuration, RepositoryData repositoryData, ReportService reports) {
         this.configuration = configuration;
         this.repositoryData = repositoryData;
+        this.reports = reports;
     }
 
     /**
@@ -50,12 +56,13 @@ public class RepoUpdateService implements Runnable {
      * @param threading the Threading object to be used for scheduling repository updates
      * @param configuration the Configuration object containing the configuration details
      * @param repositoryData the RepositoryData object containing the repository data
+     * @param reports the service that reports status changes to the guilds of the repositories
      * @return a new instance of RepoUpdateService
      */
     public static RepoUpdateService create(
-            Threading threading, Configuration configuration, RepositoryData repositoryData) {
+            Threading threading, Configuration configuration, RepositoryData repositoryData, ReportService reports) {
         log.info("Starting repository update service");
-        RepoUpdateService repoUpdateService = new RepoUpdateService(configuration, repositoryData);
+        RepoUpdateService repoUpdateService = new RepoUpdateService(configuration, repositoryData, reports);
         threading.botWorker().scheduleAtFixedRate(repoUpdateService, 30, 30, TimeUnit.SECONDS);
         return repoUpdateService;
     }
@@ -104,7 +111,40 @@ public class RepoUpdateService implements Runnable {
             log.info("Skipping {}, its repositories were deleted", repository);
             return;
         }
+        Map<Integer, String> before = statuses(repositories);
+        try {
+            updateAll(repository, repositories);
+        } finally {
+            reportChanges(repositories, before);
+        }
+    }
 
+    private static Map<Integer, String> statuses(List<Repository> repositories) {
+        Map<Integer, String> statuses = new HashMap<>();
+        for (Repository repository : repositories) {
+            statuses.put(repository.id(), repository.data().status().orElse(null));
+        }
+        return statuses;
+    }
+
+    private void reportChanges(List<Repository> repositories, Map<Integer, String> before) {
+        for (Repository repository : repositories) {
+            try {
+                if (repositoryData.byId(repository.id()).isEmpty()) {
+                    log.debug("Not reporting {}, it was deleted during the update", repository);
+                    continue;
+                }
+                StatusChange.of(
+                                before.get(repository.id()),
+                                repository.data().status().orElse(null))
+                        .ifPresent(change -> reports.report(repository, change));
+            } catch (RuntimeException e) {
+                log.error("Could not report the status of {}", repository, e);
+            }
+        }
+    }
+
+    private void updateAll(String repository, List<Repository> repositories) {
         Repository first = repositories.getFirst();
         log.info("Checking {} for updates", repository);
         try (var flat = RawRepository.remote(configuration, first.identifier(), true)) {

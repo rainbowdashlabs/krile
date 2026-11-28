@@ -16,6 +16,7 @@ import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.access.TagData;
 import de.chojo.krile.service.RepoUpdateService;
+import de.chojo.krile.service.report.ReportService;
 import dev.goldmensch.fluava.Bundle;
 import dev.goldmensch.fluava.Fluava;
 import net.dv8tion.jda.api.sharding.ShardManager;
@@ -56,12 +57,13 @@ public class KrileModule extends AbstractModule {
      * its schedule start together with the injector.
      *
      * @param repositoryData repository access
+     * @param reports        reports status changes to the guilds of the repositories
      * @return the update service
      */
     @Provides
     @Singleton
-    public RepoUpdateService repoUpdateService(RepositoryData repositoryData) {
-        return RepoUpdateService.create(threading, configuration, repositoryData);
+    public RepoUpdateService repoUpdateService(RepositoryData repositoryData, ReportService reports) {
+        return RepoUpdateService.create(threading, configuration, repositoryData, reports);
     }
 
     /**

@@ -46,7 +46,7 @@ public class Bot {
     private final Fluava fluava;
     private final Bundle texts;
     private final Injector injector;
-    private ShardManager shardManager;
+    private volatile ShardManager shardManager;
 
     @Inject
     public Bot(
