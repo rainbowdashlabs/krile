@@ -218,8 +218,12 @@ public class RepoUpdateService implements Runnable {
         try {
             update.orTimeout(1, TimeUnit.MINUTES).join();
         } catch (CompletionException e) {
-            if (e.getCause() instanceof TimeoutException) repo.updateFailed("Update took too long.");
-            else repo.updateFailed(e.getCause().getMessage());
+            if (e.getCause() instanceof TimeoutException) {
+                repo.updateFailed("Update took too long.");
+            } else {
+                log.error(LogNotify.NOTIFY_ADMIN, "Unexpected error while updating {}", repo, e.getCause());
+                repo.updateFailed("Unexpected error during the update.");
+            }
         }
     }
 }

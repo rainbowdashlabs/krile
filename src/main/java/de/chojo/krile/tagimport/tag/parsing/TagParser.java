@@ -26,7 +26,9 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashSet;
@@ -223,7 +225,9 @@ public class TagParser {
      */
     private String getFileContent() throws ImportException {
         try {
-            return Files.readString(filePath);
+            try (var input = Files.newInputStream(filePath, LinkOption.NOFOLLOW_LINKS)) {
+                return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            }
         } catch (IOException e) {
             throw new ImportException("Could not read file", e);
         }
