@@ -10,6 +10,7 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.core.Threading;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.service.report.ReportService;
 import de.chojo.krile.service.report.StatusChange;
 import de.chojo.krile.tagimport.exception.ImportException;
@@ -208,7 +209,8 @@ public class RepoUpdateService implements Runnable {
         var update = CompletableFuture.runAsync(() -> {
             try {
                 log.info(LogNotify.STATUS, "Updating {}", repo);
-                repo.update(raw);
+                List<RelatedTagWarning> warnings = repo.update(raw);
+                if (!warnings.isEmpty()) reports.warn(repo, warnings);
             } catch (ImportException e) {
                 log.error(LogNotify.NOTIFY_ADMIN, "Could not update repository {}", repo, e);
             } catch (ParsingException e) {

@@ -15,6 +15,7 @@ import de.chojo.krile.data.dao.repository.Meta;
 import de.chojo.krile.data.dao.repository.RepositoryMeta;
 import de.chojo.krile.data.dao.repository.RepositoryToken;
 import de.chojo.krile.data.dao.repository.Tags;
+import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
@@ -79,13 +80,14 @@ public class Repository {
      * Updates the repository by calling the update methods for meta, data, and tags.
      *
      * @param repository the RawRepository to be updated
+     * @return related tags that were left out because they do not resolve
      * @throws ParsingException if there is an error in parsing the repository data
      * @throws ImportException  if there is an error in importing the updated data
      */
-    public void update(RawRepository repository) throws ParsingException, ImportException {
+    public List<RelatedTagWarning> update(RawRepository repository) throws ParsingException, ImportException {
         meta.update(repository);
         data.update(repository);
-        tags.update(repository);
+        return tags.update(repository);
     }
 
     public int id() {
