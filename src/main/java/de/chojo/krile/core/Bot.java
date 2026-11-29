@@ -12,6 +12,7 @@ import com.google.inject.Singleton;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.BaseSettings;
 import de.chojo.krile.data.access.TagData;
+import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.TagInteractionListener;
 import dev.goldmensch.fluava.Bundle;
 import dev.goldmensch.fluava.Fluava;
@@ -46,6 +47,7 @@ public class Bot {
     private final Fluava fluava;
     private final Bundle texts;
     private final Injector injector;
+    private final TagCommandService tagCommands;
     private volatile ShardManager shardManager;
 
     @Inject
@@ -55,13 +57,15 @@ public class Bot {
             TagData tags,
             Fluava fluava,
             Bundle texts,
-            Injector injector) {
+            Injector injector,
+            TagCommandService tagCommands) {
         this.threading = threading;
         this.configuration = configuration;
         this.tags = tags;
         this.fluava = fluava;
         this.texts = texts;
         this.injector = injector;
+        this.tagCommands = tagCommands;
     }
 
     public ShardManager shardManager() {
@@ -109,6 +113,6 @@ public class Bot {
         if (settings.testMode()) {
             builder.guildScopeProvider(command -> Set.of(settings.botGuild()));
         }
-        builder.start();
+        tagCommands.start(builder.start(), shardManager);
     }
 }

@@ -16,9 +16,6 @@ import io.github.kaktushose.jdac.annotations.interactions.Param;
 import io.github.kaktushose.jdac.dispatching.events.interactions.AutoCompleteEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
 
-import java.util.Optional;
-import java.util.concurrent.TimeUnit;
-
 /**
  * Shows a tag of the repositories the guild uses.
  */
@@ -35,15 +32,7 @@ public class Tag {
     public void show(CommandEvent event, @Param(name = "tag", value = "Get a tag") String tag) {
         event.deferReply(false);
         TagGuild guild = guilds.guild(event.getGuild());
-        Optional<de.chojo.krile.data.dao.repository.tags.Tag> resolved =
-                guild.tags().resolveTag(tag);
-        if (resolved.isEmpty()) {
-            event.reply("error-tag-notfound");
-            event.jdaEvent().getHook().deleteOriginal().queueAfter(1, TimeUnit.MINUTES);
-            return;
-        }
-        guild.tags().used(resolved.get());
-        TagMessages.show(event, resolved.get());
+        TagMessages.showFound(event, guild, guild.tags().resolveTag(tag));
     }
 
     @AutoComplete(value = "show", options = "tag")

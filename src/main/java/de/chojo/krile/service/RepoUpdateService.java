@@ -42,13 +42,19 @@ public class RepoUpdateService implements Runnable {
     private final Configuration configuration;
     private final RepositoryData repositoryData;
     private final ReportService reports;
+    private final TagCommandService tagCommands;
     private final Queue<String> priorityQueue = new ArrayDeque<>();
     private final Queue<String> repositoryQueue = new ArrayDeque<>();
 
-    RepoUpdateService(Configuration configuration, RepositoryData repositoryData, ReportService reports) {
+    RepoUpdateService(
+            Configuration configuration,
+            RepositoryData repositoryData,
+            ReportService reports,
+            TagCommandService tagCommands) {
         this.configuration = configuration;
         this.repositoryData = repositoryData;
         this.reports = reports;
+        this.tagCommands = tagCommands;
     }
 
     /**
@@ -58,12 +64,18 @@ public class RepoUpdateService implements Runnable {
      * @param configuration the Configuration object containing the configuration details
      * @param repositoryData the RepositoryData object containing the repository data
      * @param reports the service that reports status changes to the guilds of the repositories
+     * @param tagCommands the service that registers the tag commands of the guilds again after an update
      * @return a new instance of RepoUpdateService
      */
     public static RepoUpdateService create(
-            Threading threading, Configuration configuration, RepositoryData repositoryData, ReportService reports) {
+            Threading threading,
+            Configuration configuration,
+            RepositoryData repositoryData,
+            ReportService reports,
+            TagCommandService tagCommands) {
         log.info("Starting repository update service");
-        RepoUpdateService repoUpdateService = new RepoUpdateService(configuration, repositoryData, reports);
+        RepoUpdateService repoUpdateService =
+                new RepoUpdateService(configuration, repositoryData, reports, tagCommands);
         threading.botWorker().scheduleAtFixedRate(repoUpdateService, 30, 30, TimeUnit.SECONDS);
         return repoUpdateService;
     }
@@ -169,6 +181,8 @@ public class RepoUpdateService implements Runnable {
         } catch (Throwable e) {
             log.error(LogNotify.NOTIFY_ADMIN, "Severe error during repository update of {}", repository, e);
         }
+        tagCommands.repositoriesUpdated(
+                repositories.stream().map(Repository::id).toList());
         log.info("Updated {}.", repository);
     }
 

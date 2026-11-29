@@ -7,13 +7,17 @@
 package de.chojo.krile.commands.repository;
 
 import com.google.inject.Inject;
+import de.chojo.krile.commands.tag.TagCompletion;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Identifier;
+import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.service.RepoUpdateService;
+import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.report.ReportService;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -34,6 +38,7 @@ import org.slf4j.Logger;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static io.github.kaktushose.jdac.message.placeholder.Entry.entry;
@@ -51,17 +56,20 @@ public class Repository {
     private final GuildData guilds;
     private final Configuration configuration;
     private final RepoUpdateService updateService;
+    private final TagCommandService tagCommands;
 
     @Inject
     public Repository(
             RepositoryData repositoryData,
             GuildData guilds,
             Configuration configuration,
-            RepoUpdateService updateService) {
+            RepoUpdateService updateService,
+            TagCommandService tagCommands) {
         this.repositoryData = repositoryData;
         this.guilds = guilds;
         this.configuration = configuration;
         this.updateService = updateService;
+        this.tagCommands = tagCommands;
     }
 
     @Command(value = "add url", desc = "Use a URL to add a new repository")
@@ -139,12 +147,73 @@ public class Repository {
             return;
         }
         if (resolved.get().unsubscribe()) {
+            tagCommands.sync(event.getGuild());
             event.reply(
                     "command-repository-remove-message-removed",
                     entry("identifier", resolved.get().identifier().toString()));
         } else {
             event.reply("command-repository-remove-message-notsubscribed");
         }
+    }
+
+    @Command(value = "commands add", desc = "Turn a tag into its own command")
+    public void addCommand(
+            CommandEvent event,
+            @Param(name = "tag", value = "tag the command shows") String tag,
+            @Param(name = "name", value = "name of the command, the tag name if omitted", optional = true)
+                    Optional<String> name) {
+        TagGuild guild = guilds.guild(event.getGuild());
+        Optional<Tag> resolved = guild.tags().resolveTag(tag);
+        if (resolved.isEmpty()) {
+            event.reply("error-tag-notfound");
+            return;
+        }
+        String command = name.orElse(resolved.get().tag()).strip();
+        Optional<String> refusal = tagCommands.add(event.getGuild(), resolved.get(), command);
+        if (refusal.isPresent()) {
+            event.reply(refusal.get(), entry("name", command), entry("limit", tagCommands.limit(event.getGuild())));
+            return;
+        }
+        event.reply(
+                "command-repository-commands-add-message-added",
+                entry("name", command),
+                entry("tag", resolved.get().tag()));
+    }
+
+    @Command(value = "commands remove", desc = "Remove a tag command")
+    public void removeCommand(
+            CommandEvent event, @Param(name = "command", value = "name of the tag command") String command) {
+        if (!tagCommands.remove(event.getGuild(), command)) {
+            event.reply("command-repository-commands-remove-message-unknown", entry("name", command));
+            return;
+        }
+        event.reply("command-repository-commands-remove-message-removed", entry("name", command));
+    }
+
+    @Command(value = "commands list", desc = "List the tag commands of this server")
+    public void listCommands(CommandEvent event) {
+        List<String> lines = guilds.guild(event.getGuild()).commands().list().stream()
+                .map(command -> "/%s → %s".formatted(command.name(), command.tag()))
+                .toList();
+        if (lines.isEmpty()) {
+            event.reply("command-repository-commands-list-message-empty");
+            return;
+        }
+        event.reply("command-repository-commands-list-message-list", entry("commands", String.join("\n", lines)));
+    }
+
+    @AutoComplete(value = "addCommand", options = "tag")
+    public void completeTag(AutoCompleteEvent event) {
+        TagCompletion.complete(event, guilds.guild(event.getGuild()));
+    }
+
+    @AutoComplete(value = "removeCommand", options = "command")
+    public void completeCommand(AutoCompleteEvent event) {
+        RepositoryCompletion.completeStrings(
+                event,
+                guilds.guild(event.getGuild()).commands().names().stream()
+                        .filter(name -> name.contains(event.getValue()))
+                        .toList());
     }
 
     @Command(value = "update", desc = "Manually update a repository")
