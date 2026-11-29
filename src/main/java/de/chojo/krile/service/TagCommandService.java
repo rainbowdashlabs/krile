@@ -16,6 +16,7 @@ import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.tagguild.TagCommands.GuildTagCommand;
 import io.github.kaktushose.jdac.JDACommands;
+import io.github.kaktushose.jdac.definitions.interactions.command.RuntimeCommand;
 import io.github.kaktushose.jdac.definitions.interactions.command.SlashCommandDefinition;
 import io.github.kaktushose.jdac.exceptions.ConfigurationException;
 import io.github.kaktushose.jdac.exceptions.InvalidDeclarationException;
@@ -26,6 +27,7 @@ import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.sharding.ShardManager;
 import org.slf4j.Logger;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -86,7 +88,7 @@ public class TagCommandService {
         if (refusal.isPresent()) return refusal;
         tagGuild.commands().add(tag, name);
         sync(guild);
-        if (!registered.getOrDefault(guild.getIdLong(), Set.of()).contains(name)) {
+        if (!tagGuild.commands().names().contains(name)) {
             return Optional.of("command-repository-commands-add-message-invalid");
         }
         return Optional.empty();
@@ -113,36 +115,42 @@ public class TagCommandService {
     public synchronized void sync(Guild guild) {
         if (jdaCommands == null) return;
         long id = guild.getIdLong();
-        for (String name : registered.getOrDefault(id, Set.of())) {
-            jdaCommands.unregister(id, name);
+        for (String root : registered.getOrDefault(id, Set.of())) {
+            jdaCommands.unregister(id, root);
         }
-        Set<String> names = new HashSet<>();
+        Set<String> roots = new HashSet<>();
         try {
             TagGuild tagGuild = guilds.guild(guild);
-            for (GuildTagCommand command : tagGuild.commands().list()) {
-                if (register(guild, tagGuild, command)) names.add(command.name());
-            }
+            Map<String, List<GuildTagCommand>> groups =
+                    tagGuild.commands().list().stream().collect(Collectors.groupingBy(command -> root(command.name())));
+            groups.forEach((root, commands) -> {
+                if (register(guild, tagGuild, root, commands)) roots.add(root);
+            });
         } finally {
-            registered.put(id, names);
+            registered.put(id, roots);
             jdaCommands.updateGuildCommands(List.of(guild));
         }
     }
 
-    private boolean register(Guild guild, TagGuild tagGuild, GuildTagCommand command) {
+    private boolean register(Guild guild, TagGuild tagGuild, String root, List<GuildTagCommand> commands) {
         try {
-            Optional<Tag> tag = tagGuild.tags().getById(command.tagId());
-            if (tag.isEmpty()) return false;
-            jdaCommands.register(
-                    TagCommand.class,
-                    command.name(),
-                    description(tag.get().text(), tag.get().tag()),
-                    Set.of(guild.getIdLong()));
+            RuntimeCommand[] runtimeCommands = commands.stream()
+                    .flatMap(command -> tagGuild.tags().getById(command.tagId()).stream()
+                            .map(tag -> new RuntimeCommand(
+                                    command.name(),
+                                    description(tag.text(), tag.tag()),
+                                    List.of(),
+                                    null,
+                                    TagCommand.class)))
+                    .toArray(RuntimeCommand[]::new);
+            if (runtimeCommands.length == 0) return false;
+            jdaCommands.register(Set.of(guild.getIdLong()), runtimeCommands);
             return true;
         } catch (InvalidDeclarationException | ConfigurationException e) {
-            log.warn("Deleting tag command {} of guild {}, it can't be registered", command.name(), guild.getId(), e);
-            tagGuild.commands().remove(command.name());
+            log.warn("Deleting tag commands /{} of guild {}, they can't be registered", root, guild.getId(), e);
+            commands.forEach(command -> tagGuild.commands().remove(command.name()));
         } catch (RuntimeException e) {
-            log.error("Could not register tag command {} of guild {}", command.name(), guild.getId(), e);
+            log.error("Could not register tag commands /{} of guild {}", root, guild.getId(), e);
         }
         return false;
     }
@@ -185,7 +193,7 @@ public class TagCommandService {
     }
 
     /**
-     * The number of tag commands a guild can have.
+     * The number of top-level tag commands, single commands and groups, a guild can have.
      *
      * @param guild the guild
      * @return the limit
@@ -204,7 +212,7 @@ public class TagCommandService {
     }
 
     /**
-     * The number of tag commands a guild can have. Discord allows 100 slash commands per guild, Krile's own commands
+     * The number of top-level tag commands a guild can have. Discord allows 100 slash commands per guild, Krile's own commands
      * only count in the guild they are registered in, which is the bot guild in test mode.
      *
      * @param ownCommandsCount whether Krile's own commands are registered in the guild
@@ -216,27 +224,58 @@ public class TagCommandService {
     }
 
     /**
-     * Checks whether a name can be used for a new tag command.
+     * Checks whether a name can be used for a new tag command. A name of up to three words puts the command into
+     * a group, like the name of an annotated command.
      *
      * @param name        the name of the command
      * @param ownCommands the names of Krile's own slash commands
      * @param stored      the names of the guild's tag commands
-     * @param limit       the number of tag commands the guild can have
+     * @param limit       the number of top-level commands the guild can have
      * @return the key of the message shown when the name can't be used, or empty if it can be used
      */
     static Optional<String> refusal(String name, Set<String> ownCommands, Collection<String> stored, int limit) {
-        try {
-            Commands.slash(name, "description");
-        } catch (IllegalArgumentException e) {
+        String[] labels = name.split(" ");
+        if (labels.length > 3 || !Arrays.stream(labels).allMatch(TagCommandService::validLabel)) {
             return Optional.of("command-repository-commands-add-message-invalid");
         }
-        if (ownCommands.contains(name) || stored.contains(name)) {
+        boolean nested =
+                stored.stream().anyMatch(other -> other.startsWith(name + " ") || name.startsWith(other + " "));
+        if (ownCommands.contains(labels[0]) || stored.contains(name) || nested) {
             return Optional.of("command-repository-commands-add-message-taken");
         }
-        if (stored.size() >= limit) {
+        Set<String> roots = stored.stream().map(TagCommandService::root).collect(Collectors.toSet());
+        if (!roots.contains(labels[0]) && roots.size() >= limit) {
             return Optional.of("command-repository-commands-add-message-limit");
         }
+        for (int depth = 1; depth < labels.length; depth++) {
+            String parent = String.join(" ", Arrays.copyOf(labels, depth));
+            if (children(stored, parent).size() >= CommandData.MAX_OPTIONS
+                    && !children(stored, parent).contains(labels[depth])) {
+                return Optional.of("command-repository-commands-add-message-group-limit");
+            }
+        }
         return Optional.empty();
+    }
+
+    private static boolean validLabel(String label) {
+        try {
+            Commands.slash(label, "description");
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static Set<String> children(Collection<String> stored, String parent) {
+        int depth = parent.split(" ").length;
+        return stored.stream()
+                .filter(other -> other.startsWith(parent + " "))
+                .map(other -> other.split(" ")[depth])
+                .collect(Collectors.toSet());
+    }
+
+    private static String root(String name) {
+        return name.split(" ")[0];
     }
 
     /**

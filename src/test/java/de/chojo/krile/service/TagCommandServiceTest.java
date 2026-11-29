@@ -21,6 +21,7 @@ import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
 import io.github.kaktushose.jdac.JDACommands;
 import io.github.kaktushose.jdac.definitions.interactions.InteractionRegistry;
+import io.github.kaktushose.jdac.definitions.interactions.command.RuntimeCommand;
 import io.github.kaktushose.jdac.exceptions.ConfigurationException;
 import io.github.kaktushose.jdac.exceptions.InvalidDeclarationException;
 import io.github.kaktushose.jdac.property.JDACProperty;
@@ -32,10 +33,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -90,7 +93,8 @@ class TagCommandServiceTest extends DatabaseTest {
         JDACommands jdaCommands = mock(JDACommands.class);
         TagCommandService service = started(jdaCommands, guild);
 
-        verify(jdaCommands).register(TagCommand.class, "install", "First line", Set.of(30L));
+        verify(jdaCommands)
+                .register(Set.of(30L), new RuntimeCommand("install", "First line", List.of(), null, TagCommand.class));
         verify(jdaCommands).updateGuildCommands(List.of(guild));
 
         tagGuild.commands().remove("install");
@@ -100,13 +104,30 @@ class TagCommandServiceTest extends DatabaseTest {
     }
 
     @Test
+    void commandsOfAGroupAreRegisteredTogether() throws ImportException, ParsingException {
+        Repository repository = repository("grouped", "install");
+        Guild guild = guild(36L);
+        TagGuild tagGuild = using(guild, repository, "docs install", "install");
+        tagGuild.commands().add(repository.tags().byTagId("install").orElseThrow(), "docs setup");
+        JDACommands jdaCommands = mock(JDACommands.class);
+
+        started(jdaCommands, guild);
+
+        verify(jdaCommands)
+                .register(
+                        Set.of(36L),
+                        new RuntimeCommand("docs install", "First line", List.of(), null, TagCommand.class),
+                        new RuntimeCommand("docs setup", "First line", List.of(), null, TagCommand.class));
+    }
+
+    @Test
     void refusedCommandsAreDeletedAndTheGuildIsStillUpdated() throws ImportException, ParsingException {
         Guild guild = guild(32L);
         TagGuild tagGuild = using(guild, repository("refused", "install"), "install", "install");
         JDACommands jdaCommands = mock(JDACommands.class);
         doThrow(new ConfigurationException("duplicate-commands"))
                 .when(jdaCommands)
-                .register(any(), any(), any(), any());
+                .register(anySet(), any(RuntimeCommand[].class));
 
         started(jdaCommands, guild);
 
@@ -124,7 +145,7 @@ class TagCommandServiceTest extends DatabaseTest {
         TagCommandService service = started(jdaCommands, guild);
         doThrow(new InvalidDeclarationException("jda-exception"))
                 .when(jdaCommands)
-                .register(any(), any(), any(), any());
+                .register(anySet(), any(RuntimeCommand[].class));
 
         Optional<String> refusal =
                 service.add(guild, repository.tags().byTagId("install").orElseThrow(), "install");
@@ -156,10 +177,29 @@ class TagCommandServiceTest extends DatabaseTest {
         String limit = "command-repository-commands-add-message-limit";
 
         assertEquals(Optional.of(invalid), TagCommandService.refusal("Not valid", Set.of(), List.of(), 100));
+        assertEquals(Optional.of(invalid), TagCommandService.refusal("a b c d", Set.of(), List.of(), 100));
         assertEquals(Optional.of(taken), TagCommandService.refusal("tag", Set.of("tag"), List.of(), 100));
+        assertEquals(Optional.of(taken), TagCommandService.refusal("tag list", Set.of("tag"), List.of(), 100));
         assertEquals(Optional.of(taken), TagCommandService.refusal("install", Set.of(), List.of("install"), 100));
         assertEquals(Optional.of(limit), TagCommandService.refusal("install", Set.of(), List.of("faq"), 1));
         assertEquals(Optional.empty(), TagCommandService.refusal("install", Set.of("tag"), List.of("faq"), 2));
+    }
+
+    @Test
+    void groupsTagCommandsByTheirFirstWords() {
+        String taken = "command-repository-commands-add-message-taken";
+        String groupLimit = "command-repository-commands-add-message-group-limit";
+        List<String> stored = List.of("docs install", "docs setup linux", "faq");
+
+        assertEquals(Optional.empty(), TagCommandService.refusal("docs faq", Set.of(), stored, 2));
+        assertEquals(Optional.empty(), TagCommandService.refusal("docs setup windows", Set.of(), stored, 2));
+        assertEquals(Optional.of(taken), TagCommandService.refusal("docs", Set.of(), stored, 100));
+        assertEquals(Optional.of(taken), TagCommandService.refusal("faq general", Set.of(), stored, 100));
+        assertEquals(Optional.of(taken), TagCommandService.refusal("docs install linux", Set.of(), stored, 100));
+
+        List<String> full =
+                IntStream.range(0, 25).mapToObj(i -> "docs page" + i).toList();
+        assertEquals(Optional.of(groupLimit), TagCommandService.refusal("docs more", Set.of(), full, 100));
     }
 
     @Test

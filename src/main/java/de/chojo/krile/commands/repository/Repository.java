@@ -160,7 +160,10 @@ public class Repository {
     public void addCommand(
             CommandEvent event,
             @Param(name = "tag", value = "tag the command shows") String tag,
-            @Param(name = "name", value = "name of the command, the tag name if omitted", optional = true)
+            @Param(
+                            name = "name",
+                            value = "name of the command, several words put it into a group, the tag name if omitted",
+                            optional = true)
                     Optional<String> name) {
         TagGuild guild = guilds.guild(event.getGuild());
         Optional<Tag> resolved = guild.tags().resolveTag(tag);

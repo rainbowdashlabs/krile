@@ -10,16 +10,19 @@ import com.google.inject.Inject;
 import de.chojo.krile.commands.tag.TagMessages;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.dao.TagGuild;
-import io.github.kaktushose.jdac.annotations.interactions.Command;
 import io.github.kaktushose.jdac.annotations.interactions.RuntimeInteraction;
+import io.github.kaktushose.jdac.definitions.interactions.command.RuntimeCommand;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
- * A tag a guild turned into its own slash command. Registered once per guild and command name by the
- * {@link de.chojo.krile.service.TagCommandService}.
+ * Shows the tag a guild turned into its own slash command. The {@link de.chojo.krile.service.TagCommandService}
+ * registers one command per stored tag command, all of a group together, with this class as handler.
  */
 @RuntimeInteraction
-public class TagCommand {
+public class TagCommand implements RuntimeCommand.Handler {
     private final GuildData guilds;
 
     @Inject
@@ -28,15 +31,16 @@ public class TagCommand {
     }
 
     /**
-     * Shows the tag the guild stored for the name of this command, like {@code /tag show} does.
+     * Shows the tag the guild stored for the full name of this command, like {@code /tag} does.
      *
-     * @param event event of the command
+     * @param event     event of the command
+     * @param arguments option values, tag commands have none
      */
-    @Command
-    public void show(CommandEvent event) {
+    @Override
+    public void handle(CommandEvent event, List<@Nullable Object> arguments) {
         event.deferReply(false);
         TagGuild guild = guilds.guild(event.getGuild());
         TagMessages.showFound(
-                event, guild, guild.commands().tag(event.jdaEvent().getName()));
+                event, guild, guild.commands().tag(event.jdaEvent().getFullCommandName()));
     }
 }
