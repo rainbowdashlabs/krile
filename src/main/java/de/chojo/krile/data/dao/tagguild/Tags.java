@@ -46,7 +46,7 @@ public class Tags {
         var select = """
                 WITH ranked_tags AS
                          (SELECT count(1) OVER (PARTITION BY tag ORDER BY gr.priority * rt.global_prio DESC) > 1 AS repo_duplicate,
-                                 row_number() OVER (PARTITION BY tag_id) > 1                                     AS tag_duplicate,
+                                 row_number() OVER (PARTITION BY rt.id ORDER BY rt.prio) > 1                       AS tag_duplicate,
                                  gr.repository_id,
                                  gr.priority                                                                     AS repo_prio,
                                  global_prio,
