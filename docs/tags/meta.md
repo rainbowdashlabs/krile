@@ -26,6 +26,7 @@ category: ["tutorial", "tags"]
 image: https://krile.dev/my_image.png
 type: TEXT
 enhanceMarkdown: true
+related: ["setup", "faq"]
 ---
 ```
 
@@ -88,6 +89,19 @@ It results in a more compressed view for code blocks and also keeps them togethe
 Additionally, it restores the line break behavior of GitHub markdown, where an explicit linebreak has to be marked with two spaces or a backslash `\`.
 A new paragraph is done with two new lines.
 
+### related
+
+**type:** `text list`
+
+The ids of related tags from the same repository, in the order they should be offered.
+Krile shows them in a menu below the tag.
+Picking one shows that tag only to the person who picked it.
+
+You can list up to 25 tags. More stop the import with an error.
+Ids of tags that are not in the repository and the id of the tag itself are left out.
+If your repository sets a [`guild`](../repositories/meta.md#guild) with a [report channel](../repositories/reports.md),
+Krile reports the left out ids there.
+
 ## JSON
 
 Instead of using the yaml data format you can also use the json data format.
@@ -106,7 +120,11 @@ Instead of using the yaml data format you can also use the json data format.
     "tags"
   ],
   "image": "https://krile.dev/my_image.png",
-  "type": "TEXT"
+  "type": "TEXT",
+  "related": [
+    "setup",
+    "faq"
+  ]
 }
 ```
 
