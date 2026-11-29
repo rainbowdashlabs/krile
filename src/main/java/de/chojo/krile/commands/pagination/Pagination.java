@@ -13,6 +13,7 @@ import io.github.kaktushose.jdac.annotations.interactions.Interaction;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.ComponentEvent;
 import io.github.kaktushose.jdac.dispatching.reply.Component;
+import io.github.kaktushose.jdac.dispatching.reply.ConfigurableReply;
 import io.github.kaktushose.jdac.dispatching.reply.SendableReply;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
@@ -59,17 +60,9 @@ public class Pagination {
             boolean ephemeral,
             List<? extends ActionRowChildComponent> buttons,
             Optional<Component<?, ?, ?, ?>> component) {
-        event.keyValueStore().put(STATE, new State(pages, 0));
-        Texts texts = Texts.of(event);
-        SendableReply reply = Replies.newMessage(event)
-                .ephemeral(ephemeral)
-                .builder(builder -> {
-                    pages.render(0, builder, texts);
-                    if (!buttons.isEmpty()) builder.addComponents(ActionRow.of(buttons));
-                })
-                .components(Component.button(Pagination.class, "previous"), Component.button(Pagination.class, "next"));
-        if (component.isPresent()) reply = reply.components(component.get());
-        reply.reply();
+        State state = new State(pages, 0, List.copyOf(buttons), component);
+        event.keyValueStore().put(STATE, state);
+        send(Replies.newMessage(event).ephemeral(ephemeral), state, Texts.of(event));
     }
 
     @Button(emoji = "◀️", style = ButtonStyle.SECONDARY)
@@ -88,14 +81,40 @@ public class Pagination {
             Replies.newMessage(event).ephemeral(true).reply("❌");
             return;
         }
-        int page = Math.floorMod(state.current() + step, state.pages().count());
-        event.keyValueStore().put(STATE, new State(state.pages(), page));
-        Texts texts = Texts.of(event);
-        event.with()
-                .keepComponents(true)
-                .builder(builder -> state.pages().render(page, builder, texts))
-                .reply();
+        State turned = new State(
+                state.pages(),
+                Math.floorMod(state.current() + step, state.pages().count()),
+                state.buttons(),
+                state.component());
+        event.keyValueStore().put(STATE, turned);
+        send(event.with().keepComponents(false), turned, Texts.of(event));
     }
 
-    private record State(Pages pages, int current) {}
+    @Button(style = ButtonStyle.SECONDARY)
+    public void page(ComponentEvent event) {}
+
+    private static void send(ConfigurableReply reply, State state, Texts texts) {
+        SendableReply message = reply.builder(builder -> {
+                    state.pages().render(state.current(), builder, texts);
+                    if (!state.buttons().isEmpty()) builder.addComponents(ActionRow.of(state.buttons()));
+                })
+                .components(
+                        Component.button(Pagination.class, "previous"),
+                        Component.button(Pagination.class, "page")
+                                .label("%d/%d"
+                                        .formatted(
+                                                state.current() + 1,
+                                                state.pages().count()))
+                                .enabled(false),
+                        Component.button(Pagination.class, "next"));
+        if (state.component().isPresent())
+            message = message.components(state.component().get());
+        message.reply();
+    }
+
+    private record State(
+            Pages pages,
+            int current,
+            List<? extends ActionRowChildComponent> buttons,
+            Optional<Component<?, ?, ?, ?>> component) {}
 }
