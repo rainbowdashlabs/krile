@@ -65,7 +65,8 @@ class ApiServiceTest {
         RefreshHandler refresh = mock(RefreshHandler.class);
         when(refresh.refresh("42", "Bearer secret")).thenReturn(RefreshHandler.Answer.SCHEDULED);
         when(refresh.refresh("42", null)).thenReturn(RefreshHandler.Answer.UNAUTHORIZED);
-        server = ApiService.create(Set.of(new RefreshRoutes(refresh), FAILING)).start("127.0.0.1", 0);
+        server = ApiService.create(Set.of(new RefreshRoutes(refresh), FAILING), ctx -> {})
+                .start("127.0.0.1", 0);
         client = HttpClient.newHttpClient();
     }
 

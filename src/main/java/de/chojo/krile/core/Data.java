@@ -12,6 +12,7 @@ import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
+import de.chojo.krile.data.access.SessionData;
 import de.chojo.krile.data.access.TagData;
 import de.chojo.logutil.marker.LogNotify;
 import de.chojo.sadu.datasource.DataSourceCreator;
@@ -38,6 +39,7 @@ public class Data {
     private CategoryData categories;
     private RepositoryData repositoryData;
     private TagData tagData;
+    private SessionData sessions;
 
     private Data(Threading threading, Configuration configuration) {
         this.threading = threading;
@@ -99,6 +101,10 @@ public class Data {
         return tagData;
     }
 
+    public SessionData sessions() {
+        return sessions;
+    }
+
     private void updateDatabase() throws IOException, SQLException {
         var schema = configuration.main().database().schema();
         SqlUpdater.builder(dataSource, PostgreSql.get())
@@ -127,6 +133,7 @@ public class Data {
         guilds = new GuildData(configuration, authors, categories);
         repositoryData = new RepositoryData(configuration, categories, authors);
         tagData = new TagData(repositoryData, categories, authors);
+        sessions = new SessionData();
     }
 
     private HikariDataSource getConnectionPool() {

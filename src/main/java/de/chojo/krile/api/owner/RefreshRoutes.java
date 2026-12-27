@@ -8,6 +8,7 @@ package de.chojo.krile.api.owner;
 
 import com.google.inject.Inject;
 import de.chojo.krile.api.ApiRoutes;
+import de.chojo.krile.api.auth.Role;
 import de.chojo.krile.service.OwnerService;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
@@ -31,7 +32,7 @@ public class RefreshRoutes implements ApiRoutes {
 
     @Override
     public void register(RoutesConfig routes) {
-        routes.post(OwnerService.REFRESH_PATH, this::refresh);
+        routes.post(OwnerService.REFRESH_PATH, this::refresh, Role.ANYONE);
     }
 
     @OpenApi(

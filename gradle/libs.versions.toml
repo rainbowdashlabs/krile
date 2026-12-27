@@ -4,7 +4,7 @@ spotless = "8.12.0"
 spotbugs = "6.5.13"
 shadow = "9.6.1"
 
-aether = "2.0.0"
+aether = "2.1.0"
 javalin = "7.3.0"
 javalin-openapi = "7.3.0"
 jda = "6.7.0"
@@ -25,6 +25,7 @@ mockito = "5.25.0"
 
 [libraries]
 aether-common = { module = "dev.chojo.aether:common", version.ref = "aether" }
+aether-discord-oauth = { module = "dev.chojo.aether:discord-oauth", version.ref = "aether" }
 javalin = { module = "io.javalin:javalin", version.ref = "javalin" }
 javalin-openapi-plugin = { module = "io.javalin.community.openapi:javalin-openapi-plugin", version.ref = "javalin-openapi" }
 javalin-openapi-processor = { module = "io.javalin.community.openapi:openapi-annotation-processor", version.ref = "javalin-openapi" }

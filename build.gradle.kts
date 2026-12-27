@@ -56,6 +56,7 @@ configurations.all {
 dependencies {
     implementation(libs.jgit)
     implementation(libs.aether.common)
+    implementation(libs.aether.discord.oauth)
     implementation(libs.javalin)
     implementation(libs.javalin.openapi.plugin)
     annotationProcessor(libs.javalin.openapi.processor)

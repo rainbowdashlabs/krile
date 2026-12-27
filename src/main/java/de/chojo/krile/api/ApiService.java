@@ -8,10 +8,14 @@ package de.chojo.krile.api;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import de.chojo.krile.api.auth.AccessCheck;
+import de.chojo.krile.api.auth.KrileLogin;
+import de.chojo.krile.api.auth.Role;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.Api;
 import de.chojo.logutil.marker.LogNotify;
 import io.javalin.Javalin;
+import io.javalin.http.Handler;
 import io.javalin.json.JavalinJackson3;
 import io.javalin.openapi.plugin.OpenApiPlugin;
 import org.slf4j.Logger;
@@ -38,12 +42,16 @@ public class ApiService {
     private static final Logger log = getLogger(ApiService.class);
     private final Configuration configuration;
     private final Set<ApiRoutes> areas;
+    private final AccessCheck access;
+    private final KrileLogin login;
     private Javalin javalin;
 
     @Inject
-    public ApiService(Configuration configuration, Set<ApiRoutes> areas) {
+    public ApiService(Configuration configuration, Set<ApiRoutes> areas, AccessCheck access, KrileLogin login) {
         this.configuration = configuration;
         this.areas = areas;
+        this.access = access;
+        this.login = login;
     }
 
     /**
@@ -56,13 +64,19 @@ public class ApiService {
             return;
         }
         try {
-            javalin = create(areas).start(api.host(), api.port());
+            javalin = create(areas, access::check).start(api.host(), api.port());
         } catch (RuntimeException e) {
             log.error(LogNotify.NOTIFY_ADMIN, "Could not start the API on {}:{}", api.host(), api.port(), e);
             return;
         }
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop, "API shutdown"));
         log.info("API listens on {}:{}", api.host(), javalin.port());
+        if (login.enabled()) {
+            login.start();
+        } else {
+            log.info(
+                    "Discord login is off: it needs api.discord.clientId, clientSecret, redirectUri and an absolute api.url");
+        }
     }
 
     /**
@@ -84,18 +98,21 @@ public class ApiService {
     /**
      * Creates the server with its routes, without starting it.
      *
-     * @param areas the route areas
+     * @param areas  the route areas
+     * @param access the check that runs before every matched route
      * @return the server
      */
-    static Javalin create(Set<ApiRoutes> areas) {
+    public static Javalin create(Set<ApiRoutes> areas, Handler access) {
         return Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson3(JsonMapper.builder().build(), false));
             config.registerPlugin(new OpenApiPlugin(openApi -> openApi.withDocumentationPath(OPENAPI_PATH)
+                    .withRoles(Role.ANYONE)
                     .withDefinitionConfiguration((version, definition) -> definition.info(info -> {
                         info.title("Krile API");
                         info.version("1");
                     }))));
             ApiErrors.register(config.routes);
+            config.routes.beforeMatched(access);
             areas.forEach(area -> area.register(config.routes));
         });
     }

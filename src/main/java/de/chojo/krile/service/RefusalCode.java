@@ -17,6 +17,7 @@ import java.util.Locale;
 public enum RefusalCode {
     BAD_REQUEST(400),
     UNAUTHORIZED(401),
+    FORBIDDEN(403),
     NOT_FOUND(404),
     SOURCE_URL_INVALID(400),
     IDENTIFIER_INVALID(400),
@@ -27,6 +28,7 @@ public enum RefusalCode {
     UPDATE_COOLDOWN(429),
     REPORT_CHANNEL_PERMISSIONS(400),
     API_DISABLED(503),
+    LOGIN_DISABLED(503),
     TOKEN_NONE(409),
     INTERNAL(500);
 

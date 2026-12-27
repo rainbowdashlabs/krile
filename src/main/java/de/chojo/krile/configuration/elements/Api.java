@@ -18,6 +18,7 @@ public class Api {
     private String host = "0.0.0.0";
     private int port = 8080;
     private String url = "";
+    private DiscordLogin discord = new DiscordLogin();
 
     public boolean enabled() {
         return enabled;
@@ -40,5 +41,14 @@ public class Api {
      */
     public String url() {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    /**
+     * The Discord application users log in to the web interface with.
+     *
+     * @return the login settings
+     */
+    public DiscordLogin discord() {
+        return discord;
     }
 }
