@@ -19,6 +19,7 @@ public class Api {
     private int port = 8080;
     private String url = "";
     private DiscordLogin discord = new DiscordLogin();
+    private WebTheme theme = new WebTheme();
 
     public boolean enabled() {
         return enabled;
@@ -50,5 +51,9 @@ public class Api {
      */
     public DiscordLogin discord() {
         return discord;
+    }
+
+    public WebTheme theme() {
+        return theme;
     }
 }
