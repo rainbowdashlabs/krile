@@ -10,6 +10,16 @@ import {readImportLines} from '~/util/manage'
 const INTERNAL: ApiError = {code: 'internal'}
 
 /**
+ * A progress line that ends an add with an error, as the backend writes one.
+ *
+ * @param error the error
+ * @returns the line
+ */
+function failedLine(error: ApiError): ImportLine {
+    return {step: null, repository: null, error}
+}
+
+/**
  * The client for the server management pages. A request that finds the session gone starts the login again and
  * comes back to the current page.
  *
@@ -35,12 +45,12 @@ export function useManageApi() {
         })
         if (response.status === 401) {
             login(route.fullPath)
-            onLine({error: {code: 'unauthorized'}})
+            onLine(failedLine({code: 'unauthorized'}))
             return
         }
         if (!response.ok || !response.body) {
             const error = await response.json().catch(() => null) as ApiError | null
-            onLine({error: typeof error?.code === 'string' ? error : INTERNAL})
+            onLine(failedLine(typeof error?.code === 'string' ? error : INTERNAL))
             return
         }
         await readImportLines(response.body, onLine)

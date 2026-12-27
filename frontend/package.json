@@ -12,7 +12,7 @@
     "lint": "rainbow-lint",
     "test": "vitest run",
     "e2e": "playwright test",
-    "api:types": "node scripts/api-types.mjs",
+    "api:types": "rainbow-api-types",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
@@ -41,7 +41,7 @@
     "@types/node": "^24.19.2",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^10.17.0",
-    "openapi-typescript": "^7.10.1",
+    "openapi-typescript": "^7.13.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.5"

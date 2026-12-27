@@ -6,7 +6,7 @@
 
 package de.chojo.krile.data.util;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record TagFilter(Integer category, String language, String name) {
     @Override

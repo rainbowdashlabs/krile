@@ -13,7 +13,7 @@ import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.sharding.ShardManager;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.time.Clock;
@@ -107,5 +107,5 @@ public class OwnerDirectory {
      * @param owner the owner, null when Discord does not know the user
      * @param until when the lookup goes stale
      */
-    private record Entry(@Nullable BrowseRoutes.Owner owner, Instant until) {}
+    private record Entry(BrowseRoutes.@Nullable Owner owner, Instant until) {}
 }

@@ -40,13 +40,12 @@ import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
 import io.javalin.openapi.OpenApiRequestBody;
-import io.javalin.openapi.OpenApiRequired;
 import io.javalin.openapi.OpenApiResponse;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.attribute.ICategorizableChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.sharding.ShardManager;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -481,11 +480,11 @@ public class ManageRoutes implements ApiRoutes {
      * @param invite  the address that adds Krile to the guild, null where Krile is in it or no invite is set
      */
     public record GuildEntry(
-            @OpenApiRequired String id,
-            @OpenApiRequired String name,
-            @OpenApiRequired @Nullable String iconUrl,
+            String id,
+            String name,
+            @Nullable String iconUrl,
             boolean krile,
-            @OpenApiRequired @Nullable String invite) {
+            @Nullable String invite) {
         static GuildEntry of(AdministratedGuild guild, @Nullable String invite) {
             String icon = guild.icon() == null
                     ? null
@@ -504,11 +503,11 @@ public class ManageRoutes implements ApiRoutes {
      * @param channels      the categories and the channels Krile could post reports in
      */
     public record GuildDetail(
-            @OpenApiRequired String id,
-            @OpenApiRequired String name,
-            @OpenApiRequired @Nullable String iconUrl,
-            @OpenApiRequired @Nullable String reportChannel,
-            @OpenApiRequired List<Channel> channels) {}
+            String id,
+            String name,
+            @Nullable String iconUrl,
+            @Nullable String reportChannel,
+            List<Channel> channels) {}
 
     /**
      * A channel of a guild, as the channel picker takes it.
@@ -519,10 +518,7 @@ public class ManageRoutes implements ApiRoutes {
      * @param parent id of its category, null if it is in none
      */
     public record Channel(
-            @OpenApiRequired String id,
-            @OpenApiRequired String name,
-            @OpenApiRequired String kind,
-            @OpenApiRequired @Nullable String parent) {}
+            String id, String name, String kind, @Nullable String parent) {}
 
     /**
      * A repository of a guild.
@@ -539,14 +535,14 @@ public class ManageRoutes implements ApiRoutes {
      */
     public record ManagedRepository(
             int id,
-            @OpenApiRequired String identifier,
-            @OpenApiRequired @Nullable String name,
+            String identifier,
+            @Nullable String name,
             int priority,
             int tags,
-            @OpenApiRequired @Nullable Instant checked,
-            @OpenApiRequired @Nullable Instant updated,
-            @OpenApiRequired @Nullable Instant nextUpdate,
-            @OpenApiRequired @Nullable String status) {
+            @Nullable Instant checked,
+            @Nullable Instant updated,
+            @Nullable Instant nextUpdate,
+            @Nullable String status) {
         static ManagedRepository of(GuildRepositoryEntry entry, int cooldownMinutes) {
             Instant next = entry.checked() == null ? null : entry.checked().plus(cooldownMinutes, ChronoUnit.MINUTES);
             return new ManagedRepository(
@@ -567,7 +563,7 @@ public class ManageRoutes implements ApiRoutes {
      *
      * @param source the address of the repository or its identifier
      */
-    public record AddRepository(@OpenApiRequired @Nullable String source) {}
+    public record AddRepository(@Nullable String source) {}
 
     /**
      * One line of the answer to adding a repository; exactly one of its fields is set.
@@ -598,14 +594,14 @@ public class ManageRoutes implements ApiRoutes {
      *
      * @param repositories ids of every repository of the guild, the one with the highest priority first
      */
-    public record RepositoryOrder(@OpenApiRequired @Nullable List<Integer> repositories) {}
+    public record RepositoryOrder(@Nullable List<Integer> repositories) {}
 
     /**
      * The channel to post update problems in.
      *
      * @param channelId id of the channel
      */
-    public record ReportChannel(@OpenApiRequired @Nullable String channelId) {}
+    public record ReportChannel(@Nullable String channelId) {}
 
     /**
      * A tag a guild used.
@@ -615,11 +611,7 @@ public class ManageRoutes implements ApiRoutes {
      * @param tag        name of the tag
      * @param views      views on the guild
      */
-    public record UsedTagEntry(
-            @OpenApiRequired String identifier,
-            @OpenApiRequired String tagId,
-            @OpenApiRequired String tag,
-            long views) {
+    public record UsedTagEntry(String identifier, String tagId, String tag, long views) {
         static UsedTagEntry of(UsedTag tag) {
             return new UsedTagEntry(tag.identifier(), tag.tagId(), tag.tag(), tag.views());
         }
@@ -636,13 +628,7 @@ public class ManageRoutes implements ApiRoutes {
      * @param served     whether {@code /tag} serves this tag for the name; false when a repository of higher
      *                   priority has the same name
      */
-    public record GuildTagEntry(
-            @OpenApiRequired String name,
-            @OpenApiRequired String identifier,
-            @OpenApiRequired String tagId,
-            @OpenApiRequired String tag,
-            long views,
-            boolean served) {
+    public record GuildTagEntry(String name, String identifier, String tagId, String tag, long views, boolean served) {
         static GuildTagEntry of(GuildTag tag) {
             return new GuildTagEntry(tag.name(), tag.identifier(), tag.tagId(), tag.tag(), tag.views(), tag.served());
         }

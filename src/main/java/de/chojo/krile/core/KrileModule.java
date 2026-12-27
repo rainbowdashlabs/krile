@@ -32,6 +32,7 @@ import dev.goldmensch.fluava.Bundle;
 import dev.goldmensch.fluava.Fluava;
 import net.dv8tion.jda.api.sharding.ShardManager;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -41,6 +42,12 @@ import java.util.Locale;
  * {@link Data} created.
  */
 public class KrileModule extends AbstractModule {
+    /**
+     * The route areas of the web API, in the order they register. The API description is written from the same list.
+     */
+    public static final List<Class<? extends ApiRoutes>> ROUTES = List.of(
+            RefreshRoutes.class, AuthRoutes.class, InstanceRoutes.class, BrowseRoutes.class, ManageRoutes.class);
+
     private final Configuration configuration;
     private final Threading threading;
     private final Data data;
@@ -65,11 +72,7 @@ public class KrileModule extends AbstractModule {
         bind(BrowseData.class).toInstance(data.browse());
         bind(ManageData.class).toInstance(data.manage());
         Multibinder<ApiRoutes> routes = Multibinder.newSetBinder(binder(), ApiRoutes.class);
-        routes.addBinding().to(RefreshRoutes.class);
-        routes.addBinding().to(AuthRoutes.class);
-        routes.addBinding().to(InstanceRoutes.class);
-        routes.addBinding().to(BrowseRoutes.class);
-        routes.addBinding().to(ManageRoutes.class);
+        ROUTES.forEach(area -> routes.addBinding().to(area));
     }
 
     /**

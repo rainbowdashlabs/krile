@@ -15,12 +15,14 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.Api;
 import de.chojo.logutil.marker.LogNotify;
 import io.javalin.Javalin;
+import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import io.javalin.json.JavalinJackson3;
-import io.javalin.openapi.plugin.OpenApiPlugin;
 import org.slf4j.Logger;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Optional;
 import java.util.Set;
 
@@ -29,8 +31,8 @@ import static org.slf4j.LoggerFactory.getLogger;
 /**
  * The web API of Krile under {@code /api/v1}. It only runs when {@link Api#enabled()} is set.
  * <p>
- * The routes come from every bound {@link ApiRoutes} area, every failure is answered as an {@link ApiError}, and the
- * OpenAPI document the web interface generates its types from is served at {@link #OPENAPI_PATH}.
+ * The routes come from every bound {@link ApiRoutes} area, every failure becomes an {@link ApiError}, and the
+ * committed OpenAPI description the web interface generates its types from is served at {@link #OPENAPI_PATH}.
  */
 @Singleton
 public class ApiService {
@@ -38,6 +40,11 @@ public class ApiService {
      * Path of the OpenAPI document.
      */
     public static final String OPENAPI_PATH = "/api/v1/openapi.json";
+
+    /**
+     * Path of the committed API description on the classpath.
+     */
+    public static final String DESCRIPTION_RESOURCE = "api/openapi.json";
 
     /**
      * The mapper of every JSON body the API reads and writes, streamed responses included.
@@ -100,6 +107,13 @@ public class ApiService {
         if (javalin != null) javalin.stop();
     }
 
+    private static void description(Context ctx) throws IOException {
+        try (InputStream description = ApiService.class.getClassLoader().getResourceAsStream(DESCRIPTION_RESOURCE)) {
+            if (description == null) throw new IllegalStateException("The API description is missing from the build");
+            ctx.contentType("application/json").result(description.readAllBytes());
+        }
+    }
+
     /**
      * Creates the server with its routes, without starting it.
      *
@@ -110,14 +124,9 @@ public class ApiService {
     public static Javalin create(Set<ApiRoutes> areas, Handler access) {
         return Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson3(JSON, false));
-            config.registerPlugin(new OpenApiPlugin(openApi -> openApi.withDocumentationPath(OPENAPI_PATH)
-                    .withRoles(Role.ANYONE)
-                    .withDefinitionConfiguration((version, definition) -> definition.info(info -> {
-                        info.title("Krile API");
-                        info.version("1");
-                    }))));
             ApiErrors.register(config.routes);
             config.routes.beforeMatched(access);
+            config.routes.get(OPENAPI_PATH, ApiService::description, Role.ANYONE);
             areas.forEach(area -> area.register(config.routes));
         });
     }

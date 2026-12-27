@@ -163,6 +163,6 @@ class ApiServiceTest {
         HttpResponse<String> response = get(ApiService.OPENAPI_PATH);
 
         assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("\"refreshRepository\""), response.body());
+        assertTrue(response.body().contains("\"/api/v1/repositories/{id}/refresh\""), response.body());
     }
 }

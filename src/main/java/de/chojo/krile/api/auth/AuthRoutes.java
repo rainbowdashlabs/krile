@@ -21,7 +21,6 @@ import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
-import io.javalin.openapi.OpenApiRequired;
 import io.javalin.openapi.OpenApiResponse;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.sharding.ShardManager;
@@ -146,9 +145,5 @@ public class AuthRoutes implements ApiRoutes {
      * @param avatarUrl address of the avatar
      * @param botOwner  whether the user owns this Krile instance
      */
-    public record Me(
-            @OpenApiRequired String id,
-            @OpenApiRequired String name,
-            @OpenApiRequired String avatarUrl,
-            boolean botOwner) {}
+    public record Me(String id, String name, String avatarUrl, boolean botOwner) {}
 }

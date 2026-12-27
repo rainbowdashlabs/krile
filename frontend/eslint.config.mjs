@@ -11,5 +11,5 @@ import {rainbowEslint} from '@rainbowdashlabs/rainbow-ui/lint'
 export default await rainbowEslint({
     catalogues: {de: 'src/i18n/de.ts', en: 'src/i18n/en.ts'},
     layers: [{layer: 'api', above: ['components', 'layouts', 'pages']}],
-    ignores: ['.nuxt/**', '.output/**', 'src/api/schema.d.ts', 'e2e/results/**', 'playwright-report/**'],
+    ignores: ['.nuxt/**', '.output/**', 'src/api/schema.ts', 'e2e/results/**', 'playwright-report/**'],
 })

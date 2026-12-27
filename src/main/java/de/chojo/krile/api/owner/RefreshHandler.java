@@ -12,7 +12,7 @@ import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.service.RepoUpdateService;
 import de.chojo.krile.util.Numbers;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.regex.Pattern;

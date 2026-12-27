@@ -6,7 +6,7 @@
 
 package de.chojo.krile.data.dao.repository;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Metadata of a repository from its {@code krile.yml}.

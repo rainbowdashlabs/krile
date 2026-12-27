@@ -6,7 +6,7 @@
 
 package de.chojo.krile.service;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 

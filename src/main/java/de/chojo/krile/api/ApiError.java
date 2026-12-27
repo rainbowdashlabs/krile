@@ -9,8 +9,7 @@ package de.chojo.krile.api;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
-import io.javalin.openapi.OpenApiRequired;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The body of every error the web API answers with.
@@ -19,8 +18,7 @@ import org.jetbrains.annotations.Nullable;
  * @param message a detail for the user, such as the parser error of a repository, or null
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record ApiError(
-        @OpenApiRequired String code, @Nullable String message) {
+public record ApiError(String code, @Nullable String message) {
     /**
      * The body of an error without a detail.
      *

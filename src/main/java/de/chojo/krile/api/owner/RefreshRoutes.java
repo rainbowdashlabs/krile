@@ -16,7 +16,6 @@ import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
-import io.javalin.openapi.OpenApiRequired;
 import io.javalin.openapi.OpenApiResponse;
 
 /**
@@ -58,5 +57,5 @@ public class RefreshRoutes implements ApiRoutes {
      *
      * @param status {@code scheduled} or {@code unauthorized}
      */
-    public record RefreshStatus(@OpenApiRequired String status) {}
+    public record RefreshStatus(String status) {}
 }

@@ -31,10 +31,9 @@ import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
 import io.javalin.openapi.OpenApiParam;
-import io.javalin.openapi.OpenApiRequired;
 import io.javalin.openapi.OpenApiResponse;
 import net.dv8tion.jda.api.entities.User;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
@@ -364,14 +363,14 @@ public class BrowseRoutes implements ApiRoutes {
      */
     public record RepositoryEntry(
             int id,
-            @OpenApiRequired String identifier,
-            @OpenApiRequired @Nullable String name,
-            @OpenApiRequired @Nullable String description,
-            @OpenApiRequired @Nullable String language,
-            @OpenApiRequired List<String> categories,
+            String identifier,
+            @Nullable String name,
+            @Nullable String description,
+            @Nullable String language,
+            List<String> categories,
             int tags,
             long views,
-            @OpenApiRequired @Nullable Instant updated) {
+            @Nullable Instant updated) {
         static RepositoryEntry of(BrowseData.RepositorySummary summary) {
             return new RepositoryEntry(
                     summary.id(),
@@ -394,7 +393,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param size    the entries per page
      * @param total   the repositories of all pages; 0 for a page past the last one
      */
-    public record RepositoryPage(@OpenApiRequired List<RepositoryEntry> entries, int page, int size, int total) {}
+    public record RepositoryPage(List<RepositoryEntry> entries, int page, int size, int total) {}
 
     /**
      * The repositories the start page shows.
@@ -402,9 +401,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param popular the public repositories with the most views
      * @param random  public repositories picked at random
      */
-    public record Featured(
-            @OpenApiRequired List<RepositoryEntry> popular,
-            @OpenApiRequired List<RepositoryEntry> random) {}
+    public record Featured(List<RepositoryEntry> popular, List<RepositoryEntry> random) {}
 
     /**
      * One repository.
@@ -417,12 +414,12 @@ public class BrowseRoutes implements ApiRoutes {
      * @param invite     invite to its community server, null if it sets none
      */
     public record RepositoryDetail(
-            @OpenApiRequired RepositoryEntry repository,
-            @OpenApiRequired String platform,
-            @OpenApiRequired String link,
+            RepositoryEntry repository,
+            String platform,
+            String link,
             boolean listed,
-            @OpenApiRequired List<Owner> owners,
-            @OpenApiRequired @Nullable String invite) {}
+            List<Owner> owners,
+            @Nullable String invite) {}
 
     /**
      * An owner of a repository.
@@ -431,10 +428,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param name      Discord name
      * @param avatarUrl address of the avatar
      */
-    public record Owner(
-            @OpenApiRequired String id,
-            @OpenApiRequired String name,
-            @OpenApiRequired String avatarUrl) {
+    public record Owner(String id, String name, String avatarUrl) {
         static Owner of(User user) {
             return new Owner(user.getId(), user.getEffectiveName(), user.getEffectiveAvatarUrl());
         }
@@ -455,13 +449,13 @@ public class BrowseRoutes implements ApiRoutes {
      */
     public record TagEntry(
             int id,
-            @OpenApiRequired String tagId,
-            @OpenApiRequired String tag,
+            String tagId,
+            String tag,
             int repositoryId,
-            @OpenApiRequired String identifier,
-            @OpenApiRequired @Nullable String repositoryName,
-            @OpenApiRequired List<String> aliases,
-            @OpenApiRequired List<String> categories,
+            String identifier,
+            @Nullable String repositoryName,
+            List<String> aliases,
+            List<String> categories,
             long views) {
         static TagEntry of(BrowseData.TagSummary summary) {
             return new TagEntry(
@@ -485,7 +479,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param size    the entries per page
      * @param total   the tags of all pages; 0 for a page past the last one
      */
-    public record TagPage(@OpenApiRequired List<TagEntry> entries, int page, int size, int total) {}
+    public record TagPage(List<TagEntry> entries, int page, int size, int total) {}
 
     /**
      * One tag.
@@ -507,20 +501,20 @@ public class BrowseRoutes implements ApiRoutes {
      * @param link           address of its file on the platform
      */
     public record TagDetail(
-            @OpenApiRequired String tagId,
-            @OpenApiRequired String tag,
-            @OpenApiRequired String identifier,
-            @OpenApiRequired @Nullable String repositoryName,
+            String tagId,
+            String tag,
+            String identifier,
+            @Nullable String repositoryName,
             boolean listed,
-            @OpenApiRequired TagType type,
-            @OpenApiRequired List<String> pages,
-            @OpenApiRequired @Nullable String image,
-            @OpenApiRequired List<String> aliases,
-            @OpenApiRequired List<String> categories,
-            @OpenApiRequired List<String> authors,
-            @OpenApiRequired List<Related> related,
+            TagType type,
+            List<String> pages,
+            @Nullable String image,
+            List<String> aliases,
+            List<String> categories,
+            List<String> authors,
+            List<Related> related,
             long views,
-            @OpenApiRequired String link) {}
+            String link) {}
 
     /**
      * A related tag.
@@ -528,8 +522,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param tagId id of the tag within the repository of the tag it relates to
      * @param tag   name of the tag
      */
-    public record Related(
-            @OpenApiRequired String tagId, @OpenApiRequired String tag) {
+    public record Related(String tagId, String tag) {
         static Related of(RelatedTag related) {
             return new Related(related.tagId(), related.tag());
         }

@@ -17,9 +17,8 @@ import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
 import io.javalin.openapi.OpenApi;
 import io.javalin.openapi.OpenApiContent;
-import io.javalin.openapi.OpenApiRequired;
 import io.javalin.openapi.OpenApiResponse;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -90,10 +89,7 @@ public class InstanceRoutes implements ApiRoutes {
      * @param enabledThemes  the themes users may choose from, empty for every theme
      * @param allowUserTheme whether users choose their own theme
      */
-    public record Theme(
-            @OpenApiRequired String defaultTheme,
-            @OpenApiRequired List<String> enabledThemes,
-            boolean allowUserTheme) {}
+    public record Theme(String defaultTheme, List<String> enabledThemes, boolean allowUserTheme) {}
 
     /**
      * The links of the footer; a link this instance does not set is {@code null}.
@@ -105,9 +101,9 @@ public class InstanceRoutes implements ApiRoutes {
      * @param tos     the terms of service
      */
     public record FooterLinks(
-            @OpenApiRequired @Nullable String docs,
-            @OpenApiRequired @Nullable String invite,
-            @OpenApiRequired @Nullable String support,
-            @OpenApiRequired @Nullable String privacy,
-            @OpenApiRequired @Nullable String tos) {}
+            @Nullable String docs,
+            @Nullable String invite,
+            @Nullable String support,
+            @Nullable String privacy,
+            @Nullable String tos) {}
 }
