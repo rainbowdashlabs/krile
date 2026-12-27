@@ -43,7 +43,7 @@ spotbugs {
     ignoreFailures = false
     effort = Effort.MAX
     reportLevel = Confidence.LOW
-    includeFilter = rootProject.layout.projectDirectory.file("config/spotbugs/null.xml")
+    includeFilter = rootProject.layout.projectDirectory.file("spotbugs/null.xml")
 }
 
 val mockitoAgent: Configuration = configurations.create("mockitoAgent")
