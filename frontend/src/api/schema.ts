@@ -690,6 +690,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/owned/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The repositories the user owns, failing ones first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnedRepository"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owned/repositories/{repositoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a repository with its tags from Krile and from every guild using it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owned/repositories/{repositoryId}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a token that requests updates of a repository, replacing the old one */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedToken"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Delete the token of a repository */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/owned/repositories/{repositoryId}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule an update of a repository */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/repositories": {
         parameters: {
             query?: never;
@@ -1060,6 +1272,10 @@ export interface components {
             name: string;
             parent: string | null;
         };
+        CreatedToken: {
+            token: string;
+            url: string;
+        };
         Featured: {
             popular: components["schemas"]["RepositoryEntry"][];
             random: components["schemas"]["RepositoryEntry"][];
@@ -1123,6 +1339,22 @@ export interface components {
             id: string;
             name: string;
         };
+        OwnedRepository: {
+            branch: string | null;
+            checked: components["schemas"]["Instant"] | null;
+            commit: string | null;
+            guild: components["schemas"]["ReportGuild"] | null;
+            /** Format: int32 */
+            guilds: number;
+            /** Format: int32 */
+            id: number;
+            identifier: string;
+            name: string | null;
+            nextUpdate: components["schemas"]["Instant"] | null;
+            status: string | null;
+            token: boolean;
+            updated: components["schemas"]["Instant"] | null;
+        };
         Owner: {
             avatarUrl: string;
             id: string;
@@ -1137,6 +1369,12 @@ export interface components {
         };
         ReportChannel: {
             channelId?: string | null;
+        };
+        ReportGuild: {
+            canPost: boolean;
+            id: string;
+            name: string | null;
+            reportChannel: string | null;
         };
         RepositoryDetail: {
             invite: string | null;
@@ -1236,6 +1474,7 @@ export interface components {
 export type AddRepository = components['schemas']['AddRepository'];
 export type ApiError = components['schemas']['ApiError'];
 export type Channel = components['schemas']['Channel'];
+export type CreatedToken = components['schemas']['CreatedToken'];
 export type Featured = components['schemas']['Featured'];
 export type FooterLinks = components['schemas']['FooterLinks'];
 export type GuildDetail = components['schemas']['GuildDetail'];
@@ -1246,10 +1485,12 @@ export type ImportStep = components['schemas']['ImportStep'];
 export type Instant = components['schemas']['Instant'];
 export type ManagedRepository = components['schemas']['ManagedRepository'];
 export type Me = components['schemas']['Me'];
+export type OwnedRepository = components['schemas']['OwnedRepository'];
 export type Owner = components['schemas']['Owner'];
 export type RefreshStatus = components['schemas']['RefreshStatus'];
 export type Related = components['schemas']['Related'];
 export type ReportChannel = components['schemas']['ReportChannel'];
+export type ReportGuild = components['schemas']['ReportGuild'];
 export type RepositoryDetail = components['schemas']['RepositoryDetail'];
 export type RepositoryEntry = components['schemas']['RepositoryEntry'];
 export type RepositoryOrder = components['schemas']['RepositoryOrder'];

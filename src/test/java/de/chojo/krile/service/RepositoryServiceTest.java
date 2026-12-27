@@ -19,12 +19,15 @@ import net.dv8tion.jda.api.entities.Guild;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -151,5 +154,15 @@ class RepositoryServiceTest extends DatabaseTest {
         Refusal importing = assertThrows(Refusal.class, () -> service.add(guild, identifier, step -> {}));
         assertEquals(RefusalCode.REPOSITORY_IMPORT, importing.code());
         assertTrue(importing.detail().isEmpty());
+    }
+
+    @Test
+    void anUpdateMayBeRequestedOnceTheCooldownHasPassed() {
+        int minutes = configuration().main().repositories().minCheck();
+        Instant recent = Instant.now().minus(minutes / 2, ChronoUnit.MINUTES);
+
+        assertEquals(recent.plus(minutes, ChronoUnit.MINUTES), repositories.nextUpdate(recent));
+        assertNull(repositories.nextUpdate(Instant.now().minus(minutes + 1, ChronoUnit.MINUTES)));
+        assertNull(repositories.nextUpdate(null));
     }
 }

@@ -13,6 +13,7 @@ import com.google.inject.multibindings.Multibinder;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.auth.AuthRoutes;
 import de.chojo.krile.api.manage.ManageRoutes;
+import de.chojo.krile.api.owner.OwnerRoutes;
 import de.chojo.krile.api.owner.RefreshRoutes;
 import de.chojo.krile.api.publicapi.BrowseRoutes;
 import de.chojo.krile.api.publicapi.InstanceRoutes;
@@ -22,6 +23,7 @@ import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.ManageData;
+import de.chojo.krile.data.access.OwnerData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.access.SessionData;
 import de.chojo.krile.data.access.TagData;
@@ -46,7 +48,12 @@ public class KrileModule extends AbstractModule {
      * The route areas of the web API, in the order they register. The API description is written from the same list.
      */
     public static final List<Class<? extends ApiRoutes>> ROUTES = List.of(
-            RefreshRoutes.class, AuthRoutes.class, InstanceRoutes.class, BrowseRoutes.class, ManageRoutes.class);
+            RefreshRoutes.class,
+            AuthRoutes.class,
+            InstanceRoutes.class,
+            BrowseRoutes.class,
+            ManageRoutes.class,
+            OwnerRoutes.class);
 
     private final Configuration configuration;
     private final Threading threading;
@@ -71,6 +78,7 @@ public class KrileModule extends AbstractModule {
         bind(SessionData.class).toInstance(data.sessions());
         bind(BrowseData.class).toInstance(data.browse());
         bind(ManageData.class).toInstance(data.manage());
+        bind(OwnerData.class).toInstance(data.owners());
         Multibinder<ApiRoutes> routes = Multibinder.newSetBinder(binder(), ApiRoutes.class);
         ROUTES.forEach(area -> routes.addBinding().to(area));
     }

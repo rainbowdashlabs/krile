@@ -59,6 +59,30 @@ public final class BrowseFixtures {
     }
 
     /**
+     * Lists a user as owner of a repository.
+     *
+     * @param repository the repository
+     * @param userId     id of the user
+     */
+    public static void own(Repository repository, long userId) {
+        query("INSERT INTO repository_owner(repository_id, user_id) VALUES (?, ?)")
+                .single(call().bind(repository.id()).bind(userId))
+                .insert();
+    }
+
+    /**
+     * Links a repository to a guild with the default priority.
+     *
+     * @param repository the repository
+     * @param guildId    id of the guild
+     */
+    public static void use(Repository repository, long guildId) {
+        query("INSERT INTO guild_repository(guild_id, repository_id) VALUES (?, ?)")
+                .single(call().bind(guildId).bind(repository.id()))
+                .insert();
+    }
+
+    /**
      * Stores the tags of a repository, each with one line of text.
      *
      * @param repository the repository

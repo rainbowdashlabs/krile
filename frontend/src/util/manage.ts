@@ -116,6 +116,8 @@ const REFUSAL_TEXTS: Readonly<Record<string, string>> = {
     'update-cooldown': 'manage.refusal.updateCooldown',
     'report-channel-permissions': 'manage.refusal.reportChannelPermissions',
     'not-found': 'manage.refusal.notFound',
+    'api-disabled': 'manage.refusal.apiDisabled',
+    'token-none': 'manage.refusal.tokenNone',
 }
 
 /**
@@ -126,4 +128,15 @@ const REFUSAL_TEXTS: Readonly<Record<string, string>> = {
  */
 export function refusalTextKey(code: string | null): string {
     return (code && REFUSAL_TEXTS[code]) || 'manage.refusal.failed'
+}
+
+/**
+ * The text key for a number of servers, with the count as its `count` value.
+ *
+ * @param count how many servers
+ * @returns the text key
+ */
+export function serverCountKey(count: number): string {
+    if (count === 0) return 'owner.guildsNone'
+    return count === 1 ? 'owner.guildsOne' : 'owner.guildsMany'
 }

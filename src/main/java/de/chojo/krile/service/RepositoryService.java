@@ -20,6 +20,7 @@ import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.logutil.marker.LogNotify;
 import net.dv8tion.jda.api.entities.Guild;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.time.Instant;
@@ -140,11 +141,21 @@ public class RepositoryService {
      */
     public void requestUpdate(Repository repository) {
         Instant checked = repository.data().get().checked();
-        int minCheck = sources().minCheck();
-        if (checked.isAfter(Instant.now().minus(minCheck, ChronoUnit.MINUTES))) {
-            throw new UpdateCooldown(checked, minCheck);
-        }
+        if (nextUpdate(checked) != null)
+            throw new UpdateCooldown(checked, sources().minCheck());
         updates.schedule(repository);
+    }
+
+    /**
+     * When an update of a repository may be requested again.
+     *
+     * @param checked when the repository was last checked, null when it never was
+     * @return the end of the cooldown, or null when an update may be requested now
+     */
+    public @Nullable Instant nextUpdate(@Nullable Instant checked) {
+        if (checked == null) return null;
+        Instant next = checked.plus(sources().minCheck(), ChronoUnit.MINUTES);
+        return next.isAfter(Instant.now()) ? next : null;
     }
 
     private Repositories sources() {

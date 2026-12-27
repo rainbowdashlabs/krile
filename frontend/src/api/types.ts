@@ -89,3 +89,18 @@ export type UsedTagEntry = components['schemas']['UsedTagEntry']
  * A tag name or alias of a guild, and whether `/tag` serves it.
  */
 export type GuildTagEntry = components['schemas']['GuildTagEntry']
+
+/**
+ * A repository as its owner sees it.
+ */
+export type OwnedRepository = components['schemas']['OwnedRepository']
+
+/**
+ * The guild a repository reports update problems to.
+ */
+export type ReportGuild = components['schemas']['ReportGuild']
+
+/**
+ * A token for update requests, shown once after it was created.
+ */
+export type CreatedToken = components['schemas']['CreatedToken']

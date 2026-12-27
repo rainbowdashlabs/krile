@@ -61,7 +61,7 @@ public abstract class DatabaseTest {
 
     @BeforeEach
     void removeRepositories() {
-        query("TRUNCATE repository CASCADE").single().delete();
+        query("TRUNCATE repository, guild_settings CASCADE").single().delete();
     }
 
     protected static Data data() {

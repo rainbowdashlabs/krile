@@ -52,7 +52,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -207,9 +206,8 @@ public class ManageRoutes implements ApiRoutes {
             pathParams = {@OpenApiParam(name = AccessCheck.GUILD_PARAM, required = true)},
             responses = {@OpenApiResponse(status = "200", content = @OpenApiContent(from = ManagedRepository[].class))})
     private void repositories(Context ctx) {
-        int cooldown = configuration.main().repositories().minCheck();
         ctx.json(manage.repositories(botGuild(ctx).getIdLong()).stream()
-                .map(entry -> ManagedRepository.of(entry, cooldown))
+                .map(entry -> ManagedRepository.of(entry, repositories.nextUpdate(entry.checked())))
                 .toList());
     }
 
@@ -238,11 +236,11 @@ public class ManageRoutes implements ApiRoutes {
         LineStream out = new LineStream(ctx.res().getOutputStream());
         try {
             var repository = repositories.add(tagGuild, identifier, step -> out.write(ImportLine.step(step)));
-            int cooldown = configuration.main().repositories().minCheck();
             ImportLine last = manage.repositories(guild.getIdLong()).stream()
                     .filter(entry -> entry.id() == repository.id())
                     .findFirst()
-                    .map(entry -> ImportLine.added(ManagedRepository.of(entry, cooldown)))
+                    .map(entry ->
+                            ImportLine.added(ManagedRepository.of(entry, repositories.nextUpdate(entry.checked()))))
                     .orElseGet(() -> ImportLine.failed(ApiError.of(RefusalCode.INTERNAL)));
             out.write(last);
         } catch (Refusal refusal) {
@@ -543,8 +541,7 @@ public class ManageRoutes implements ApiRoutes {
             @Nullable Instant updated,
             @Nullable Instant nextUpdate,
             @Nullable String status) {
-        static ManagedRepository of(GuildRepositoryEntry entry, int cooldownMinutes) {
-            Instant next = entry.checked() == null ? null : entry.checked().plus(cooldownMinutes, ChronoUnit.MINUTES);
+        static ManagedRepository of(GuildRepositoryEntry entry, @Nullable Instant nextUpdate) {
             return new ManagedRepository(
                     entry.id(),
                     entry.identifier(),
@@ -553,7 +550,7 @@ public class ManageRoutes implements ApiRoutes {
                     entry.tags(),
                     entry.checked(),
                     entry.updated(),
-                    next != null && next.isAfter(Instant.now()) ? next : null,
+                    nextUpdate,
                     entry.status());
         }
     }

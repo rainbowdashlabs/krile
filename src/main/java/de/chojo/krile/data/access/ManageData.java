@@ -171,7 +171,7 @@ public class ManageData {
                 .all();
     }
 
-    private static @Nullable Instant instant(Row row, String column) throws SQLException {
+    static @Nullable Instant instant(Row row, String column) throws SQLException {
         Long epoch = row.getObject(column, Long.class);
         return epoch == null ? null : Instant.ofEpochSecond(epoch);
     }

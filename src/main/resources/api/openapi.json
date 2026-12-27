@@ -467,6 +467,144 @@
         }
       }
     },
+    "/api/v1/owned/repositories" : {
+      "get" : {
+        "summary" : "The repositories the user owns, failing ones first",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnedRepository"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/owned/repositories/{repositoryId}" : {
+      "delete" : {
+        "summary" : "Delete a repository with its tags from Krile and from every guild using it",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/owned/repositories/{repositoryId}/token" : {
+      "post" : {
+        "summary" : "Create a token that requests updates of a repository, replacing the old one",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedToken"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Delete the token of a repository",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/owned/repositories/{repositoryId}/update" : {
+      "post" : {
+        "summary" : "Schedule an update of a repository",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/repositories" : {
       "get" : {
         "summary" : "Search public repositories",
@@ -818,6 +956,18 @@
         },
         "required" : [ "id", "name", "kind", "parent" ]
       },
+      "CreatedToken" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "token", "url" ]
+      },
       "Featured" : {
         "type" : "object",
         "properties" : {
@@ -1028,6 +1178,66 @@
         },
         "required" : [ "id", "name", "avatarUrl", "botOwner" ]
       },
+      "OwnedRepository" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "checked" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "updated" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "nextUpdate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "commit" : {
+            "type" : [ "string", "null" ]
+          },
+          "branch" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "guild" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReportGuild"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "guilds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "token" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "identifier", "name", "checked", "updated", "nextUpdate", "commit", "branch", "status", "guild", "guilds", "token" ]
+      },
       "Owner" : {
         "type" : "object",
         "properties" : {
@@ -1071,6 +1281,24 @@
             "type" : [ "string", "null" ]
           }
         }
+      },
+      "ReportGuild" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "reportChannel" : {
+            "type" : [ "string", "null" ]
+          },
+          "canPost" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "reportChannel", "canPost" ]
       },
       "RepositoryDetail" : {
         "type" : "object",

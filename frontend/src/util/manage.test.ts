@@ -81,3 +81,12 @@ describe('refusal texts', () => {
         expect(refusalTextKey(null)).toBe('manage.refusal.failed')
     })
 })
+
+describe('server counts', () => {
+    it('pick a text for none, one and many servers', async () => {
+        const {serverCountKey} = await import('./manage')
+        expect(serverCountKey(0)).toBe('owner.guildsNone')
+        expect(serverCountKey(1)).toBe('owner.guildsOne')
+        expect(serverCountKey(4)).toBe('owner.guildsMany')
+    })
+})
