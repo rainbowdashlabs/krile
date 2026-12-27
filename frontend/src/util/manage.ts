@@ -140,3 +140,32 @@ export function serverCountKey(count: number): string {
     if (count === 0) return 'owner.guildsNone'
     return count === 1 ? 'owner.guildsOne' : 'owner.guildsMany'
 }
+
+/**
+ * The confirmation text for deleting a repository, with the number of servers that lose its tags.
+ *
+ * @param t the translate function
+ * @param n the number format function
+ * @param repository the repository to delete
+ * @returns the text
+ */
+export function deleteConfirmText(
+    t: (key: string, values?: Record<string, unknown>) => string,
+    n: (value: number) => string,
+    repository: {identifier: string, guilds: number},
+): string {
+    if (repository.guilds === 0) return t('owner.deleteConfirmUnused', {repository: repository.identifier})
+    const servers = t(serverCountKey(repository.guilds), {count: n(repository.guilds)})
+    return t('owner.deleteConfirmUsed', {repository: repository.identifier, servers})
+}
+
+/**
+ * The page to show after the list changed: the one before when the current page came back empty.
+ *
+ * @param page the current page, counted from 1
+ * @param entries the entries the current page now holds
+ * @returns the page to show
+ */
+export function pageAfterChange(page: number, entries: number): number {
+    return entries === 0 && page > 1 ? page - 1 : page
+}

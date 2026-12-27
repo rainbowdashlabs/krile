@@ -5,6 +5,112 @@
     "version" : "1"
   },
   "paths" : {
+    "/api/v1/admin/overview" : {
+      "get" : {
+        "summary" : "The totals of the instance",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Overview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/repositories" : {
+      "get" : {
+        "summary" : "Every repository, failing ones first, then the most used",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminRepositoryPage"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "search",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/admin/repositories/{repositoryId}" : {
+      "delete" : {
+        "summary" : "Delete a repository with its tags from Krile and from every guild using it",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/admin/repositories/{repositoryId}/update" : {
+      "post" : {
+        "summary" : "Schedule an update of a repository without the cooldown",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/auth/discord/callback" : {
       "get" : {
         "summary" : "Finish a Discord login",
@@ -926,6 +1032,85 @@
           }
         }
       },
+      "AdminRepository" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "listed" : {
+            "type" : "boolean"
+          },
+          "checked" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "updated" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "nextUpdate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "guilds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tags" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "identifier", "name", "listed", "checked", "updated", "nextUpdate", "status", "guilds", "tags", "views" ]
+      },
+      "AdminRepositoryPage" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminRepository"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "entries", "page", "size", "total" ]
+      },
       "ApiError" : {
         "type" : "object",
         "properties" : {
@@ -1177,6 +1362,28 @@
           }
         },
         "required" : [ "id", "name", "avatarUrl", "botOwner" ]
+      },
+      "Overview" : {
+        "type" : "object",
+        "properties" : {
+          "repositories" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failing" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "guilds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sessions" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "repositories", "failing", "guilds", "sessions" ]
       },
       "OwnedRepository" : {
         "type" : "object",

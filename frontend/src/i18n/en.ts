@@ -169,8 +169,20 @@ export default {
     },
     admin: {
         title: 'Instance',
-        subtitle: 'Settings of this Krile instance',
-        empty: 'Instance administration follows soon.',
+        subtitle: 'Every repository of this Krile instance',
+        empty: 'No repository matches.',
+        search: 'Search by identifier or name',
+        pages: 'Repository pages',
+        unlisted: 'Not listed',
+        forceUpdate: 'Update now',
+        tags: 'Tags',
+        views: 'Tag views',
+        totals: {
+            repositories: 'Repositories',
+            failing: 'Failing updates',
+            guilds: 'Servers',
+            sessions: 'Active web sessions',
+        },
     },
     error: {
         unavailable: 'Krile cannot be reached right now. Please try again in a moment.',

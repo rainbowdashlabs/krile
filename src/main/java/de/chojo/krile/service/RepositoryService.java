@@ -143,6 +143,15 @@ public class RepositoryService {
         Instant checked = repository.data().get().checked();
         if (nextUpdate(checked) != null)
             throw new UpdateCooldown(checked, sources().minCheck());
+        forceUpdate(repository);
+    }
+
+    /**
+     * Schedules an update of a repository without the cooldown, for the bot owners.
+     *
+     * @param repository the repository
+     */
+    public void forceUpdate(Repository repository) {
         updates.schedule(repository);
     }
 

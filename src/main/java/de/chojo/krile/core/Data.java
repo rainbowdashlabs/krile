@@ -8,6 +8,7 @@ package de.chojo.krile.core;
 
 import com.zaxxer.hikari.HikariDataSource;
 import de.chojo.krile.configuration.Configuration;
+import de.chojo.krile.data.access.AdminData;
 import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
@@ -46,6 +47,7 @@ public class Data {
     private BrowseData browse;
     private ManageData manage;
     private OwnerData owners;
+    private AdminData admin;
 
     private Data(Threading threading, Configuration configuration) {
         this.threading = threading;
@@ -133,6 +135,15 @@ public class Data {
         return owners;
     }
 
+    /**
+     * Every repository of the instance and its totals, for the bot owners.
+     *
+     * @return the admin data
+     */
+    public AdminData admin() {
+        return admin;
+    }
+
     private void updateDatabase() throws IOException, SQLException {
         var schema = configuration.main().database().schema();
         SqlUpdater.builder(dataSource, PostgreSql.get())
@@ -165,6 +176,7 @@ public class Data {
         browse = new BrowseData();
         manage = new ManageData();
         owners = new OwnerData();
+        admin = new AdminData();
     }
 
     private HikariDataSource getConnectionPool() {

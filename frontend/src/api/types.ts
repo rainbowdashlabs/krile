@@ -104,3 +104,18 @@ export type ReportGuild = components['schemas']['ReportGuild']
  * A token for update requests, shown once after it was created.
  */
 export type CreatedToken = components['schemas']['CreatedToken']
+
+/**
+ * The totals of the instance, for the bot owners.
+ */
+export type AdminOverview = components['schemas']['Overview']
+
+/**
+ * A repository of the instance as the bot owners see it.
+ */
+export type AdminRepository = components['schemas']['AdminRepository']
+
+/**
+ * One page of the repositories of the instance.
+ */
+export type AdminRepositoryPage = components['schemas']['AdminRepositoryPage']

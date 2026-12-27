@@ -89,4 +89,21 @@ describe('server counts', () => {
         expect(serverCountKey(1)).toBe('owner.guildsOne')
         expect(serverCountKey(4)).toBe('owner.guildsMany')
     })
+
+    it('shows the server count in the delete confirmation', async () => {
+        const {deleteConfirmText} = await import('./manage')
+        const t = (key: string, values?: Record<string, unknown>) => `${key}${values ? JSON.stringify(values) : ''}`
+        const n = (value: number) => `#${value}`
+        expect(deleteConfirmText(t, n, {identifier: 'github:krile/docs', guilds: 0}))
+            .toBe('owner.deleteConfirmUnused{"repository":"github:krile/docs"}')
+        expect(deleteConfirmText(t, n, {identifier: 'github:krile/docs', guilds: 3}))
+            .toBe('owner.deleteConfirmUsed{"repository":"github:krile/docs","servers":"owner.guildsMany{\\"count\\":\\"#3\\"}"}')
+    })
+
+    it('steps back from a page that came back empty', async () => {
+        const {pageAfterChange} = await import('./manage')
+        expect(pageAfterChange(2, 0)).toBe(1)
+        expect(pageAfterChange(2, 1)).toBe(2)
+        expect(pageAfterChange(1, 0)).toBe(1)
+    })
 })

@@ -7,7 +7,7 @@
 import {showToast, useConfirmAction, useConfirmDelete} from '@rainbowdashlabs/rainbow-ui'
 import {useIntervalFn} from '@vueuse/core'
 import type {CreatedToken, OwnedRepository} from '~/api/types'
-import {refusalCodeOf, refusalTextKey, serverCountKey} from '~/util/manage'
+import {deleteConfirmText} from '~/util/manage'
 
 /**
  * The repositories the user owns, failing ones first. Deleting one removes it from every server using it, so the
@@ -24,34 +24,17 @@ const now = ref(Date.now())
 useIntervalFn(() => {
   now.value = Date.now()
 }, 30_000)
-const busy = ref<number | null>(null)
-const queued = ref(new Set<number>())
+const {busy, queued, run, queueUpdate} = useRepositoryActions(refresh)
 const token = ref<CreatedToken | null>(null)
 const tokenFor = ref('')
 const tokenOpen = ref(false)
 
-async function act(repository: OwnedRepository, action: () => Promise<void>) {
-  busy.value = repository.id
-  try {
-    await action()
-  } catch (cause) {
-    showToast(t(refusalTextKey(refusalCodeOf(cause))), 'error')
-  } finally {
-    busy.value = null
-    await refresh()
-  }
-}
-
 function update(repository: OwnedRepository) {
-  return act(repository, async () => {
-    await client.post(`${endpoint}/${repository.id}/update`)
-    queued.value = new Set(queued.value).add(repository.id)
-    showToast(t('manage.repositories.updateQueued'), 'success')
-  })
+  return queueUpdate(repository.id, () => client.post(`${endpoint}/${repository.id}/update`))
 }
 
 function createToken(repository: OwnedRepository) {
-  return act(repository, async () => {
+  return run(repository.id, async () => {
     const {data} = await client.post<CreatedToken>(`${endpoint}/${repository.id}/token`)
     tokenFor.value = repository.identifier
     token.value = data
@@ -60,26 +43,20 @@ function createToken(repository: OwnedRepository) {
 }
 
 const revoking = useConfirmAction<OwnedRepository>({
-  onConfirm: repository => act(repository, async () => {
+  onConfirm: repository => run(repository.id, async () => {
     await client.delete(`${endpoint}/${repository.id}/token`)
     showToast(t('owner.token.revoked'), 'success')
   }),
 })
 
 const removal = useConfirmDelete<OwnedRepository>({
-  onDelete: repository => act(repository, async () => {
+  onDelete: repository => run(repository.id, async () => {
     await client.delete(`${endpoint}/${repository.id}`)
     showToast(t('owner.deleted', {repository: repository.identifier}), 'success')
   }),
 })
 
-const removeMessage = computed(() => {
-  const repository = removal.target.value
-  if (!repository) return ''
-  if (repository.guilds === 0) return t('owner.deleteConfirmUnused', {repository: repository.identifier})
-  const servers = t(serverCountKey(repository.guilds), {count: n(repository.guilds)})
-  return t('owner.deleteConfirmUsed', {repository: repository.identifier, servers})
-})
+const removeMessage = computed(() => removal.target.value ? deleteConfirmText(t, n, removal.target.value) : '')
 
 watch(tokenOpen, open => {
   if (!open) token.value = null

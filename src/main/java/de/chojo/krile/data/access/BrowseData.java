@@ -364,7 +364,7 @@ public class BrowseData {
                 row.getLong("views"));
     }
 
-    private static @Nullable String contains(@Nullable String value) {
+    static @Nullable String contains(@Nullable String value) {
         if (value == null || value.isBlank()) return null;
         return "%" + escape(value.strip()) + "%";
     }
@@ -384,7 +384,7 @@ public class BrowseData {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    private static int offset(int page, int size) {
+    static int offset(int page, int size) {
         return Math.max(page, 0) * size;
     }
 
@@ -491,5 +491,5 @@ public class BrowseData {
         }
     }
 
-    private record Counted<T>(T value, int total) {}
+    record Counted<T>(T value, int total) {}
 }

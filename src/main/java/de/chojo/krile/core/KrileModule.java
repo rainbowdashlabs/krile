@@ -11,6 +11,7 @@ import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import com.google.inject.multibindings.Multibinder;
 import de.chojo.krile.api.ApiRoutes;
+import de.chojo.krile.api.admin.AdminRoutes;
 import de.chojo.krile.api.auth.AuthRoutes;
 import de.chojo.krile.api.manage.ManageRoutes;
 import de.chojo.krile.api.owner.OwnerRoutes;
@@ -18,6 +19,7 @@ import de.chojo.krile.api.owner.RefreshRoutes;
 import de.chojo.krile.api.publicapi.BrowseRoutes;
 import de.chojo.krile.api.publicapi.InstanceRoutes;
 import de.chojo.krile.configuration.Configuration;
+import de.chojo.krile.data.access.AdminData;
 import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
@@ -53,7 +55,8 @@ public class KrileModule extends AbstractModule {
             InstanceRoutes.class,
             BrowseRoutes.class,
             ManageRoutes.class,
-            OwnerRoutes.class);
+            OwnerRoutes.class,
+            AdminRoutes.class);
 
     private final Configuration configuration;
     private final Threading threading;
@@ -79,6 +82,7 @@ public class KrileModule extends AbstractModule {
         bind(BrowseData.class).toInstance(data.browse());
         bind(ManageData.class).toInstance(data.manage());
         bind(OwnerData.class).toInstance(data.owners());
+        bind(AdminData.class).toInstance(data.admin());
         Multibinder<ApiRoutes> routes = Multibinder.newSetBinder(binder(), ApiRoutes.class);
         ROUTES.forEach(area -> routes.addBinding().to(area));
     }

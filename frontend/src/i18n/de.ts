@@ -169,8 +169,20 @@ export default {
     },
     admin: {
         title: 'Instanz',
-        subtitle: 'Einstellungen dieser Krile-Instanz',
-        empty: 'Die Verwaltung der Instanz folgt bald.',
+        subtitle: 'Alle Repositories dieser Krile-Instanz',
+        empty: 'Kein Repository passt.',
+        search: 'Nach Kennung oder Name suchen',
+        pages: 'Seiten der Repositories',
+        unlisted: 'Nicht gelistet',
+        forceUpdate: 'Jetzt aktualisieren',
+        tags: 'Tags',
+        views: 'Aufrufe der Tags',
+        totals: {
+            repositories: 'Repositories',
+            failing: 'Fehlgeschlagene Updates',
+            guilds: 'Server',
+            sessions: 'Aktive Web-Sitzungen',
+        },
     },
     error: {
         unavailable: 'Krile ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.',

@@ -8,6 +8,176 @@
  * command again when the API changes.
  */
 export interface paths {
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The totals of the instance */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Overview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every repository, failing ones first, then the most used */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminRepositoryPage"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/repositories/{repositoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a repository with its tags from Krile and from every guild using it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/repositories/{repositoryId}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule an update of a repository without the cooldown */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/discord/callback": {
         parameters: {
             query?: never;
@@ -1262,6 +1432,32 @@ export interface components {
         AddRepository: {
             source?: string | null;
         };
+        AdminRepository: {
+            checked: components["schemas"]["Instant"] | null;
+            /** Format: int32 */
+            guilds: number;
+            /** Format: int32 */
+            id: number;
+            identifier: string;
+            listed: boolean;
+            name: string | null;
+            nextUpdate: components["schemas"]["Instant"] | null;
+            status: string | null;
+            /** Format: int32 */
+            tags: number;
+            updated: components["schemas"]["Instant"] | null;
+            /** Format: int64 */
+            views: number;
+        };
+        AdminRepositoryPage: {
+            entries: components["schemas"]["AdminRepository"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int32 */
+            total: number;
+        };
         ApiError: {
             code: string;
             message?: string;
@@ -1338,6 +1534,16 @@ export interface components {
             botOwner: boolean;
             id: string;
             name: string;
+        };
+        Overview: {
+            /** Format: int32 */
+            failing: number;
+            /** Format: int32 */
+            guilds: number;
+            /** Format: int32 */
+            repositories: number;
+            /** Format: int32 */
+            sessions: number;
         };
         OwnedRepository: {
             branch: string | null;
@@ -1472,6 +1678,8 @@ export interface components {
     pathItems: never;
 }
 export type AddRepository = components['schemas']['AddRepository'];
+export type AdminRepository = components['schemas']['AdminRepository'];
+export type AdminRepositoryPage = components['schemas']['AdminRepositoryPage'];
 export type ApiError = components['schemas']['ApiError'];
 export type Channel = components['schemas']['Channel'];
 export type CreatedToken = components['schemas']['CreatedToken'];
@@ -1485,6 +1693,7 @@ export type ImportStep = components['schemas']['ImportStep'];
 export type Instant = components['schemas']['Instant'];
 export type ManagedRepository = components['schemas']['ManagedRepository'];
 export type Me = components['schemas']['Me'];
+export type Overview = components['schemas']['Overview'];
 export type OwnedRepository = components['schemas']['OwnedRepository'];
 export type Owner = components['schemas']['Owner'];
 export type RefreshStatus = components['schemas']['RefreshStatus'];
