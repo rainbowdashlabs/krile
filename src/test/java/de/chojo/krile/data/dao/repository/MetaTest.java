@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 class MetaTest extends DatabaseTest {
     private RepositoryMeta meta(Long guild, String invite) {
         int id = insertRepository("tags");
-        query("INSERT INTO krile.repository_meta(repository_id, name, guild_id, invite) VALUES (?, 'Tags', ?, ?)")
+        query("INSERT INTO repository_meta(repository_id, name, guild_id, invite) VALUES (?, 'Tags', ?, ?)")
                 .single(call().bind(id).bind(guild).bind(invite))
                 .insert();
         return data().repositories().byId(id).orElseThrow().meta().get();

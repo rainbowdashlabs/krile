@@ -56,7 +56,7 @@ class RepositoryDataTest extends DatabaseTest {
         Repository repository = repository("tags");
         Repository other = repository("other");
         for (long guild : new long[] {10L, 11L}) {
-            query("INSERT INTO krile.guild_repository(guild_id, repository_id) VALUES (?, ?)")
+            query("INSERT INTO guild_repository(guild_id, repository_id) VALUES (?, ?)")
                     .single(call().bind(guild).bind(repository.id()))
                     .insert();
         }
@@ -69,41 +69,36 @@ class RepositoryDataTest extends DatabaseTest {
     void deleteRemovesTheRepositoryWithEverythingAttached() {
         Repository repository = repository("tags", 1L);
         int id = repository.id();
-        query("INSERT INTO krile.guild_repository(guild_id, repository_id) VALUES (10, ?)")
+        query("INSERT INTO guild_repository(guild_id, repository_id) VALUES (10, ?)")
                 .single(call().bind(id))
                 .insert();
-        query("INSERT INTO krile.repository_meta(repository_id, name) VALUES (?, 'Tags')")
+        query("INSERT INTO repository_meta(repository_id, name) VALUES (?, 'Tags')")
                 .single(call().bind(id))
                 .insert();
         query("""
-                        INSERT INTO krile.repository_data(repository_id, updated, checked, commit, branch)
+                        INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
                         VALUES (?, now(), now(), 'abc', 'main')""").single(call().bind(id)).insert();
-        int tag = query(
-                        "INSERT INTO krile.tag(repository_id, tag_id, tag, content) VALUES (?, 'a', 'a', '{}') RETURNING id")
+        int tag = query("INSERT INTO tag(repository_id, tag_id, tag, content) VALUES (?, 'a', 'a', '{}') RETURNING id")
                 .single(call().bind(id))
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
-        query("INSERT INTO krile.tag_alias(tag_id, alias) VALUES (?, 'b')")
+        query("INSERT INTO tag_alias(tag_id, alias) VALUES (?, 'b')")
                 .single(call().bind(tag))
                 .insert();
-        query("INSERT INTO krile.tag_stat(guild_id, tag_id) VALUES (10, ?)")
+        query("INSERT INTO tag_stat(guild_id, tag_id) VALUES (10, ?)")
                 .single(call().bind(tag))
                 .insert();
 
         repository.delete();
 
         assertTrue(data().repositories().byId(id).isEmpty());
-        for (String table : List.of(
-                "krile.guild_repository",
-                "krile.repository_owner",
-                "krile.repository_meta",
-                "krile.repository_data",
-                "krile.tag")) {
+        for (String table :
+                List.of("guild_repository", "repository_owner", "repository_meta", "repository_data", "tag")) {
             assertEquals(0, count(table, id), table);
         }
-        assertEquals(0, countTag("krile.tag_alias", tag));
-        assertEquals(0, countTag("krile.tag_stat", tag));
+        assertEquals(0, countTag("tag_alias", tag));
+        assertEquals(0, countTag("tag_stat", tag));
     }
 
     private static int countTag(String table, int tagId) {

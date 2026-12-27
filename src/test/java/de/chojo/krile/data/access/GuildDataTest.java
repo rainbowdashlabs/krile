@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GuildDataTest extends DatabaseTest {
     @BeforeEach
     void clearSettings() {
-        query("TRUNCATE krile.guild_settings").single().delete();
+        query("TRUNCATE guild_settings").single().delete();
     }
 
     @Test

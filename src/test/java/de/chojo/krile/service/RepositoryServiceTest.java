@@ -49,7 +49,7 @@ class RepositoryServiceTest extends DatabaseTest {
     private Repository checkedMinutesAgo(int minutes) {
         int id = insertRepository("a");
         query("""
-                        INSERT INTO krile.repository_data(repository_id, updated, checked, commit, branch)
+                        INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
                         VALUES (?, now(), now() - make_interval(mins => ?), 'abc', 'main')""").single(call().bind(id).bind(minutes)).insert();
         return data().repositories().byId(id).orElseThrow();
     }
@@ -118,7 +118,7 @@ class RepositoryServiceTest extends DatabaseTest {
     @Test
     void addsAKnownRepositoryWithoutImportingItAgain() {
         int id = query("""
-                        INSERT INTO krile.repository(url, platform, name, repo)
+                        INSERT INTO repository(url, platform, name, repo)
                         VALUES ('https://github.com/krile/tags.git', 'github', 'krile', 'tags')
                         RETURNING id""").single().map(row -> row.getInt("id")).first().orElseThrow();
         Guild discordGuild = mock(Guild.class);
