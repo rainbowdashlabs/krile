@@ -120,6 +120,7 @@ export default {
             repositoryParsing: 'The tags of this repository could not be read.',
             repositoryImport: 'The repository could not be downloaded.',
             repositoryNotAdded: 'This server does not use this repository.',
+            repositoryCurrent: 'A Krile repository is always current, so it needs no update.',
             updateCooldown: 'This repository was updated a short time ago. Please wait a few minutes.',
             reportChannelPermissions: 'Krile cannot send messages with embeds in this channel.',
             notFound: 'This was not found. It may have been removed in the meantime.',

@@ -11,6 +11,7 @@ import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.tagimport.ImportStep;
 import de.chojo.krile.tagimport.exception.ImportException;
@@ -164,5 +165,74 @@ class RepositoryServiceTest extends DatabaseTest {
         assertEquals(recent.plus(minutes, ChronoUnit.MINUTES), repositories.nextUpdate(recent));
         assertNull(repositories.nextUpdate(Instant.now().minus(minutes + 1, ChronoUnit.MINUTES)));
         assertNull(repositories.nextUpdate(null));
+    }
+
+    private TagGuild guild() {
+        Guild discordGuild = mock(Guild.class);
+        when(discordGuild.getIdLong()).thenReturn(77L);
+        return new TagGuild(discordGuild, configuration(), data().categories(), data().authors());
+    }
+
+    @Test
+    void addsARepositoryOnKrileByItsIdentifierWithoutCloning() {
+        int id = insertKrileRepository("krile", "docs");
+        TagGuild guild = guild();
+        List<ImportStep> steps = new ArrayList<>();
+
+        Repository added = repositories.add(guild, repositories.identifier("krile:krile/docs"), steps::add);
+
+        assertEquals(id, added.id());
+        assertEquals(Source.KRILE, added.source());
+        assertEquals(List.of(ImportStep.RESOLVING, ImportStep.ADDED), steps);
+        assertEquals(
+                List.of(id),
+                guild.repositories().all().stream().map(Repository::id).toList());
+    }
+
+    @Test
+    void anUnknownRepositoryOnKrileIsRefusedAsUnknown() {
+        TagGuild guild = guild();
+
+        assertEquals(
+                RefusalCode.NOT_FOUND,
+                refusal(() -> repositories.add(guild, repositories.identifier("krile:krile/missing"), step -> {})));
+        assertTrue(guild.repositories().all().isEmpty());
+    }
+
+    @Test
+    void resolvesTheWebAddressOfARepositoryOnKrile() {
+        insertKrileRepository("krile", "docs");
+
+        assertEquals(
+                "krile:krile/docs",
+                repositories
+                        .identifierOfUrl("https://krile.example/repositories/krile/krile/docs")
+                        .toString());
+        assertEquals(
+                "krile:krile/docs",
+                repositories
+                        .identifierOfUrl("https://krile.example/repositories/krile/krile/docs/")
+                        .toString());
+    }
+
+    @Test
+    void anUnknownAddressOfTheWebInterfaceIsRefusedAsUnknown() {
+        assertEquals(
+                RefusalCode.NOT_FOUND,
+                refusal(() -> repositories.identifierOfUrl("https://krile.example/repositories/krile/krile/none")));
+        assertEquals(
+                RefusalCode.SOURCE_URL_INVALID,
+                refusal(() -> repositories.identifierOfUrl("https://elsewhere.example/repositories/krile/krile/none")));
+    }
+
+    @Test
+    void aRepositoryOnKrileIsAlwaysCurrent() {
+        Repository repository = data().repositories()
+                .byId(insertKrileRepository("krile", "docs"))
+                .orElseThrow();
+
+        assertEquals(RefusalCode.REPOSITORY_CURRENT, refusal(() -> repositories.requestUpdate(repository)));
+        assertEquals(RefusalCode.REPOSITORY_CURRENT, refusal(() -> repositories.forceUpdate(repository)));
+        verify(updates, never()).schedule(any());
     }
 }

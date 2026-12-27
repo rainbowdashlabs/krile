@@ -98,6 +98,16 @@
           },
           "404" : {
             "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "parameters" : [ {
@@ -462,6 +472,16 @@
           "404" : {
             "description" : "Not Found"
           },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429" : {
             "description" : "Too Many Requests",
             "content" : {
@@ -634,6 +654,16 @@
           },
           "404" : {
             "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "parameters" : [ {
@@ -688,6 +718,16 @@
           },
           "404" : {
             "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
           },
           "429" : {
             "description" : "Too Many Requests",

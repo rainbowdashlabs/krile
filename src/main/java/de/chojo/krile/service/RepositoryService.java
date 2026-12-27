@@ -14,6 +14,7 @@ import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.tagimport.ImportStep;
 import de.chojo.krile.tagimport.exception.ImportException;
@@ -25,6 +26,7 @@ import org.slf4j.Logger;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import static org.slf4j.LoggerFactory.getLogger;
@@ -54,17 +56,29 @@ public class RepositoryService {
     }
 
     /**
-     * Resolves the URL of a repository on a configured platform.
+     * Resolves the URL of a repository on a configured platform, or the web address of a repository on Krile.
      *
      * @param url URL of the repository
      * @return the identifier of the repository
-     * @throws Refusal {@link RefusalCode#SOURCE_URL_INVALID} when no configured platform serves the URL
+     * @throws Refusal {@link RefusalCode#NOT_FOUND} for an address of the web interface that no repository on Krile
+     *                 has, {@link RefusalCode#SOURCE_URL_INVALID} when no configured platform serves the URL
      */
     public Identifier identifierOfUrl(String url) {
-        return sources()
-                .find(url)
-                .map(location -> location.extractIdentifier(url))
-                .orElseThrow(() -> new Refusal(RefusalCode.SOURCE_URL_INVALID));
+        Optional<Identifier> onPlatform = sources().find(url).map(location -> location.extractIdentifier(url));
+        if (onPlatform.isPresent()) return onPlatform.get();
+        String web = stripTrailingSlash(configuration.main().api().url());
+        if (web.isBlank() || !url.startsWith(web + "/")) throw new Refusal(RefusalCode.SOURCE_URL_INVALID);
+        return repositories.byUrl(stripTrailingSlash(url)).stream()
+                .filter(repository -> repository.source() == Source.KRILE)
+                .map(Repository::identifier)
+                .findFirst()
+                .orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND));
+    }
+
+    private static String stripTrailingSlash(String value) {
+        String stripped = value.strip();
+        while (stripped.endsWith("/")) stripped = stripped.substring(0, stripped.length() - 1);
+        return stripped;
     }
 
     /**
@@ -80,15 +94,20 @@ public class RepositoryService {
     }
 
     /**
-     * Checks that the platform of an identifier is configured.
+     * Checks that the platform of an identifier is configured or is Krile itself.
      *
      * @param identifier the identifier
      * @return the same identifier
      * @throws Refusal {@link RefusalCode#SOURCE_UNKNOWN} when its platform is not configured
      */
     public Identifier known(Identifier identifier) {
+        if (isKrile(identifier)) return identifier;
         if (sources().find(identifier).isEmpty()) throw new Refusal(RefusalCode.SOURCE_UNKNOWN);
         return identifier;
+    }
+
+    private static boolean isKrile(Identifier identifier) {
+        return Source.KRILE_PLATFORM.equals(identifier.platform());
     }
 
     /**
@@ -98,12 +117,19 @@ public class RepositoryService {
      * @param identifier the repository
      * @param progress   receives each step the adding reaches
      * @return the added repository
-     * @throws Refusal {@link RefusalCode#REPOSITORY_PARSING} with the parser error, or
-     *                 {@link RefusalCode#REPOSITORY_IMPORT} when the import fails otherwise
+     * @throws Refusal {@link RefusalCode#REPOSITORY_PARSING} with the parser error,
+     *                 {@link RefusalCode#REPOSITORY_IMPORT} when the import fails otherwise, or
+     *                 {@link RefusalCode#NOT_FOUND} for a repository on Krile that does not exist
      */
     public Repository add(TagGuild guild, Identifier identifier, Consumer<ImportStep> progress) {
         progress.accept(ImportStep.RESOLVING);
         Repository repository;
+        if (isKrile(identifier)) {
+            return link(
+                    guild,
+                    repositories.byIdentifier(identifier).orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND)),
+                    progress);
+        }
         try {
             repository = repositories
                     .getOrCreateByIdentifier(identifier, progress)
@@ -115,6 +141,10 @@ public class RepositoryService {
             log.error(LogNotify.NOTIFY_ADMIN, "Could not import repository", e);
             throw new Refusal(RefusalCode.REPOSITORY_IMPORT, null, e);
         }
+        return link(guild, repository, progress);
+    }
+
+    private static Repository link(TagGuild guild, Repository repository, Consumer<ImportStep> progress) {
         guild.repositories().add(repository);
         progress.accept(ImportStep.ADDED);
         return repository;
@@ -138,8 +168,10 @@ public class RepositoryService {
      *
      * @param repository the repository
      * @throws UpdateCooldown when it was checked too recently
+     * @throws Refusal       {@link RefusalCode#REPOSITORY_CURRENT} for a repository on Krile, which is always current
      */
     public void requestUpdate(Repository repository) {
+        requireGit(repository);
         Instant checked = repository.data().get().checked();
         if (nextUpdate(checked) != null)
             throw new UpdateCooldown(checked, sources().minCheck());
@@ -150,9 +182,15 @@ public class RepositoryService {
      * Schedules an update of a repository without the cooldown, for the bot owners.
      *
      * @param repository the repository
+     * @throws Refusal {@link RefusalCode#REPOSITORY_CURRENT} for a repository on Krile, which is always current
      */
     public void forceUpdate(Repository repository) {
+        requireGit(repository);
         updates.schedule(repository);
+    }
+
+    private static void requireGit(Repository repository) {
+        if (repository.source() == Source.KRILE) throw new Refusal(RefusalCode.REPOSITORY_CURRENT);
     }
 
     /**

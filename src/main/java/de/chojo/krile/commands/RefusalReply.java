@@ -58,6 +58,7 @@ public record RefusalReply(String key, Entry... entries) {
             case API_DISABLED -> new RefusalReply("error-api-disabled");
             case TOKEN_NONE -> new RefusalReply("command-repo-owner-token-message-none", entry("identifier", detail));
             case NOT_FOUND -> new RefusalReply("error-repository-unknown");
+            case REPOSITORY_CURRENT -> new RefusalReply("command-repository-update-message-current");
             case REPOSITORY_IMPORT -> new RefusalReply("error-repository-import");
             case BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, LOGIN_DISABLED, INTERNAL -> new RefusalReply("error-internal");
         };

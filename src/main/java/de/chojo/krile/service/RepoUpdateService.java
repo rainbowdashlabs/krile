@@ -10,6 +10,7 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.core.Threading;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.service.report.ReportService;
 import de.chojo.krile.service.report.StatusChange;
@@ -81,11 +82,12 @@ public class RepoUpdateService implements Runnable {
     }
 
     /**
-     * Schedules a repository for update.
+     * Schedules a repository for update. A repository on Krile is always current and is left out.
      *
      * @param repository the repository to be scheduled for update
      */
     public synchronized void schedule(Repository repository) {
+        if (repository.source() == Source.KRILE) return;
         if (priorityQueue.contains(repository.url())) return;
         repositoryQueue.remove(repository.url());
         priorityQueue.add(repository.url());

@@ -133,9 +133,13 @@ public final class BrowseFixtures {
             String repo, String name, boolean publicRepo, String language, String... categories) {
         int id = DatabaseTest.insertRepository(repo);
         query("""
-                        INSERT INTO repository_meta(repository_id, name, description, public_repo, language)
+                        INSERT INTO repository_meta(repository_id, name, description, visibility, language)
                         VALUES (?, ?, 'Tags about ' || ?, ?, ?)""")
-                .single(call().bind(id).bind(name).bind(name).bind(publicRepo).bind(language))
+                .single(call().bind(id)
+                        .bind(name)
+                        .bind(name)
+                        .bind(publicRepo ? "PUBLIC" : "UNLISTED")
+                        .bind(language))
                 .insert();
         query("""
                         INSERT INTO repository_data(repository_id, updated, checked, commit, branch)

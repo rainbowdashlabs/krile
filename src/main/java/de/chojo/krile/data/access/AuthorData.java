@@ -39,7 +39,7 @@ public class AuthorData {
                 VALUES (?, ?)
                 ON CONFLICT(name, mail)
                     DO NOTHING
-                RETURNING id,name, mail""";
+                RETURNING id, name, mail, user_id""";
         return cache(query(query)
                 .single(call().bind(author.name()).bind(author.mail()))
                 .map(Author::build)
@@ -55,7 +55,7 @@ public class AuthorData {
     public Optional<Author> get(RawAuthor author) {
         @Language("postgresql")
         var query = """
-                SELECT id, name, mail FROM author WHERE name = ? AND mail = ?""";
+                SELECT id, name, mail, user_id FROM author WHERE name = ? AND mail = ?""";
         return cache(query(query)
                 .single(call().bind(author.name()).bind(author.mail()))
                 .map(Author::build)
@@ -88,7 +88,7 @@ public class AuthorData {
     private Optional<Author> retrieveById(int id) {
         @Language("postgresql")
         var query = """
-                SELECT id, name, mail FROM author WHERE id = ?""";
+                SELECT id, name, mail, user_id FROM author WHERE id = ?""";
         return query(query).single(call().bind(id)).map(Author::build).first();
     }
 }

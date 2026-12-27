@@ -13,6 +13,7 @@ import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.repository.tags.tag.Meta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.FileMeta;
 import de.chojo.krile.tagimport.tag.RawTag;
@@ -103,7 +104,8 @@ public final class Tag extends BaseTag<Meta> {
      * @return The link for the file as a string.
      */
     public String link() {
-        return repository.fileLink(encodePath(meta.fileMeta().fileName()));
+        if (repository.source() == Source.KRILE) return repository.tagLink(tagId, "");
+        return repository.tagLink(tagId, encodePath(meta.fileMeta().fileName()));
     }
 
     /**

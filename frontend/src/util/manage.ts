@@ -113,6 +113,7 @@ const REFUSAL_TEXTS: Readonly<Record<string, string>> = {
     'repository-parsing': 'manage.refusal.repositoryParsing',
     'repository-import': 'manage.refusal.repositoryImport',
     'repository-not-added': 'manage.refusal.repositoryNotAdded',
+    'repository-current': 'manage.refusal.repositoryCurrent',
     'update-cooldown': 'manage.refusal.updateCooldown',
     'report-channel-permissions': 'manage.refusal.reportChannelPermissions',
     'not-found': 'manage.refusal.notFound',

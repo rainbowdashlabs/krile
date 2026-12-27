@@ -298,6 +298,7 @@ public class ManageRoutes implements ApiRoutes {
             responses = {
                 @OpenApiResponse(status = "202"),
                 @OpenApiResponse(status = "404"),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ApiError.class)),
                 @OpenApiResponse(status = "429", content = @OpenApiContent(from = ApiError.class))
             })
     private void update(Context ctx) {

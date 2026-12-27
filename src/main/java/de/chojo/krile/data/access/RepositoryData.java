@@ -57,7 +57,7 @@ public class RepositoryData {
     public Optional<Repository> byIdentifier(String identifier) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE identifier = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE identifier = ?""";
         return query(query)
                 .single(call().bind(identifier))
                 .map(this::buildRepository)
@@ -73,7 +73,7 @@ public class RepositoryData {
     public Optional<Repository> byId(int id) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE id = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE id = ?""";
         return query(query).single(call().bind(id)).map(this::buildRepository).first();
     }
 
@@ -126,7 +126,7 @@ public class RepositoryData {
     public List<Repository> byUrl(String url) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE url = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE url = ?""";
         return query(query).single(call().bind(url)).map(this::buildRepository).all();
     }
 
@@ -139,7 +139,7 @@ public class RepositoryData {
     public Optional<Repository> byIdentifier(Identifier identifier) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE identifier = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE identifier = ?""";
         return query(query)
                 .single(call().bind(identifier.toString()))
                 .map(this::buildRepository)
@@ -198,7 +198,7 @@ public class RepositoryData {
                 INSERT INTO repository(url, platform, name, repo, path, directory) VALUES(?, ?, ?, ?, ?, ?)
                     ON CONFLICT(platform, name, repo, coalesce(path, ''))
                     DO NOTHING
-                RETURNING id, url, identifier, directory;
+                RETURNING id, url, identifier, directory, source;
                 """;
         return query(query)
                 .single(call().bind(repository.url())
@@ -294,7 +294,7 @@ public class RepositoryData {
     public Optional<Repository> random() {
         @Language("postgresql")
         var select = """
-                SELECT id, url, identifier, directory
+                SELECT id, url, identifier, directory, source
                 FROM repository
                 ORDER BY random()
                 LIMIT 1""";
@@ -324,7 +324,7 @@ public class RepositoryData {
                              FROM repository_category
                              WHERE category_id = ?
                                 OR ? IS NULL)
-                SELECT r.id, url, identifier, directory
+                SELECT r.id, url, identifier, directory, source
                 FROM categories c
                          LEFT JOIN repository r ON c.repository_id = r.id
                          LEFT JOIN repository_meta rm ON r.id = rm.repository_id

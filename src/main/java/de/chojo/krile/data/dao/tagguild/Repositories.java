@@ -41,7 +41,7 @@ public class Repositories {
     public List<GuildRepository> all() {
         @Language("postgresql")
         var select = """
-                SELECT priority, r.id, url, identifier, directory
+                SELECT priority, r.id, url, identifier, directory, source
                 FROM guild_repository gr
                          LEFT JOIN repository r ON r.id = gr.repository_id
                 WHERE guild_id = ?
@@ -63,7 +63,7 @@ public class Repositories {
     public Optional<GuildRepository> byId(int id) {
         @Language("postgresql")
         var select = """
-                SELECT priority, r.id, url, identifier, directory
+                SELECT priority, r.id, url, identifier, directory, source
                 FROM guild_repository gr
                          LEFT JOIN repository r ON r.id = gr.repository_id
                 WHERE gr.guild_id = ?

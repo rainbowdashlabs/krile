@@ -9,6 +9,7 @@ package de.chojo.krile.commands.repository;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.data.util.CompletedRepository;
 import de.chojo.krile.util.Numbers;
@@ -19,6 +20,8 @@ import net.dv8tion.jda.api.interactions.commands.Command;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Completes and resolves the repositories a guild uses. The completion offers the identifier as name and the
@@ -77,8 +80,12 @@ public final class RepositoryCompletion {
      * @param configuration configuration holding the platforms
      */
     public static void completePlatform(AutoCompleteEvent event, Configuration configuration) {
-        event.replyChoices(Completion.complete(
-                event.getValue(), configuration.main().repositories().repositories(), RepositoryLocation::name));
+        List<String> platforms = Stream.concat(
+                        configuration.main().repositories().repositories().stream()
+                                .map(RepositoryLocation::name),
+                        Stream.of(Source.KRILE_PLATFORM))
+                .toList();
+        event.replyChoices(Completion.complete(event.getValue(), platforms, Function.identity()));
     }
 
     /**

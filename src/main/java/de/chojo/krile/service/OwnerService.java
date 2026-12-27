@@ -13,6 +13,7 @@ import de.chojo.krile.configuration.elements.Api;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.Source;
 
 import java.util.List;
 import java.util.Optional;
@@ -63,9 +64,11 @@ public class OwnerService {
      *
      * @param repository the repository
      * @return the token, shown once, and the URL it requests updates at
-     * @throws Refusal {@link RefusalCode#API_DISABLED} when the API does not run, so no token could be used
+     * @throws Refusal {@link RefusalCode#API_DISABLED} when the API does not run, so no token could be used, or
+     *                 {@link RefusalCode#REPOSITORY_CURRENT} for a repository on Krile, which never needs one
      */
     public CreatedToken createToken(Repository repository) {
+        if (repository.source() == Source.KRILE) throw new Refusal(RefusalCode.REPOSITORY_CURRENT);
         Api api = configuration.main().api();
         if (!api.enabled()) throw new Refusal(RefusalCode.API_DISABLED);
         String path = REFRESH_PATH.replace("{id}", String.valueOf(repository.id()));

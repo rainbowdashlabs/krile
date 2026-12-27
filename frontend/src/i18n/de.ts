@@ -120,6 +120,7 @@ export default {
             repositoryParsing: 'Die Tags dieses Repositorys konnten nicht gelesen werden.',
             repositoryImport: 'Das Repository konnte nicht heruntergeladen werden.',
             repositoryNotAdded: 'Dieser Server nutzt dieses Repository nicht.',
+            repositoryCurrent: 'Ein Krile-Repository ist immer aktuell, ein Update ist nicht nötig.',
             updateCooldown: 'Dieses Repository wurde gerade erst aktualisiert. Bitte warte ein paar Minuten.',
             reportChannelPermissions: 'Krile kann in diesem Kanal keine Nachrichten mit Einbettungen senden.',
             notFound: 'Das wurde nicht gefunden. Vielleicht wurde es inzwischen entfernt.',
