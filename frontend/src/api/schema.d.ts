@@ -75,6 +75,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The repositories the start page shows */
+        get: operations["featured"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/links": {
         parameters: {
             query?: never;
@@ -84,6 +101,23 @@ export interface paths {
         };
         /** The links of the footer */
         get: operations["links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search public repositories */
+        get: operations["searchRepositories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -103,6 +137,91 @@ export interface paths {
         put?: never;
         /** Request an update of a repository */
         post: operations["refreshRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repository": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One repository */
+        get: operations["repository"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repository/tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One tag */
+        get: operations["tag"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/repository/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tags of one repository */
+        get: operations["repositoryTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Values suggested for a filter of the search */
+        get: operations["suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the tags of public repositories */
+        get: operations["searchTags"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -143,6 +262,91 @@ export interface components {
         RefreshStatus: {
             status: string;
         };
+        Featured: {
+            popular: components["schemas"]["RepositoryEntry"][];
+            random: components["schemas"]["RepositoryEntry"][];
+        };
+        Owner: {
+            id: string;
+            name: string;
+            avatarUrl: string;
+        };
+        Related: {
+            tagId: string;
+            tag: string;
+        };
+        RepositoryDetail: {
+            repository: components["schemas"]["RepositoryEntry"];
+            platform: string;
+            link: string;
+            listed: boolean;
+            owners: components["schemas"]["Owner"][];
+            invite: string | null;
+        };
+        RepositoryEntry: {
+            /** Format: int32 */
+            id: number;
+            identifier: string;
+            name: string | null;
+            description: string | null;
+            language: string | null;
+            categories: string[];
+            /** Format: int32 */
+            tags: number;
+            /** Format: int64 */
+            views: number;
+            /** Format: date-time */
+            updated: string | null;
+        };
+        RepositoryPage: {
+            entries: components["schemas"]["RepositoryEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int32 */
+            total: number;
+        };
+        TagDetail: {
+            tagId: string;
+            tag: string;
+            identifier: string;
+            repositoryName: string | null;
+            listed: boolean;
+            type: components["schemas"]["TagType"];
+            pages: string[];
+            image: string | null;
+            aliases: string[];
+            categories: string[];
+            authors: string[];
+            related: components["schemas"]["Related"][];
+            /** Format: int64 */
+            views: number;
+            link: string;
+        };
+        TagEntry: {
+            /** Format: int32 */
+            id: number;
+            tagId: string;
+            tag: string;
+            /** Format: int32 */
+            repositoryId: number;
+            identifier: string;
+            repositoryName: string | null;
+            aliases: string[];
+            categories: string[];
+            /** Format: int64 */
+            views: number;
+        };
+        TagPage: {
+            entries: components["schemas"]["TagEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int32 */
+            total: number;
+        };
         FooterLinks: {
             docs: string | null;
             invite: string | null;
@@ -155,6 +359,8 @@ export interface components {
             enabledThemes: string[];
             allowUserTheme: boolean;
         };
+        /** @enum {string} */
+        TagType: "TEXT" | "EMBED";
     };
     responses: never;
     parameters: never;
@@ -262,6 +468,26 @@ export interface operations {
             };
         };
     };
+    featured: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Featured"];
+                };
+            };
+        };
+    };
     links: {
         parameters: {
             query?: never;
@@ -278,6 +504,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FooterLinks"];
+                };
+            };
+        };
+    };
+    searchRepositories: {
+        parameters: {
+            query?: {
+                /** @description Part of the name or identifier */
+                name?: string;
+                /** @description Name of a category */
+                category?: string;
+                language?: string;
+                platform?: string;
+                /** @description User or organisation on the platform */
+                user?: string;
+                /** @description Counted from 0 */
+                page?: number;
+                /** @description At most 50 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryPage"];
                 };
             };
         };
@@ -312,6 +571,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefreshStatus"];
+                };
+            };
+        };
+    };
+    repository: {
+        parameters: {
+            query: {
+                /** @description Identifier of the repository, such as github:user/repo */
+                identifier: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tag: {
+        parameters: {
+            query: {
+                /** @description Identifier of the repository, such as github:user/repo */
+                identifier: string;
+                /** @description Id of the tag within the repository */
+                tag: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    repositoryTags: {
+        parameters: {
+            query: {
+                /** @description Identifier of the repository, such as github:user/repo */
+                identifier: string;
+                /** @description Part of a name, id or alias */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagEntry"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    suggestions: {
+        parameters: {
+            query?: {
+                /** @description Part of the value */
+                value?: string;
+            };
+            header?: never;
+            path: {
+                /** @description repository-category, tag-category, language, platform or user */
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchTags: {
+        parameters: {
+            query?: {
+                /** @description Part of a name, id or alias */
+                name?: string;
+                /** @description Name of a category */
+                category?: string;
+                /** @description Language of the repository */
+                language?: string;
+                /** @description Counted from 0 */
+                page?: number;
+                /** @description At most 50 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPage"];
                 };
             };
         };

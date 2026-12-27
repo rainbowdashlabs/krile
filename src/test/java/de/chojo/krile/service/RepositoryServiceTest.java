@@ -72,7 +72,7 @@ class RepositoryServiceTest extends DatabaseTest {
     void refusesMalformedIdentifiersAndUnknownPlatforms() {
         assertEquals(RefusalCode.IDENTIFIER_INVALID, refusal(() -> repositories.identifier("krile")));
         assertEquals(RefusalCode.SOURCE_UNKNOWN, refusal(() -> repositories.identifier("Elsewhere:krile/tags")));
-        assertEquals(Identifier.of("GitHub", "krile", "tags"), repositories.identifier("GitHub:krile/tags"));
+        assertEquals(Identifier.of("GitHub", "krile", "tags"), repositories.identifier("github:krile/tags"));
     }
 
     @Test

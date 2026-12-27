@@ -38,8 +38,8 @@ class RepositoryDataTest extends DatabaseTest {
         repository("second", 1L, 2L);
         repository("third", 2L);
 
-        assertEquals(List.of("GitHub:krile/first", "GitHub:krile/second"), managed(1L, false, ""));
-        assertEquals(List.of("GitHub:krile/second"), managed(1L, false, "sec"));
+        assertEquals(List.of("github:krile/first", "github:krile/second"), managed(1L, false, ""));
+        assertEquals(List.of("github:krile/second"), managed(1L, false, "sec"));
         assertTrue(managed(3L, false, "").isEmpty());
     }
 
@@ -48,7 +48,7 @@ class RepositoryDataTest extends DatabaseTest {
         repository("first", 1L);
         repository("second");
 
-        assertEquals(List.of("GitHub:krile/first", "GitHub:krile/second"), managed(3L, true, ""));
+        assertEquals(List.of("github:krile/first", "github:krile/second"), managed(3L, true, ""));
     }
 
     @Test

@@ -315,6 +315,7 @@ public class RepositoryData {
      *               - tags: the minimum number of tags required (can be null)
      * @return a list of repositories that match the provided filter
      */
+    // TODO: match like BrowseData, which escapes % and _ in the filters; this search takes them as wildcards
     public List<Repository> search(RepositoryFilter filter) {
         @Language("postgresql")
         var select = """

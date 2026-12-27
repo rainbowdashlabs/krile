@@ -13,9 +13,11 @@ import com.google.inject.multibindings.Multibinder;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.auth.AuthRoutes;
 import de.chojo.krile.api.owner.RefreshRoutes;
+import de.chojo.krile.api.publicapi.BrowseRoutes;
 import de.chojo.krile.api.publicapi.InstanceRoutes;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.access.AuthorData;
+import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
@@ -58,10 +60,12 @@ public class KrileModule extends AbstractModule {
         bind(RepositoryData.class).toInstance(data.repositories());
         bind(TagData.class).toInstance(data.tags());
         bind(SessionData.class).toInstance(data.sessions());
+        bind(BrowseData.class).toInstance(data.browse());
         Multibinder<ApiRoutes> routes = Multibinder.newSetBinder(binder(), ApiRoutes.class);
         routes.addBinding().to(RefreshRoutes.class);
         routes.addBinding().to(AuthRoutes.class);
         routes.addBinding().to(InstanceRoutes.class);
+        routes.addBinding().to(BrowseRoutes.class);
     }
 
     /**

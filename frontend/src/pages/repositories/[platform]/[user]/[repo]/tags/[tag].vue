@@ -1,0 +1,89 @@
+<!--
+  -     SPDX-License-Identifier: AGPL-3.0-only
+  -
+  -     Copyright (C) RainbowDashLabs and Contributor
+  -->
+<script lang="ts" setup>
+import type {TagDetail} from '~/api/types'
+import {pageFailureStatus, plainText, previewText, repositoryRoute, repositoryTitle, tagRoute} from '~/util/browse'
+
+/**
+ * A tag as Krile posts it, with its aliases, categories, authors and related tags, and a link to the file it comes
+ * from, where it is edited. Tags of an unlisted repository are kept out of search engines like the repository.
+ */
+const {t, n} = useI18n()
+const route = useRoute()
+const identifier = useRepositoryAddress()
+const tagId = computed(() => String(route.params.tag ?? ''))
+
+const {data: tag, error} = await useFetch<TagDetail>('/api/v1/repository/tag', {
+  query: {identifier, tag: tagId},
+})
+if (!tag.value) {
+  throw createError({statusCode: pageFailureStatus(error.value?.statusCode), fatal: true})
+}
+
+const repository = computed(() => tag.value
+    ? repositoryTitle({name: tag.value.repositoryName, identifier: tag.value.identifier})
+    : '')
+const title = computed(() => tag.value ? `${tag.value.tag} · ${repository.value}` : '')
+const description = computed(() => {
+  if (!tag.value) return ''
+  if (tag.value.type === 'TEXT' && tag.value.pages[0]) return previewText(plainText(tag.value.pages[0]))
+  return t('tag.fallbackDescription', {tag: tag.value.tag, repository: repository.value})
+})
+
+useSeoMeta({
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  ogImage: () => tag.value?.image ?? undefined,
+  ogType: 'article',
+  robots: () => tag.value?.listed === false ? 'noindex' : undefined,
+})
+</script>
+
+<template>
+  <ViewContent :title="tag?.tag ?? ''" :subtitle="repository">
+    <div v-if="tag" class="grid gap-8 lg:grid-cols-[2fr_1fr]">
+      <BrowseTagPreview :tag="tag"/>
+      <aside class="space-y-5 text-sm">
+        <div>
+          <DetailLabel>{{ t('tag.repository') }}</DetailLabel>
+          <BaseLink :to="repositoryRoute(tag.identifier)" class="text-(--link) hover:underline" data-testid="tag-repository">{{ repository }}</BaseLink>
+        </div>
+        <div>
+          <DetailLabel>{{ t('tag.id') }}</DetailLabel>
+          <code>{{ tag.tagId }}</code>
+        </div>
+        <div v-if="tag.aliases.length">
+          <DetailLabel>{{ t('browse.aliases') }}</DetailLabel>
+          <span data-testid="tag-aliases">{{ tag.aliases.join(', ') }}</span>
+        </div>
+        <div v-if="tag.categories.length">
+          <DetailLabel>{{ t('tag.categories') }}</DetailLabel>
+          <div class="flex flex-wrap gap-2">
+            <PillBadge v-for="category in tag.categories" :key="category">{{ category }}</PillBadge>
+          </div>
+        </div>
+        <div v-if="tag.authors.length">
+          <DetailLabel>{{ t('tag.authors') }}</DetailLabel>
+          <span>{{ tag.authors.join(', ') }}</span>
+        </div>
+        <div>
+          <DetailLabel>{{ t('browse.views') }}</DetailLabel>
+          <StatValue>{{ n(tag.views) }}</StatValue>
+        </div>
+        <div v-if="tag.related.length">
+          <DetailLabel>{{ t('tag.related') }}</DetailLabel>
+          <ul class="space-y-1" data-testid="tag-related">
+            <li v-for="related in tag.related" :key="related.tagId">
+              <BaseLink :to="tagRoute(tag.identifier, related.tagId)" class="text-(--link) hover:underline">{{ related.tag }}</BaseLink>
+            </li>
+          </ul>
+        </div>
+        <SecondaryButton :icon="['fas', 'code-branch']" :to="tag.link" data-testid="tag-source">{{ t('tag.source') }}</SecondaryButton>
+      </aside>
+    </div>
+  </ViewContent>
+</template>

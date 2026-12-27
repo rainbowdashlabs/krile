@@ -4,11 +4,35 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 import {library} from '@fortawesome/fontawesome-svg-core'
-import {faBook, faCodeBranch, faCompass, faGear, faRightToBracket, faServer} from '@fortawesome/free-solid-svg-icons'
+import {
+    faBook,
+    faCodeBranch,
+    faCompass,
+    faEye,
+    faGear,
+    faPlus,
+    faRightToBracket,
+    faServer,
+    faTag,
+    faUpRightFromSquare,
+    faUsers,
+} from '@fortawesome/free-solid-svg-icons'
 
 /**
  * Registers the icons the web interface draws beyond those of the kit.
  */
 export default defineNuxtPlugin(() => {
-    library.add(faBook, faCodeBranch, faCompass, faGear, faRightToBracket, faServer)
+    library.add(
+        faBook,
+        faCodeBranch,
+        faCompass,
+        faEye,
+        faGear,
+        faPlus,
+        faRightToBracket,
+        faServer,
+        faTag,
+        faUpRightFromSquare,
+        faUsers,
+    )
 })

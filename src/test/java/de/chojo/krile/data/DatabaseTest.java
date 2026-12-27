@@ -81,7 +81,7 @@ public abstract class DatabaseTest {
     protected static int insertRepository(String repo) {
         return query("""
                         INSERT INTO repository(url, platform, name, repo)
-                        VALUES ('https://github.com/krile/' || ? || '.git', 'GitHub', 'krile', ?)
+                        VALUES ('https://github.com/krile/' || ? || '.git', 'github', 'krile', ?)
                         RETURNING id""")
                 .single(call().bind(repo).bind(repo))
                 .map(row -> row.getInt("id"))

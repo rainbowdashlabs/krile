@@ -40,7 +40,7 @@ test('an unreachable backend shows an error instead of a login', async ({page}) 
 
     await page.goto('/manage')
 
-    await expect(page.getByRole('heading', {name: 'Krile cannot be reached right now.', exact: false})).toBeVisible()
+    await expect(page.getByTestId('error-hint')).toHaveText('Krile cannot be reached right now. Please try again in a moment.')
     expect(loginStarted).toBe(false)
 })
 

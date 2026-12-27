@@ -47,27 +47,28 @@ public class TagRelated {
     /**
      * The related tags.
      *
-     * @return id and name of each related tag, in order
+     * @return ids and name of each related tag, in order
      */
     public List<RelatedTag> all() {
         @Language("postgresql")
         var select = """
-                SELECT t.id, t.tag
+                SELECT t.id, t.tag_id, t.tag
                 FROM tag_related r
                          JOIN tag t ON t.id = r.related_id
                 WHERE r.tag_id = ?
                 ORDER BY r.position""";
         return query(select)
                 .single(call().bind(meta.tag().id()))
-                .map(row -> new RelatedTag(row.getInt("id"), row.getString("tag")))
+                .map(row -> new RelatedTag(row.getInt("id"), row.getString("tag_id"), row.getString("tag")))
                 .all();
     }
 
     /**
      * A related tag.
      *
-     * @param id  database id of the tag
-     * @param tag name of the tag
+     * @param id    database id of the tag
+     * @param tagId id of the tag within its repository
+     * @param tag   name of the tag
      */
-    public record RelatedTag(int id, String tag) {}
+    public record RelatedTag(int id, String tagId, String tag) {}
 }

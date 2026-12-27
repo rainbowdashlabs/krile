@@ -11,7 +11,8 @@ Krile stores as little about users as it can.
 
 - **Usage statistics:** how often a tag was used on a server, without attaching it to a single user.
 - **Repository metadata:** taken from the commits of a repository, which is already publicly available.
-- **Repository owners:** the Discord user ids of the people who may manage a repository.
+- **Repository owners:** the Discord user ids of the people who may manage a repository. The public page of a
+  repository on the web shows the Discord name and avatar of each owner to anyone who opens it.
 - **Web logins:** when you log in to the web interface with Discord, Krile stores your Discord user id, the access and
   refresh tokens Discord issued for the login, and when you last used it. Krile requests only your profile
   (`identify`) and your list of servers (`guilds`) from Discord, never your e-mail address. Your server list is kept

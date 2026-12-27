@@ -9,6 +9,7 @@ package de.chojo.krile.core;
 import com.zaxxer.hikari.HikariDataSource;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.access.AuthorData;
+import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
@@ -40,6 +41,7 @@ public class Data {
     private RepositoryData repositoryData;
     private TagData tagData;
     private SessionData sessions;
+    private BrowseData browse;
 
     private Data(Threading threading, Configuration configuration) {
         this.threading = threading;
@@ -105,6 +107,10 @@ public class Data {
         return sessions;
     }
 
+    public BrowseData browse() {
+        return browse;
+    }
+
     private void updateDatabase() throws IOException, SQLException {
         var schema = configuration.main().database().schema();
         SqlUpdater.builder(dataSource, PostgreSql.get())
@@ -134,6 +140,7 @@ public class Data {
         repositoryData = new RepositoryData(configuration, categories, authors);
         tagData = new TagData(repositoryData, categories, authors);
         sessions = new SessionData();
+        browse = new BrowseData();
     }
 
     private HikariDataSource getConnectionPool() {
