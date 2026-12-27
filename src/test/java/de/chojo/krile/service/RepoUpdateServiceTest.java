@@ -43,7 +43,7 @@ class RepoUpdateServiceTest {
         repositories = mock(RepositoryData.class);
         when(repositories.leastUpdated(anyInt(), anyInt(), anyBoolean())).thenReturn(List.of());
         reports = mock(ReportService.class);
-        service = new RepoUpdateService(configuration, repositories, reports);
+        service = new RepoUpdateService(configuration, repositories, reports, mock(TagCommandService.class));
         Repository repository = mock(Repository.class);
         when(repository.url()).thenReturn(URL);
         service.schedule(repository);

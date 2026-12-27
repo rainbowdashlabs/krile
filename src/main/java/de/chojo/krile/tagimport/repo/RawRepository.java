@@ -12,6 +12,7 @@ import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
+import de.chojo.krile.tagimport.tag.parsing.DocTagParser;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
@@ -28,8 +29,12 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
 import static org.slf4j.LoggerFactory.getLogger;
@@ -162,6 +167,57 @@ public class RawRepository {
      * @throws ImportException if there is an error importing the tag files
      */
     public List<RawTag> tags() throws ParsingException, ImportException {
+        Map<String, String> ids = new HashMap<>();
+        Map<String, String> names = new HashMap<>();
+        List<RawTag> tags = new ArrayList<>();
+        for (RawTag tag : fileTags()) {
+            String location = tag.fileMeta().fileName();
+            claim(ids, names, tag, location);
+            tags.add(tag);
+        }
+        for (DocTagParser.DocTag docTag : docTags()) {
+            String location = "%s:%d".formatted(docTag.tag().fileMeta().fileName(), docTag.line());
+            claim(ids, names, docTag.tag(), location);
+            tags.add(docTag.tag());
+        }
+        return tags;
+    }
+
+    private static void claim(Map<String, String> ids, Map<String, String> names, RawTag tag, String location)
+            throws ParsingException {
+        String id = ids.putIfAbsent(tag.meta().id(), location);
+        if (id != null) {
+            throw new ParsingException("%s: the tag id %s is already used by %s"
+                    .formatted(location, tag.meta().id(), id));
+        }
+        String name = names.putIfAbsent(tag.meta().tag(), location);
+        if (name != null) {
+            throw new ParsingException("%s: the tag name %s is already used by %s"
+                    .formatted(location, tag.meta().tag(), name));
+        }
+    }
+
+    private List<DocTagParser.DocTag> docTags() throws ParsingException, ImportException {
+        Set<Path> files = new TreeSet<>();
+        for (String directory : configuration().docs()) {
+            Path docs = contained(repositoryPath().resolve(directory), "docs directory");
+            if (!Files.isDirectory(docs, LinkOption.NOFOLLOW_LINKS)) {
+                throw new ParsingException("The docs directory %s does not exist.".formatted(directory));
+            }
+            try (var stream = Files.walk(docs)) {
+                stream.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
+                        .filter(p -> p.getFileName().toString().endsWith(".md"))
+                        .forEach(files::add);
+            } catch (IOException e) {
+                throw new ImportException(e);
+            }
+        }
+        List<DocTagParser.DocTag> tags = new ArrayList<>();
+        for (Path file : files) tags.addAll(new DocTagParser(this, file).tags());
+        return tags;
+    }
+
+    private List<RawTag> fileTags() throws ParsingException, ImportException {
         RepoConfig configuration = configuration();
         try (var files = listFiles(tagPath(), configuration.deep())) {
             List<Path> list = files.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))

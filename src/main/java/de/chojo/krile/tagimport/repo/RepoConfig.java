@@ -31,7 +31,8 @@ public record RepoConfig(
         boolean deep,
         List<Long> owners,
         @Nullable Long guild,
-        @Nullable String invite) {
+        @Nullable String invite,
+        List<String> docs) {
     /**
      * Most owners a repository may list, so they fit into one field of the repository info.
      */
@@ -55,6 +56,9 @@ public record RepoConfig(
      * @param owners      Discord user ids of the users who own the repository
      * @param guild       id of the Discord guild responsible for the repository
      * @param invite      invite to that guild, a {@code discord.gg} or {@code discord.com/invite} link
+     * @param docs        directories of documentation files whose tag blocks become tags, relative to the
+     *                    repository; scanned recursively, independent of {@code include}, {@code exclude} and
+     *                    {@code deep}
      * @return a new {@code RepoConfig} object with the given parameters
      * @throws IllegalArgumentException when the invite is no Discord invite link, an owner or the guild is no id, or
      *                                  more than {@link #MAX_OWNERS} owners are listed
@@ -72,7 +76,12 @@ public record RepoConfig(
             @JsonProperty("deep") Boolean deep,
             @JsonProperty("owners") List<Long> owners,
             @JsonProperty("guild") Long guild,
-            @JsonProperty("invite") String invite) {
+            @JsonProperty("invite") String invite,
+            @JsonProperty("docs") List<String> docs) {
+        List<String> docDirectories = requireNonNullElse(docs, emptyList());
+        if (docDirectories.stream().anyMatch(docDirectory -> docDirectory == null || docDirectory.isBlank())) {
+            throw new IllegalArgumentException("docs must only contain directories");
+        }
         List<Long> ownerIds = requireNonNullElse(owners, emptyList());
         if (ownerIds.size() > MAX_OWNERS) {
             throw new IllegalArgumentException("owners may list at most %d users".formatted(MAX_OWNERS));
@@ -99,7 +108,8 @@ public record RepoConfig(
                 requireNonNullElse(deep, false),
                 List.copyOf(ownerIds),
                 guild,
-                invite);
+                invite,
+                List.copyOf(docDirectories));
     }
 
     /**

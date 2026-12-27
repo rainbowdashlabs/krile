@@ -12,6 +12,7 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.GenericInteractionCreateEvent;
 import org.intellij.lang.annotations.Language;
 
+import java.util.List;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -26,6 +27,31 @@ public class GuildData {
         this.configuration = configuration;
         this.authors = authors;
         this.categories = categories;
+    }
+
+    /**
+     * The guilds that turned tags into their own commands.
+     *
+     * @return the guild ids
+     */
+    public List<Long> tagCommandGuilds() {
+        return query("SELECT DISTINCT guild_id FROM guild_tag_command")
+                .single()
+                .map(row -> row.getLong("guild_id"))
+                .all();
+    }
+
+    /**
+     * The guilds that use a repository.
+     *
+     * @param repositoryId id of the repository
+     * @return the guild ids
+     */
+    public List<Long> guildsUsing(int repositoryId) {
+        return query("SELECT guild_id FROM guild_repository WHERE repository_id = ?")
+                .single(call().bind(repositoryId))
+                .map(row -> row.getLong("guild_id"))
+                .all();
     }
 
     /**

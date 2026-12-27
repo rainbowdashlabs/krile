@@ -26,6 +26,7 @@ import static java.util.Objects.requireNonNullElse;
  * @param tag      tag name, either user defined or file name
  * @param alias    list of alias of the tag
  * @param category list of categories of the tag
+ * @param related  ids of related tags of the same repository, in the order they are offered
  */
 public record RawTagMeta(
         String id,
@@ -34,9 +35,16 @@ public record RawTagMeta(
         List<String> category,
         String image,
         TagType type,
-        boolean enhanceMarkdown) {
+        boolean enhanceMarkdown,
+        List<String> related) {
+    /**
+     * Most related tags a tag may list, the number of options a Discord select menu holds.
+     */
+    public static final int MAX_RELATED = 25;
+
     public static RawTagMeta createDefault(String id) {
-        return new RawTagMeta(id, id, Collections.emptyList(), Collections.emptyList(), null, TagType.TEXT, true);
+        return new RawTagMeta(
+                id, id, Collections.emptyList(), Collections.emptyList(), null, TagType.TEXT, true, List.of());
     }
 
     @JsonCreator
@@ -47,7 +55,15 @@ public record RawTagMeta(
             @JsonProperty("category") List<String> category,
             @JsonProperty("image") String image,
             @JsonProperty("type") TagType type,
-            @JsonProperty("enhanceMarkdown") Boolean enhanceMarkdown) {
+            @JsonProperty("enhanceMarkdown") Boolean enhanceMarkdown,
+            @JsonProperty("related") List<String> related) {
+        List<String> relatedIds = requireNonNullElse(related, Collections.emptyList());
+        if (relatedIds.size() > MAX_RELATED) {
+            throw new IllegalArgumentException("related may list at most %d tags".formatted(MAX_RELATED));
+        }
+        if (relatedIds.stream().anyMatch(relatedId -> relatedId == null || relatedId.isBlank())) {
+            throw new IllegalArgumentException("related must only contain tag ids");
+        }
         return new RawTagMeta(
                 id,
                 tag,
@@ -55,7 +71,8 @@ public record RawTagMeta(
                 requireNonNullElse(category, Collections.emptyList()),
                 image,
                 requireNonNullElse(type, TagType.TEXT),
-                requireNonNullElse(enhanceMarkdown, true));
+                requireNonNullElse(enhanceMarkdown, true),
+                List.copyOf(relatedIds));
     }
 
     /**
@@ -73,7 +90,8 @@ public record RawTagMeta(
                 category,
                 image,
                 type,
-                enhanceMarkdown);
+                enhanceMarkdown,
+                related);
     }
 
     public static RawTagMeta parse(TagFile file, String defaultId, String defaultTag) throws ParsingException {

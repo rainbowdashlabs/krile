@@ -11,9 +11,11 @@ import de.chojo.krile.api.ApiService;
 import de.chojo.krile.commands.repository.RepositoryCompletion;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.Api;
+import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.service.Ownership;
+import de.chojo.krile.service.TagCommandService;
 import io.github.kaktushose.jdac.annotations.interactions.AutoComplete;
 import io.github.kaktushose.jdac.annotations.interactions.Button;
 import io.github.kaktushose.jdac.annotations.interactions.Command;
@@ -28,6 +30,7 @@ import io.github.kaktushose.jdac.dispatching.reply.Component;
 import net.dv8tion.jda.api.components.buttons.ButtonStyle;
 import net.dv8tion.jda.api.interactions.InteractionContextType;
 
+import java.util.List;
 import java.util.Optional;
 
 import static io.github.kaktushose.jdac.message.placeholder.Entry.entry;
@@ -44,12 +47,21 @@ public class RepoOwner {
     private final RepositoryData repositories;
     private final Ownership ownership;
     private final Configuration configuration;
+    private final GuildData guilds;
+    private final TagCommandService tagCommands;
 
     @Inject
-    public RepoOwner(RepositoryData repositories, Ownership ownership, Configuration configuration) {
+    public RepoOwner(
+            RepositoryData repositories,
+            Ownership ownership,
+            Configuration configuration,
+            GuildData guilds,
+            TagCommandService tagCommands) {
         this.repositories = repositories;
         this.ownership = ownership;
         this.configuration = configuration;
+        this.guilds = guilds;
+        this.tagCommands = tagCommands;
     }
 
     @Command(value = "delete", desc = "Delete a repository you own")
@@ -80,7 +92,10 @@ public class RepoOwner {
             event.with().keepComponents(false).reply("error-repository-notowner");
             return;
         }
+        event.deferEdit();
+        List<Long> users = guilds.guildsUsing(id);
         managed.get().delete();
+        tagCommands.repositoryDeleted(users);
         event.with()
                 .keepComponents(false)
                 .reply(

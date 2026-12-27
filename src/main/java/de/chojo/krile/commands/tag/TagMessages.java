@@ -6,11 +6,17 @@
 
 package de.chojo.krile.commands.tag;
 
+import de.chojo.krile.commands.Replies;
 import de.chojo.krile.commands.pagination.Pages;
 import de.chojo.krile.commands.pagination.Pagination;
 import de.chojo.krile.data.base.BaseTag;
+import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
+import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
+import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
+import io.github.kaktushose.jdac.dispatching.reply.Component;
+import io.github.kaktushose.jdac.dispatching.reply.SendableReply;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
@@ -22,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import static net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode;
 
@@ -45,7 +52,41 @@ public final class TagMessages {
         List<Button> buttons = new ArrayList<>();
         if (canDelete(event)) buttons.add(deleteButton(event.getUser()));
         buttons.add(infoButton(tag));
-        show(event, tag, buttons, false);
+        show(event, tag, buttons, false, relatedMenu(tag));
+    }
+
+    /**
+     * Shows a tag a command looked up and counts its use, or replies that it doesn't exist and deletes that reply after
+     * a minute.
+     *
+     * @param event event to reply to, already deferred
+     * @param guild guild the tag was looked up in
+     * @param tag   tag to show, empty if it doesn't exist
+     */
+    public static void showFound(CommandEvent event, TagGuild guild, Optional<Tag> tag) {
+        if (tag.isEmpty()) {
+            event.reply("error-tag-notfound");
+            event.jdaEvent().getHook().deleteOriginal().queueAfter(1, TimeUnit.MINUTES);
+            return;
+        }
+        guild.tags().used(tag.get());
+        show(event, tag.get());
+    }
+
+    /**
+     * Shows a stored tag only to the user, with its info button and related tags but without a delete button.
+     *
+     * @param event event to reply to
+     * @param tag   tag to show
+     */
+    public static void showPrivately(ReplyableEvent<?> event, Tag tag) {
+        show(event, tag, List.of(infoButton(tag)), true, relatedMenu(tag));
+    }
+
+    static Optional<Component<?, ?, ?, ?>> relatedMenu(Tag tag) {
+        List<RelatedTag> related = tag.meta().related().all();
+        if (related.isEmpty()) return Optional.empty();
+        return Optional.of(RelatedTagMenu.menu(related));
     }
 
     /**
@@ -57,10 +98,19 @@ public final class TagMessages {
      * @param ephemeral whether only the user sees the tag
      */
     public static void show(ReplyableEvent<?> event, BaseTag<?> tag, List<Button> buttons, boolean ephemeral) {
+        show(event, tag, buttons, ephemeral, Optional.empty());
+    }
+
+    private static void show(
+            ReplyableEvent<?> event,
+            BaseTag<?> tag,
+            List<Button> buttons,
+            boolean ephemeral,
+            Optional<Component<?, ?, ?, ?>> menu) {
         if (tag.isPaged()) {
             Pages pages = Pages.ofElements(tag.paged(), (text, builder, texts) -> page(tag, text, builder))
                     .ownedBy(event.getUser().getIdLong());
-            Pagination.reply(event, pages, ephemeral, buttons);
+            Pagination.reply(event, pages, ephemeral, buttons, menu);
             return;
         }
         MessageCreateBuilder builder = new MessageCreateBuilder().setAllowedMentions(Collections.emptyList());
@@ -72,10 +122,10 @@ public final class TagMessages {
             }
         }
         if (!buttons.isEmpty()) builder.addComponents(ActionRow.of(buttons));
-        event.with()
-                .ephemeral(ephemeral)
-                .builder(message -> message.applyData(builder.build()))
-                .reply();
+        SendableReply reply =
+                Replies.newMessage(event).ephemeral(ephemeral).builder(message -> message.applyData(builder.build()));
+        if (menu.isPresent()) reply = reply.components(menu.get());
+        reply.reply();
     }
 
     private static void page(BaseTag<?> tag, String text, MessageCreateBuilder builder) {

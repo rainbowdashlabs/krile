@@ -9,6 +9,7 @@ package de.chojo.krile.data.access;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.data.util.CompletedCategory;
 import de.chojo.krile.data.util.CompletedRepository;
 import de.chojo.krile.data.util.RepositoryFilter;
@@ -166,7 +167,8 @@ public class RepositoryData {
             log.info("Creating database entry");
             Optional<Repository> repo = create(rawRepository);
             log.info("Inserting data");
-            repo.get().update(rawRepository);
+            List<RelatedTagWarning> warnings = repo.get().update(rawRepository);
+            if (!warnings.isEmpty()) log.info("Left out related tags of {}: {}", identifier, warnings);
             log.info("Integration done.");
             return repo;
         } finally {

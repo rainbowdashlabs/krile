@@ -36,7 +36,7 @@ Tags can still be in a subdirectory, however the directory is now resolved from 
 
 There is also an example sub [repository](https://github.com/rainbowdashlabs/krile/tree/main/sub-tags). 
 It is located in the `sub-tags` directory.
-To import it, we can use the `github:rainbowdashlabs/krile/sub-tags` identifier.
+To import it, we can use the `github:rainbowdashlabs/krile//sub-tags` identifier.
 
 Note that you can still have a krile file at the root of your project as well.
 

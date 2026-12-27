@@ -26,9 +26,11 @@ import org.intellij.lang.annotations.Language;
 import org.slf4j.Logger;
 
 import java.net.URLEncoder;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -101,9 +103,20 @@ public final class Tag extends BaseTag<Meta> {
      * @return The link for the file as a string.
      */
     public String link() {
-        // TODO proper string encoding. Something which does not replace space with a +
-        return repository.fileLink(URLEncoder.encode(meta.fileMeta().fileName(), Charset.defaultCharset())
-                .replace("+", "%20"));
+        return repository.fileLink(encodePath(meta.fileMeta().fileName()));
+    }
+
+    /**
+     * Encodes every segment of a path for a URL, keeping the separators.
+     *
+     * @param path path with {@code /} as separator
+     * @return the encoded path
+     */
+    static String encodePath(String path) {
+        return Arrays.stream(path.split("/"))
+                .map(segment ->
+                        URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20"))
+                .collect(Collectors.joining("/"));
     }
 
     /**

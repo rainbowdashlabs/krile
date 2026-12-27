@@ -9,6 +9,8 @@ package de.chojo.krile.data.dao.repository;
 import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.tags.RelatedResolution;
+import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -19,7 +21,11 @@ import de.chojo.sadu.postgresql.types.PostgreSqlTypes;
 import org.intellij.lang.annotations.Language;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -54,26 +60,43 @@ public class Tags {
     /**
      * Updates the tags in the given repository.
      *
+     * <p>
+     * Related tags are written in a second pass, once every tag of the repository exists.
+     *
      * @param repository the repository containing the tags to be updated
+     * @return related tags that were left out because they do not resolve
      * @throws ImportException  if there is an error importing the tags
      * @throws ParsingException if there is an error parsing the tags
      */
-    public void update(RawRepository repository) throws ImportException, ParsingException {
-        List<RawTag> tags;
-        tags = repository.tags();
-
-        List<Tag> all = all();
+    public List<RelatedTagWarning> update(RawRepository repository) throws ImportException, ParsingException {
+        List<RawTag> tags = repository.tags();
+        List<Tag> vanished = all();
+        Map<RawTag, Tag> updated = new LinkedHashMap<>();
 
         for (RawTag raw : tags) {
             Optional<Tag> optTag = byRawTag(raw).or(() -> create(raw));
             if (optTag.isEmpty()) continue;
             Tag tag = optTag.get();
             tag.update(raw);
-            all.removeIf(t -> t.id() == tag.id());
+            updated.put(raw, tag);
+            vanished.removeIf(t -> t.id() == tag.id());
         }
 
-        // Delete all not updated tags.
-        all.forEach(Tag::delete);
+        vanished.forEach(Tag::delete);
+        return updateRelated(updated);
+    }
+
+    private static List<RelatedTagWarning> updateRelated(Map<RawTag, Tag> tags) {
+        Map<String, Integer> ids = new HashMap<>();
+        tags.values().forEach(tag -> ids.put(tag.tagId(), tag.id()));
+        List<RelatedTagWarning> warnings = new ArrayList<>();
+        for (Map.Entry<RawTag, Tag> entry : tags.entrySet()) {
+            RelatedResolution resolution = RelatedResolution.resolve(
+                    entry.getValue().tagId(), entry.getKey().meta().related(), ids);
+            entry.getValue().meta().related().replace(resolution.ids());
+            warnings.addAll(resolution.warnings());
+        }
+        return warnings;
     }
 
     /**

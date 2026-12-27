@@ -21,6 +21,7 @@ deep: true
 owners: [123456789012345678]
 guild: 987654321098765432
 invite: https://discord.gg/abcdef
+docs: ["docs"]
 ```
 
 ## Options
@@ -115,3 +116,10 @@ An invite to your Discord server, shown in the repository info.
 It has to be a Discord invite link starting with `https://`, like `https://discord.gg/abcdef` or
 `https://discord.com/invite/abcdef`.
 Other links stop the import with an error.
+
+### docs
+
+**type:** `text list`
+
+Directories of documentation files that contain [tags in documentation](docs-annotations.md).
+The paths are relative to the root of the repository, or to the directory of a [sub repository](create.md#setting-up-a-sub-repository).

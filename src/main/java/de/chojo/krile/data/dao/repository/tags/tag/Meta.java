@@ -31,6 +31,7 @@ public class Meta extends BaseMeta {
     private final TagAuthors tagAuthors;
     private final AuthorData authors;
     private final TagAliases aliases;
+    private final TagRelated related;
     private FileMeta fileMeta;
 
     public Meta(Tag tag, CategoryData categories, AuthorData authors) {
@@ -39,6 +40,7 @@ public class Meta extends BaseMeta {
         this.tagAuthors = new TagAuthors(this, authors);
         this.authors = authors;
         this.aliases = new TagAliases(this);
+        this.related = new TagRelated(this);
     }
 
     public TagCategories categories() {
@@ -51,6 +53,10 @@ public class Meta extends BaseMeta {
 
     public TagAliases aliases() {
         return aliases;
+    }
+
+    public TagRelated related() {
+        return related;
     }
 
     /**

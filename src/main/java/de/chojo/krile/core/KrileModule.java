@@ -16,6 +16,7 @@ import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.access.TagData;
 import de.chojo.krile.service.RepoUpdateService;
+import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.report.ReportService;
 import dev.goldmensch.fluava.Bundle;
 import dev.goldmensch.fluava.Fluava;
@@ -58,12 +59,14 @@ public class KrileModule extends AbstractModule {
      *
      * @param repositoryData repository access
      * @param reports        reports status changes to the guilds of the repositories
+     * @param tagCommands    registers the tag commands of the guilds again after an update
      * @return the update service
      */
     @Provides
     @Singleton
-    public RepoUpdateService repoUpdateService(RepositoryData repositoryData, ReportService reports) {
-        return RepoUpdateService.create(threading, configuration, repositoryData, reports);
+    public RepoUpdateService repoUpdateService(
+            RepositoryData repositoryData, ReportService reports, TagCommandService tagCommands) {
+        return RepoUpdateService.create(threading, configuration, repositoryData, reports, tagCommands);
     }
 
     /**
