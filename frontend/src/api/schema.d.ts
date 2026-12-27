@@ -92,6 +92,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/guilds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The guilds the user administrates */
+        get: operations["guilds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One guild with its channels and report channel */
+        get: operations["guild"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/report-channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the channel a guild gets update problems in */
+        put: operations["setReportChannel"];
+        post?: never;
+        /** Stop posting update problems in a guild */
+        delete: operations["disableReports"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The repositories of a guild, the one with the highest priority first */
+        get: operations["guildRepositories"];
+        put?: never;
+        /**
+         * Add a repository to a guild
+         * @description Answers with one JSON object per line: a step of the import ({"step": ...}) as it starts, then the added repository ({"repository": ...}) or what went wrong ({"error": ...}). A source that cannot be read is refused before the first line.
+         */
+        post: operations["addGuildRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/repositories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the repositories of a guild into an order */
+        put: operations["orderGuildRepositories"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/repositories/{repositoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a repository from a guild */
+        delete: operations["removeGuildRepository"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/repositories/{repositoryId}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for an update of a repository of a guild */
+        post: operations["updateGuildRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the names a guild can call tags by */
+        get: operations["guildTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guilds/{guildId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tags a guild uses most */
+        get: operations["guildUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/links": {
         parameters: {
             query?: never;
@@ -259,6 +417,73 @@ export interface components {
             avatarUrl: string;
             botOwner: boolean;
         };
+        AddRepository: {
+            source: string | null;
+        };
+        Channel: {
+            id: string;
+            name: string;
+            kind: string;
+            parent: string | null;
+        };
+        GuildDetail: {
+            id: string;
+            name: string;
+            iconUrl: string | null;
+            reportChannel: string | null;
+            channels: components["schemas"]["Channel"][];
+        };
+        GuildEntry: {
+            id: string;
+            name: string;
+            iconUrl: string | null;
+            krile: boolean;
+            invite: string | null;
+        };
+        GuildTagEntry: {
+            name: string;
+            identifier: string;
+            tagId: string;
+            tag: string;
+            /** Format: int64 */
+            views: number;
+            served: boolean;
+        };
+        ImportLine: {
+            step?: components["schemas"]["ImportStep"] | null;
+            repository?: components["schemas"]["ManagedRepository"] | null;
+            error?: components["schemas"]["ApiError"] | null;
+        };
+        ManagedRepository: {
+            /** Format: int32 */
+            id: number;
+            identifier: string;
+            name: string | null;
+            /** Format: int32 */
+            priority: number;
+            /** Format: int32 */
+            tags: number;
+            /** Format: date-time */
+            checked: string | null;
+            /** Format: date-time */
+            updated: string | null;
+            /** Format: date-time */
+            nextUpdate: string | null;
+            status: string | null;
+        };
+        ReportChannel: {
+            channelId: string | null;
+        };
+        RepositoryOrder: {
+            repositories: number[] | null;
+        };
+        UsedTagEntry: {
+            identifier: string;
+            tagId: string;
+            tag: string;
+            /** Format: int64 */
+            views: number;
+        };
         RefreshStatus: {
             status: string;
         };
@@ -361,6 +586,8 @@ export interface components {
         };
         /** @enum {string} */
         TagType: "TEXT" | "EMBED";
+        /** @enum {string} */
+        ImportStep: "RESOLVING" | "CLONING" | "PARSING" | "ADDED";
     };
     responses: never;
     parameters: never;
@@ -484,6 +711,315 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Featured"];
+                };
+            };
+        };
+    };
+    guilds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuildEntry"][];
+                };
+            };
+        };
+    };
+    guild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuildDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setReportChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportChannel"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disableReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    guildRepositories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedRepository"][];
+                };
+            };
+        };
+    };
+    addGuildRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRepository"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportLine"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    orderGuildRepositories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryOrder"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeGuildRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+                repositoryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateGuildRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+                repositoryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    guildTags: {
+        parameters: {
+            query?: {
+                /** @description Part of the name of a tag or alias */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuildTagEntry"][];
+                };
+            };
+        };
+    };
+    guildUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsedTagEntry"][];
                 };
             };
         };

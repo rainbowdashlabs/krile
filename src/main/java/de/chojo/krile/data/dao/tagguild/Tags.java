@@ -101,7 +101,7 @@ public class Tags {
         @Language("postgresql")
         var select = """
                 WITH ranked_tags AS
-                         (SELECT row_number() OVER (PARTITION BY tag ORDER BY gr.priority * rt.global_prio DESC) AS rank,
+                         (SELECT row_number() OVER (PARTITION BY tag ORDER BY gr.priority DESC, gr.repository_id) AS rank,
                                  gr.repository_id,
                                  gr.priority                                                                     AS repo_prio,
                                  global_prio,
@@ -118,7 +118,7 @@ public class Tags {
                 SELECT t.repository_id, t.id, tag_id, t.tag, content
                 FROM ranked_tags rt
                 LEFT JOIN tag t ON rt.id = t.id
-                LIMIT 1;
+                WHERE rt.rank = 1;
                 """;
         return query(select)
                 .single(call().bind(name).bind(guild.id()))

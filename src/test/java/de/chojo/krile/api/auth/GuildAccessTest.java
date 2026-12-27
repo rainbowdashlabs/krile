@@ -72,6 +72,20 @@ class GuildAccessTest {
     }
 
     @Test
+    void listsEveryAdministratedGuildAndMarksThoseKrileIsIn() {
+        List<GuildAccess.AdministratedGuild> administrated = access.administrated(session);
+
+        assertEquals(
+                List.of("1", "2", "4"),
+                administrated.stream().map(GuildAccess.AdministratedGuild::id).toList());
+        assertEquals(
+                List.of(true, true, false),
+                administrated.stream()
+                        .map(GuildAccess.AdministratedGuild::krile)
+                        .toList());
+    }
+
+    @Test
     void readingNeedsTheGuildInTheLogin() {
         assertTrue(access.mayManage(session, 1, false));
         assertTrue(access.mayManage(session, 2, false));

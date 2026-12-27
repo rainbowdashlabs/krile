@@ -49,3 +49,43 @@ export type TagPage = components['schemas']['TagPage']
  * One tag with its pages and metadata.
  */
 export type TagDetail = components['schemas']['TagDetail']
+
+/**
+ * A refused request, with its stable code.
+ */
+export type ApiError = components['schemas']['ApiError']
+
+/**
+ * A guild the user administrates, with an invite where Krile is missing.
+ */
+export type GuildEntry = components['schemas']['GuildEntry']
+
+/**
+ * A guild with its channels and report channel.
+ */
+export type GuildDetail = components['schemas']['GuildDetail']
+
+/**
+ * A repository of a guild, with its priority and update state.
+ */
+export type ManagedRepository = components['schemas']['ManagedRepository']
+
+/**
+ * A step of adding a repository.
+ */
+export type ImportStep = components['schemas']['ImportStep']
+
+/**
+ * One line of the progress of adding a repository.
+ */
+export type ImportLine = components['schemas']['ImportLine']
+
+/**
+ * A tag a guild uses, with its views there.
+ */
+export type UsedTagEntry = components['schemas']['UsedTagEntry']
+
+/**
+ * A tag name or alias of a guild, and whether `/tag` serves it.
+ */
+export type GuildTagEntry = components['schemas']['GuildTagEntry']

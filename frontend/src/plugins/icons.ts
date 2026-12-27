@@ -5,7 +5,9 @@
  */
 import {library} from '@fortawesome/fontawesome-svg-core'
 import {
+    faArrowsRotate,
     faBook,
+    faChartSimple,
     faCodeBranch,
     faCompass,
     faEye,
@@ -23,7 +25,9 @@ import {
  */
 export default defineNuxtPlugin(() => {
     library.add(
+        faArrowsRotate,
         faBook,
+        faChartSimple,
         faCodeBranch,
         faCompass,
         faEye,

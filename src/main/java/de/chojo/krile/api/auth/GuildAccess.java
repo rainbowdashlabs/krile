@@ -16,6 +16,7 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.sharding.ShardManager;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -66,6 +67,24 @@ public class GuildAccess {
                 .filter(GuildAccess::administrates)
                 .map(guild -> botGuild(guild.id()))
                 .flatMap(Optional::stream)
+                .toList();
+    }
+
+    /**
+     * Every guild the user of a session administrates, whether Krile is in it or not, so the web interface can offer
+     * to invite Krile to the others.
+     *
+     * @param session the session
+     * @return the guilds, as Discord lists them for the login
+     */
+    public List<AdministratedGuild> administrated(WebSession session) {
+        return loginGuilds(session).stream()
+                .filter(GuildAccess::administrates)
+                .map(guild -> new AdministratedGuild(
+                        guild.id(),
+                        guild.name(),
+                        guild.icon(),
+                        botGuild(guild.id()).isPresent()))
                 .toList();
     }
 
@@ -121,4 +140,15 @@ public class GuildAccess {
             return false;
         }
     }
+
+    /**
+     * A guild the user administrates.
+     *
+     * @param id    id of the guild
+     * @param name  name of the guild
+     * @param icon  hash of its icon, null if it has none
+     * @param krile whether Krile is in the guild
+     */
+    public record AdministratedGuild(
+            String id, String name, @Nullable String icon, boolean krile) {}
 }

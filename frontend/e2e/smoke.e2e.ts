@@ -22,10 +22,11 @@ test('a logged-in user sees their account', async ({page}) => {
     await page.route('**/api/v1/auth/me', route => route.fulfill({
         json: {id: '42', name: 'Nora', avatarUrl: 'https://cdn.example.com/avatar.png', botOwner: false},
     }))
+    await page.route('**/api/v1/guilds', route => route.fulfill({json: []}))
 
     await page.goto('/manage')
 
-    await expect(page.getByText('Server management follows soon.')).toBeVisible()
+    await expect(page.getByText('Krile sees no server where you are an administrator.', {exact: false})).toBeVisible()
     await expect(page.getByTestId('account-menu-trigger')).toBeVisible()
     await expect(page.getByTestId('login')).toHaveCount(0)
 })

@@ -76,18 +76,22 @@ public class Repositories {
     }
 
     /**
-     * Adds a repository to the guild's repository list.
+     * Adds a repository to the guild's repository list, below the repositories it already has.
      *
      * @param repository The repository to add.
      */
     public void add(Repository repository) {
         @Language("postgresql")
         var insert = """
-                INSERT INTO guild_repository(guild_id, repository_id)
-                VALUES (?, ?)
+                INSERT INTO guild_repository(guild_id, repository_id, priority)
+                SELECT ?, ?, coalesce(min(priority) - 1, 1)
+                FROM guild_repository
+                WHERE guild_id = ?
                 ON CONFLICT DO NOTHING""";
 
-        query(insert).single(call().bind(guild.id()).bind(repository.id())).insert();
+        query(insert)
+                .single(call().bind(guild.id()).bind(repository.id()).bind(guild.id()))
+                .insert();
     }
 
     /**

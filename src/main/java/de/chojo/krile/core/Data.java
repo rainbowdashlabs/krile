@@ -12,6 +12,7 @@ import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.GuildData;
+import de.chojo.krile.data.access.ManageData;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.access.SessionData;
 import de.chojo.krile.data.access.TagData;
@@ -42,6 +43,7 @@ public class Data {
     private TagData tagData;
     private SessionData sessions;
     private BrowseData browse;
+    private ManageData manage;
 
     private Data(Threading threading, Configuration configuration) {
         this.threading = threading;
@@ -111,6 +113,15 @@ public class Data {
         return browse;
     }
 
+    /**
+     * The data the web interface manages for one guild.
+     *
+     * @return the data access
+     */
+    public ManageData manage() {
+        return manage;
+    }
+
     private void updateDatabase() throws IOException, SQLException {
         var schema = configuration.main().database().schema();
         SqlUpdater.builder(dataSource, PostgreSql.get())
@@ -141,6 +152,7 @@ public class Data {
         tagData = new TagData(repositoryData, categories, authors);
         sessions = new SessionData();
         browse = new BrowseData();
+        manage = new ManageData();
     }
 
     private HikariDataSource getConnectionPool() {

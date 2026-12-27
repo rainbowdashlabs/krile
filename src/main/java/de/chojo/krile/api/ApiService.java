@@ -39,6 +39,11 @@ public class ApiService {
      */
     public static final String OPENAPI_PATH = "/api/v1/openapi.json";
 
+    /**
+     * The mapper of every JSON body the API reads and writes, streamed responses included.
+     */
+    public static final JsonMapper JSON = JsonMapper.builder().build();
+
     private static final Logger log = getLogger(ApiService.class);
     private final Configuration configuration;
     private final Set<ApiRoutes> areas;
@@ -104,7 +109,7 @@ public class ApiService {
      */
     public static Javalin create(Set<ApiRoutes> areas, Handler access) {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson3(JsonMapper.builder().build(), false));
+            config.jsonMapper(new JavalinJackson3(JSON, false));
             config.registerPlugin(new OpenApiPlugin(openApi -> openApi.withDocumentationPath(OPENAPI_PATH)
                     .withRoles(Role.ANYONE)
                     .withDefinitionConfiguration((version, definition) -> definition.info(info -> {

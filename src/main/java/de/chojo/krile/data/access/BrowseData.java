@@ -374,7 +374,13 @@ public class BrowseData {
         return escape(value.strip());
     }
 
-    private static String escape(String value) {
+    /**
+     * Escapes the wildcards of {@code LIKE}, so a value matches literally.
+     *
+     * @param value the value
+     * @return the value with {@code \}, {@code %} and {@code _} escaped
+     */
+    static String escape(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
