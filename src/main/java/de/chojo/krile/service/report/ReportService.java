@@ -24,6 +24,7 @@ import net.dv8tion.jda.api.sharding.ShardManager;
 import org.slf4j.Logger;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -156,7 +157,7 @@ public class ReportService {
                     .setColor(Colors.Pastel.GREEN)
                     .build();
         }
-        String failure = change.failure();
+        String failure = Objects.requireNonNullElse(change.failure(), "");
         if (failure.length() > MAX_FAILURE_LENGTH) failure = failure.substring(0, MAX_FAILURE_LENGTH) + "…";
         return builder.setTitle(texts.get("embeds-report-failed"))
                 .setDescription("```\n%s\n```".formatted(failure.replace("```", "'''")))

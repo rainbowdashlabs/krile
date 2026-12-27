@@ -21,6 +21,7 @@ import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
 
@@ -136,10 +137,9 @@ public final class TagMessages {
     }
 
     private static boolean canDelete(ReplyableEvent<?> event) {
-        if (event.getGuild() == null) return false;
-        return event.getGuild()
-                .getSelfMember()
-                .hasPermission(event.jdaEvent().getGuildChannel(), Permission.VIEW_CHANNEL);
+        Guild guild = event.getGuild();
+        if (guild == null) return false;
+        return guild.getSelfMember().hasPermission(event.jdaEvent().getGuildChannel(), Permission.VIEW_CHANNEL);
     }
 
     private static Button deleteButton(User user) {

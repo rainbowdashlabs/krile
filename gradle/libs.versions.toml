@@ -1,6 +1,7 @@
 [versions]
 palantir = "2.102.0"
 spotless = "8.12.0"
+spotbugs = "6.5.13"
 shadow = "9.6.1"
 
 aether = "2.0.0"
@@ -56,5 +57,6 @@ sadu = ["sadu-queries", "sadu-updater", "sadu-postgresql", "sadu-datasource"]
 log4j = ["slf4j-api", "log4j-core", "log4j-slf4j2", "log4j-jsontemplate"]
 
 [plugins]
+spotbugs = { id = "com.github.spotbugs", version.ref = "spotbugs" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

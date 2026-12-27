@@ -32,6 +32,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew spotlessCheck
 
+  verify-nulls:
+    name: Verify Null Use
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew spotbugsMain
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotbugs-report
+          path: build/reports/spotbugs/
+
   verify-tests:
     name: Verify Tests
     runs-on: ubuntu-latest
@@ -72,7 +91,7 @@ jobs:
   verify:
     name: Verify
     if: always()
-    needs: [verify-format, verify-tests, verify-build, verify-image]
+    needs: [verify-format, verify-nulls, verify-tests, verify-build, verify-image]
     runs-on: ubuntu-latest
     steps:
       - name: All verifications passed

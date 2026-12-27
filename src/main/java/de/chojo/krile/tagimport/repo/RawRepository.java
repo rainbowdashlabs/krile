@@ -206,7 +206,7 @@ public class RawRepository {
             }
             try (var stream = Files.walk(docs)) {
                 stream.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
-                        .filter(p -> p.getFileName().toString().endsWith(".md"))
+                        .filter(RawRepository::isMarkdown)
                         .forEach(files::add);
             } catch (IOException e) {
                 throw new ImportException(e);
@@ -440,5 +440,10 @@ public class RawRepository {
         }
         throw new ParsingException(
                 "No configuration file found. Create a file called krile.yaml, krile.yml or krile.json");
+    }
+
+    private static boolean isMarkdown(Path file) {
+        Path name = file.getFileName();
+        return name != null && name.toString().endsWith(".md");
     }
 }

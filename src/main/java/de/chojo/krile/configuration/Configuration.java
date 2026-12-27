@@ -66,7 +66,8 @@ public class Configuration extends Configurations<ConfigFile> {
      * @return the configuration
      */
     public static Configuration create(Path base, Path file) {
-        if (file.getFileName().toString().endsWith(".json")) {
+        Path name = file.getFileName();
+        if (name != null && name.toString().endsWith(".json")) {
             throw new IllegalStateException(("The configuration file is now YAML inside %s. Remove the old setting "
                             + "BOT_CONFIG or -Dbot.config=%s and keep that file as %s; it is converted to "
                             + "config.yml on start.")

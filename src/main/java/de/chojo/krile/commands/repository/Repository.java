@@ -31,6 +31,7 @@ import io.github.kaktushose.jdac.annotations.interactions.ReplyConfig;
 import io.github.kaktushose.jdac.dispatching.events.interactions.AutoCompleteEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
 import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.utils.TimeFormat;
@@ -256,17 +257,21 @@ public class Repository {
     public void reportsChannel(
             CommandEvent event,
             @Param(name = "channel", value = "channel for the reports") GuildMessageChannel channel) {
+        Guild guild = event.getGuild();
+        if (guild == null) return;
         if (!ReportService.canPost(channel)) {
             event.reply("error-report-channel-permissions", entry("channel", channel.getAsMention()));
             return;
         }
-        guilds.reportChannel(event.getGuild().getIdLong(), channel.getIdLong());
+        guilds.reportChannel(guild.getIdLong(), channel.getIdLong());
         event.reply("command-repository-reports-message-set", entry("channel", channel.getAsMention()));
     }
 
     @Command(value = "reports disable", desc = "Stop posting update problems of repositories")
     public void reportsDisable(CommandEvent event) {
-        guilds.disableReports(event.getGuild().getIdLong());
+        Guild guild = event.getGuild();
+        if (guild == null) return;
+        guilds.disableReports(guild.getIdLong());
         event.reply("command-repository-reports-message-disabled");
     }
 
