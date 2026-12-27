@@ -13,6 +13,7 @@ import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.data.util.CompletedCategory;
 import de.chojo.krile.data.util.CompletedRepository;
 import de.chojo.krile.data.util.RepositoryFilter;
+import de.chojo.krile.tagimport.ImportStep;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
@@ -149,23 +150,25 @@ public class RepositoryData {
      * Retrieves an existing repository by its identifier or creates a new one if it doesn't exist.
      *
      * @param identifier The identifier of the repository.
-     * @param progress   Receives the key of a progress text whenever the import reaches a new step.
-     * @return An Optional containing the retrieved or created repository.
+     * @param progress   receives each step the import reaches
+     * @return An Optional containing the retrieved or created repository. When another import created it meanwhile,
+     *     that repository is updated and returned.
      * @throws ImportException  If an error occurs during the import process.
      * @throws ParsingException If an error occurs during the parsing process.
      */
-    public Optional<Repository> getOrCreateByIdentifier(Identifier identifier, Consumer<String> progress)
+    public Optional<Repository> getOrCreateByIdentifier(Identifier identifier, Consumer<ImportStep> progress)
             throws ImportException, ParsingException {
         Optional<Repository> repository = byIdentifier(identifier);
         if (repository.isPresent()) return repository;
         log.info("Starting integration process for {}", identifier);
-        progress.accept("command-add-message-unknown");
+        progress.accept(ImportStep.CLONING);
         RemoteRepository rawRepository = RawRepository.remote(configuration, identifier);
         try {
             log.info("Cloned repository");
-            progress.accept("command-add-message-parsing");
+            progress.accept(ImportStep.PARSING);
             log.info("Creating database entry");
-            Optional<Repository> repo = create(rawRepository);
+            Optional<Repository> repo = create(rawRepository).or(() -> byIdentifier(identifier));
+            if (repo.isEmpty()) return repo;
             log.info("Inserting data");
             List<RelatedTagWarning> warnings = repo.get().update(rawRepository);
             if (!warnings.isEmpty()) log.info("Left out related tags of {}: {}", identifier, warnings);

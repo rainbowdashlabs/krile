@@ -83,6 +83,7 @@ embeds-tag-author = ID: { $id } Repository: { $identifier }
 error-api-disabled = The API of this Krile is disabled, so tokens cannot be used.
 error-category-unknown = Unknown Category
 error-identifier-invalid = Invalid identifier
+error-internal = Something went wrong. Please try again later.
 error-report-channel-permissions = Krile cannot post embeds in { $channel }. Allow Krile to send messages and embed links there first.
 error-repository-import = There was an internal error during the import.
 error-repository-notfound = No repository found.

@@ -83,6 +83,7 @@ embeds-tag-author = ID: { $id } Repository: { $identifier }
 error-api-disabled = Die API dieses Krile ist deaktiviert, daher lassen sich keine Tokens nutzen.
 error-category-unknown = Unbekannte Kategorie
 error-identifier-invalid = Ungültiger Bezeichner
+error-internal = Etwas ist schiefgelaufen. Bitte versuche es später noch einmal.
 error-report-channel-permissions = Krile kann in { $channel } keine Embeds posten. Erlaube Krile dort zuerst, Nachrichten zu senden und Links einzubetten.
 error-repository-import = Während des Imports ist ein interner Fehler aufgetreten.
 error-repository-notfound = Kein Projektarchiv gefunden.

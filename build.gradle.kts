@@ -57,6 +57,8 @@ dependencies {
     implementation(libs.jgit)
     implementation(libs.aether.common)
     implementation(libs.javalin)
+    implementation(libs.javalin.openapi.plugin)
+    annotationProcessor(libs.javalin.openapi.processor)
     implementation(libs.jda)
     implementation(libs.jda.commands)
 

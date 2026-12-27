@@ -13,36 +13,37 @@ import de.chojo.krile.configuration.elements.Api;
 import de.chojo.logutil.marker.LogNotify;
 import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson3;
+import io.javalin.openapi.plugin.OpenApiPlugin;
 import org.slf4j.Logger;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.slf4j.LoggerFactory.getLogger;
 
 /**
- * The HTTP API of Krile. It only runs when {@link Api#enabled()} is set.
+ * The web API of Krile under {@code /api/v1}. It only runs when {@link Api#enabled()} is set.
  * <p>
- * {@code POST /api/v1/repositories/{id}/refresh} with {@code Authorization: Bearer <token>} schedules an update of a
- * repository, see {@link RefreshHandler}.
+ * The routes come from every bound {@link ApiRoutes} area, every failure is answered as an {@link ApiError}, and the
+ * OpenAPI document the web interface generates its types from is served at {@link #OPENAPI_PATH}.
  */
 @Singleton
 public class ApiService {
     /**
-     * Path of the refresh endpoint, with the repository id as {@code {id}}.
+     * Path of the OpenAPI document.
      */
-    public static final String REFRESH_PATH = "/api/v1/repositories/{id}/refresh";
+    public static final String OPENAPI_PATH = "/api/v1/openapi.json";
 
     private static final Logger log = getLogger(ApiService.class);
     private final Configuration configuration;
-    private final RefreshHandler refresh;
+    private final Set<ApiRoutes> areas;
     private Javalin javalin;
 
     @Inject
-    public ApiService(Configuration configuration, RefreshHandler refresh) {
+    public ApiService(Configuration configuration, Set<ApiRoutes> areas) {
         this.configuration = configuration;
-        this.refresh = refresh;
+        this.areas = areas;
     }
 
     /**
@@ -55,7 +56,7 @@ public class ApiService {
             return;
         }
         try {
-            javalin = create(refresh).start(api.host(), api.port());
+            javalin = create(areas).start(api.host(), api.port());
         } catch (RuntimeException e) {
             log.error(LogNotify.NOTIFY_ADMIN, "Could not start the API on {}:{}", api.host(), api.port(), e);
             return;
@@ -83,16 +84,19 @@ public class ApiService {
     /**
      * Creates the server with its routes, without starting it.
      *
-     * @param refresh handler of refresh requests
+     * @param areas the route areas
      * @return the server
      */
-    static Javalin create(RefreshHandler refresh) {
+    static Javalin create(Set<ApiRoutes> areas) {
         return Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson3(JsonMapper.builder().build(), false));
-            config.routes.post(REFRESH_PATH, ctx -> {
-                RefreshHandler.Answer answer = refresh.refresh(ctx.pathParam("id"), ctx.header("Authorization"));
-                ctx.status(answer.status()).json(Map.of("status", answer.body()));
-            });
+            config.registerPlugin(new OpenApiPlugin(openApi -> openApi.withDocumentationPath(OPENAPI_PATH)
+                    .withDefinitionConfiguration((version, definition) -> definition.info(info -> {
+                        info.title("Krile API");
+                        info.version("1");
+                    }))));
+            ApiErrors.register(config.routes);
+            areas.forEach(area -> area.register(config.routes));
         });
     }
 }

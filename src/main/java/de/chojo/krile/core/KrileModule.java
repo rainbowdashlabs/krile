@@ -9,6 +9,9 @@ package de.chojo.krile.core;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
+import com.google.inject.multibindings.Multibinder;
+import de.chojo.krile.api.ApiRoutes;
+import de.chojo.krile.api.owner.RefreshRoutes;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.CategoryData;
@@ -25,7 +28,7 @@ import net.dv8tion.jda.api.sharding.ShardManager;
 import java.util.Locale;
 
 /**
- * Binds the configuration, the threading setup, the data access classes and the services of Krile.
+ * Binds the configuration, the threading setup, the data access classes, the services and the web API areas of Krile.
  * <p>
  * The database is set up before the injector exists, so the data access classes are bound as the instances
  * {@link Data} created.
@@ -51,6 +54,7 @@ public class KrileModule extends AbstractModule {
         bind(GuildData.class).toInstance(data.guilds());
         bind(RepositoryData.class).toInstance(data.repositories());
         bind(TagData.class).toInstance(data.tags());
+        Multibinder.newSetBinder(binder(), ApiRoutes.class).addBinding().to(RefreshRoutes.class);
     }
 
     /**

@@ -7,7 +7,8 @@
 package de.chojo.krile.configuration.elements;
 
 /**
- * The HTTP API that lets repositories ask for an update, for example from a CI workflow after a push.
+ * The web API: the backend of the web interface, and the endpoint that lets repositories ask for an update, for example
+ * from a CI workflow after a push.
  * <p>
  * It is off by default, so a deployment opens no port until the API is enabled.
  */
@@ -31,8 +32,9 @@ public class Api {
     }
 
     /**
-     * The public base URL of the API, for example {@code https://krile.example.com}. It is shown in the message with
-     * a new token; empty when unknown.
+     * The public address of the web interface, for example {@code https://krile.example.com}. The web interface passes
+     * {@code /api} on to this API, so the refresh path below this address is shown with a new token; empty when
+     * unknown.
      *
      * @return the base URL without a trailing slash, or an empty string
      */
