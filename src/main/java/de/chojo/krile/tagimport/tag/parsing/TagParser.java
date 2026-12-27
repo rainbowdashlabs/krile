@@ -84,12 +84,9 @@ public class TagParser {
     public RawTagMeta tagMeta() throws ParsingException, ImportException {
         TagFile file = tagFile();
         String id = tagRepository.tagPath().relativize(filePath).toString().replace(".md", "");
-        String tag = tagRepository
-                .tagPath()
-                .relativize(filePath)
-                .getFileName()
-                .toString()
-                .replace(".md", "");
+        Path name = filePath.getFileName();
+        if (name == null) throw new ParsingException("The tag file %s has no name.".formatted(filePath));
+        String tag = name.toString().replace(".md", "");
         return RawTagMeta.parse(file, id, tag);
     }
 

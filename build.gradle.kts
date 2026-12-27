@@ -1,9 +1,13 @@
 import com.github.jengelman.gradle.plugins.shadow.transformers.Log4j2PluginsCacheFileTransformer
+import com.github.spotbugs.snom.Confidence
+import com.github.spotbugs.snom.Effort
+import com.github.spotbugs.snom.SpotBugsTask
 
 plugins {
     java
     alias(libs.plugins.spotless)
     alias(libs.plugins.shadow)
+    alias(libs.plugins.spotbugs)
 }
 
 repositories {
@@ -33,6 +37,13 @@ spotless {
         target("src/main/resources/locale/**/*.ftl")
         encoding("UTF-8")
     }
+}
+
+spotbugs {
+    ignoreFailures = false
+    effort = Effort.MAX
+    reportLevel = Confidence.LOW
+    includeFilter = rootProject.layout.projectDirectory.file("spotbugs/null.xml")
 }
 
 val mockitoAgent: Configuration = configurations.create("mockitoAgent")
@@ -112,4 +123,11 @@ tasks {
     build {
         dependsOn(shadowJar)
     }
+
+    named<SpotBugsTask>("spotbugsMain") {
+        reports.create("html") { required = true }
+        reports.create("xml") { required = true }
+    }
+
+    named("spotbugsTest") { enabled = false }
 }
