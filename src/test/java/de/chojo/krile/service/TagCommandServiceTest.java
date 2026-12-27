@@ -20,10 +20,15 @@ import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
 import io.github.kaktushose.jdac.JDACommands;
+import io.github.kaktushose.jdac.definitions.interactions.CommandRegistry;
+import io.github.kaktushose.jdac.definitions.interactions.CommandSession;
 import io.github.kaktushose.jdac.definitions.interactions.InteractionRegistry;
-import io.github.kaktushose.jdac.definitions.interactions.command.RuntimeCommand;
+import io.github.kaktushose.jdac.definitions.interactions.command.CommandSpec;
+import io.github.kaktushose.jdac.definitions.interactions.command.CommandTarget;
 import io.github.kaktushose.jdac.exceptions.ConfigurationException;
 import io.github.kaktushose.jdac.exceptions.InvalidDeclarationException;
+import io.github.kaktushose.jdac.internal.register.CommandRegistryImpl;
+import io.github.kaktushose.jdac.internal.register.CommandSessionImpl;
 import io.github.kaktushose.jdac.property.JDACProperty;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.sharding.ShardManager;
@@ -39,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -77,6 +83,16 @@ class TagCommandServiceTest extends DatabaseTest {
         return tagGuild;
     }
 
+    private static final CommandTarget TARGET = CommandTarget.of(TagCommand.class, TagCommand.METHOD);
+
+    private static CommandSession session(JDACommands jdaCommands) {
+        CommandRegistry registry = mock(CommandRegistryImpl.class);
+        CommandSession session = mock(CommandSessionImpl.class);
+        when(jdaCommands.commands()).thenReturn(registry);
+        when(registry.session()).thenReturn(session);
+        return session;
+    }
+
     private static TagCommandService started(JDACommands jdaCommands, Guild... guilds) {
         ShardManager shardManager = mock(ShardManager.class);
         for (Guild guild : guilds)
@@ -91,16 +107,17 @@ class TagCommandServiceTest extends DatabaseTest {
         Guild guild = guild(30L);
         TagGuild tagGuild = using(guild, repository("service", "install"), "install", "install");
         JDACommands jdaCommands = mock(JDACommands.class);
+        CommandSession session = session(jdaCommands);
         TagCommandService service = started(jdaCommands, guild);
 
-        verify(jdaCommands)
-                .register(Set.of(30L), new RuntimeCommand("install", "First line", List.of(), null, TagCommand.class));
-        verify(jdaCommands).updateGuildCommands(List.of(guild));
+        verify(session).register(Set.of(30L), new CommandSpec("install", "First line", TARGET));
+        verify(session).close();
 
         tagGuild.commands().remove("install");
         service.sync(guild);
 
-        verify(jdaCommands).unregister(30L, "install");
+        verify(session).unregister(30L, "install");
+        verify(session, times(2)).close();
     }
 
     @Test
@@ -110,14 +127,15 @@ class TagCommandServiceTest extends DatabaseTest {
         TagGuild tagGuild = using(guild, repository, "docs install", "install");
         tagGuild.commands().add(repository.tags().byTagId("install").orElseThrow(), "docs setup");
         JDACommands jdaCommands = mock(JDACommands.class);
+        CommandSession session = session(jdaCommands);
 
         started(jdaCommands, guild);
 
-        verify(jdaCommands)
+        verify(session)
                 .register(
                         Set.of(36L),
-                        new RuntimeCommand("docs install", "First line", List.of(), null, TagCommand.class),
-                        new RuntimeCommand("docs setup", "First line", List.of(), null, TagCommand.class));
+                        new CommandSpec("docs install", "First line", TARGET),
+                        new CommandSpec("docs setup", "First line", TARGET));
     }
 
     @Test
@@ -125,13 +143,14 @@ class TagCommandServiceTest extends DatabaseTest {
         Guild guild = guild(32L);
         TagGuild tagGuild = using(guild, repository("refused", "install"), "install", "install");
         JDACommands jdaCommands = mock(JDACommands.class);
+        CommandSession session = session(jdaCommands);
         doThrow(new ConfigurationException("duplicate-commands"))
-                .when(jdaCommands)
-                .register(anySet(), any(RuntimeCommand[].class));
+                .when(session)
+                .register(anySet(), any(CommandSpec[].class));
 
         started(jdaCommands, guild);
 
-        verify(jdaCommands).updateGuildCommands(List.of(guild));
+        verify(session).close();
         assertTrue(tagGuild.commands().names().isEmpty());
     }
 
@@ -141,11 +160,12 @@ class TagCommandServiceTest extends DatabaseTest {
         Guild guild = guild(35L);
         data().guilds().guild(guild).repositories().add(repository);
         JDACommands jdaCommands = mock(JDACommands.class);
+        CommandSession session = session(jdaCommands);
         when(jdaCommands.property(JDACProperty.DEFINITIONS)).thenReturn(mock(InteractionRegistry.class));
         TagCommandService service = started(jdaCommands, guild);
         doThrow(new InvalidDeclarationException("jda-exception"))
-                .when(jdaCommands)
-                .register(anySet(), any(RuntimeCommand[].class));
+                .when(session)
+                .register(anySet(), any(CommandSpec[].class));
 
         Optional<String> refusal =
                 service.add(guild, repository.tags().byTagId("install").orElseThrow(), "install");
@@ -161,13 +181,15 @@ class TagCommandServiceTest extends DatabaseTest {
         using(user, updated, "install", "install");
         using(other, repository("untouched", "faq"), "faq", "faq");
         JDACommands jdaCommands = mock(JDACommands.class);
+        CommandSession session = session(jdaCommands);
         TagCommandService service = started(jdaCommands, user, other);
-        clearInvocations(jdaCommands);
+        clearInvocations(session);
 
         service.repositoriesUpdated(List.of(updated.id(), updated.id()));
 
-        verify(jdaCommands, times(1)).updateGuildCommands(List.of(user));
-        verify(jdaCommands, never()).updateGuildCommands(List.of(other));
+        verify(session, times(1)).register(eq(Set.of(33L)), any(CommandSpec[].class));
+        verify(session, never()).register(eq(Set.of(34L)), any(CommandSpec[].class));
+        verify(session, times(1)).close();
     }
 
     @Test

@@ -92,6 +92,7 @@ public class RepoOwner {
             event.with().keepComponents(false).reply("error-repository-notowner");
             return;
         }
+        event.deferEdit();
         List<Long> users = guilds.guildsUsing(id);
         managed.get().delete();
         tagCommands.repositoryDeleted(users);

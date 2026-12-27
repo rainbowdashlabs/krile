@@ -147,6 +147,7 @@ public class Repository {
             return;
         }
         if (resolved.get().unsubscribe()) {
+            event.deferReply(true);
             tagCommands.sync(event.getGuild());
             event.reply(
                     "command-repository-remove-message-removed",
@@ -172,6 +173,7 @@ public class Repository {
             return;
         }
         String command = name.orElse(resolved.get().tag()).strip();
+        event.deferReply(true);
         Optional<String> refusal = tagCommands.add(event.getGuild(), resolved.get(), command);
         if (refusal.isPresent()) {
             event.reply(refusal.get(), entry("name", command), entry("limit", tagCommands.limit(event.getGuild())));
@@ -186,6 +188,7 @@ public class Repository {
     @Command(value = "commands remove", desc = "Remove a tag command")
     public void removeCommand(
             CommandEvent event, @Param(name = "command", value = "name of the tag command") String command) {
+        event.deferReply(true);
         if (!tagCommands.remove(event.getGuild(), command)) {
             event.reply("command-repository-commands-remove-message-unknown", entry("name", command));
             return;

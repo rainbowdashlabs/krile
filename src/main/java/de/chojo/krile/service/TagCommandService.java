@@ -16,7 +16,9 @@ import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.tagguild.TagCommands.GuildTagCommand;
 import io.github.kaktushose.jdac.JDACommands;
-import io.github.kaktushose.jdac.definitions.interactions.command.RuntimeCommand;
+import io.github.kaktushose.jdac.definitions.interactions.CommandSession;
+import io.github.kaktushose.jdac.definitions.interactions.command.CommandSpec;
+import io.github.kaktushose.jdac.definitions.interactions.command.CommandTarget;
 import io.github.kaktushose.jdac.definitions.interactions.command.SlashCommandDefinition;
 import io.github.kaktushose.jdac.exceptions.ConfigurationException;
 import io.github.kaktushose.jdac.exceptions.InvalidDeclarationException;
@@ -33,6 +35,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -43,7 +46,8 @@ import static org.slf4j.LoggerFactory.getLogger;
  * Keeps the tag commands of the guilds registered at JDA-Commands and Discord in line with the database.
  * <p>
  * A guild's tag commands are always registered as a whole: {@link #sync(Guild)} unregisters all of them, registers the
- * stored ones again with their current description and then updates the guild's commands at Discord. A stored command
+ * stored ones again with their current description in one command session, which updates the guild's commands at
+ * Discord when it closes. A stored command
  * that JDA-Commands refuses is deleted, so the stored commands always match the registered ones.
  */
 @Singleton
@@ -115,36 +119,32 @@ public class TagCommandService {
     public synchronized void sync(Guild guild) {
         if (jdaCommands == null) return;
         long id = guild.getIdLong();
-        for (String root : registered.getOrDefault(id, Set.of())) {
-            jdaCommands.unregister(id, root);
-        }
         Set<String> roots = new HashSet<>();
-        try {
+        try (CommandSession session = jdaCommands.commands().session()) {
+            for (String root : registered.getOrDefault(id, Set.of())) {
+                session.unregister(id, root);
+            }
             TagGuild tagGuild = guilds.guild(guild);
             Map<String, List<GuildTagCommand>> groups =
                     tagGuild.commands().list().stream().collect(Collectors.groupingBy(command -> root(command.name())));
             groups.forEach((root, commands) -> {
-                if (register(guild, tagGuild, root, commands)) roots.add(root);
+                if (register(session, guild, tagGuild, root, commands)) roots.add(root);
             });
         } finally {
             registered.put(id, roots);
-            jdaCommands.updateGuildCommands(List.of(guild));
         }
     }
 
-    private boolean register(Guild guild, TagGuild tagGuild, String root, List<GuildTagCommand> commands) {
+    private boolean register(
+            CommandSession session, Guild guild, TagGuild tagGuild, String root, List<GuildTagCommand> commands) {
+        CommandTarget target = CommandTarget.of(TagCommand.class, TagCommand.METHOD);
         try {
-            RuntimeCommand[] runtimeCommands = commands.stream()
+            CommandSpec[] specs = commands.stream()
                     .flatMap(command -> tagGuild.tags().getById(command.tagId()).stream()
-                            .map(tag -> new RuntimeCommand(
-                                    command.name(),
-                                    description(tag.text(), tag.tag()),
-                                    List.of(),
-                                    null,
-                                    TagCommand.class)))
-                    .toArray(RuntimeCommand[]::new);
-            if (runtimeCommands.length == 0) return false;
-            jdaCommands.register(Set.of(guild.getIdLong()), runtimeCommands);
+                            .map(tag -> new CommandSpec(command.name(), description(tag.text(), tag.tag()), target)))
+                    .toArray(CommandSpec[]::new);
+            if (specs.length == 0) return false;
+            session.register(Set.of(guild.getIdLong()), specs);
             return true;
         } catch (InvalidDeclarationException | ConfigurationException e) {
             log.warn("Deleting tag commands /{} of guild {}, they can't be registered", root, guild.getId(), e);
@@ -207,7 +207,9 @@ public class TagCommandService {
 
     private Set<String> ownCommands() {
         return jdaCommands.property(JDACProperty.DEFINITIONS).find(SlashCommandDefinition.class).stream()
-                .map(it -> it.name().split(" ")[0])
+                .map(SlashCommandDefinition::signature)
+                .filter(Objects::nonNull)
+                .map(signature -> root(signature.name()))
                 .collect(Collectors.toSet());
     }
 
