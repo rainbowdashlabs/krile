@@ -372,6 +372,8 @@ export default {
         title: 'Meine Vorschläge',
         subtitle: 'Änderungen, die du für Repositories auf Krile vorgeschlagen hast',
         empty: 'Du hast noch nichts vorgeschlagen.',
+        open: 'Offen',
+        finished: 'Abgeschlossen',
         withdraw: 'Zurückziehen',
         withdrawn: 'Der Vorschlag wurde zurückgezogen.',
         reply: 'Antwort der Besitzer: {message}',

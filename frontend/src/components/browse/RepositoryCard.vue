@@ -21,7 +21,7 @@ const title = computed(() => repositoryTitle(props.repository))
 <template>
   <NuxtLink
       :to="repositoryRoute(repository.identifier)"
-      class="block rounded-theme border border-(--border) bg-(--bg-accent) p-4 transition-colors hover:border-primary"
+      class="rui-row-link block rounded-theme border border-(--border) bg-(--bg-accent) p-4 text-inherit no-underline transition-colors hover:border-primary hover:no-underline"
       data-testid="repository-card"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-2">

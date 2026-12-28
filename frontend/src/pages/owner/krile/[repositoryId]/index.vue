@@ -125,7 +125,7 @@ async function downloadExport() {
         >
           <ul class="divide-y divide-(--border) rounded-theme border border-(--border)">
             <li v-for="tag in shown" :key="tag.id" data-testid="krile-tag-entry">
-              <NuxtLink :to="tagLink(tag)" class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 hover:bg-(--bg-accent)">
+              <NuxtLink :to="tagLink(tag)" class="rui-row-link flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-inherit no-underline hover:bg-(--bg-accent) hover:no-underline">
                 <span>
                   <span class="font-medium">{{ tag.name }}</span>
                   <span class="ml-2 font-mono text-xs text-(--text-muted)">{{ tag.id }}</span>

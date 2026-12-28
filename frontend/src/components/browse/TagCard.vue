@@ -22,7 +22,7 @@ const repository = computed(() => repositoryTitle({name: props.tag.repositoryNam
 <template>
   <NuxtLink
       :to="tagRoute(tag.identifier, tag.tagId)"
-      class="block rounded-theme border border-(--border) bg-(--bg-accent) p-3 transition-colors hover:border-primary"
+      class="rui-row-link block rounded-theme border border-(--border) bg-(--bg-accent) p-3 text-inherit no-underline transition-colors hover:border-primary hover:no-underline"
       data-testid="tag-card"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-2">
