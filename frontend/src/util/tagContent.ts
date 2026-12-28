@@ -26,6 +26,7 @@ export interface Conversion {
 }
 
 const PAGE_BREAK = '<new_page>'
+const PAGE_JOIN = `\n${PAGE_BREAK}`
 
 /**
  * The row of delete and info buttons Krile adds below a tag it posts.
@@ -139,7 +140,7 @@ function writeContent(type: TagType, parts: readonly Part[]): Conversion {
         const texts = parts.map(part => [part.title ? `## ${part.title}` : '', part.text ?? ''].filter(Boolean).join('\n'))
         const images = parts.filter(part => part.image)
         return {
-            content: texts.filter(Boolean).join(`\n${PAGE_BREAK}\n`),
+            content: texts.filter(Boolean).join(PAGE_JOIN),
             image: images[0]?.image ?? null,
             complete: images.length <= 1 && parts.every(part => part.color === undefined),
         }

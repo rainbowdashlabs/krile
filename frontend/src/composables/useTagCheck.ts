@@ -10,7 +10,8 @@ import type {TagPreview, TagPreviewInput} from '~/api/types'
 /**
  * Checks the content of a tag on the backend while it is written, by the rules of the import and of saving, so an
  * editor shows what Discord or the import would refuse before anyone saves. The check needs no login. Requests wait
- * until typing pauses, and only the answer to the latest one is kept.
+ * until typing pauses, and only the answer to the latest one is kept; a change of the type drops the answer for the
+ * type before, so it is not shown for the new one.
  *
  * @param input the content to check, or null while there is nothing to check
  * @returns the latest result, null while none has arrived or the backend could not be reached
@@ -29,8 +30,9 @@ export function useTagCheck(input: () => TagPreviewInput | null) {
         }
     }, 400)
 
-    watch(input, value => {
+    watch(input, (value, previous) => {
         const request = ++latest
+        if (value?.type !== previous?.type) checked.value = null
         if (!value) {
             checked.value = null
             return

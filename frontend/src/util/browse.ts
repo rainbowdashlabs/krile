@@ -183,6 +183,17 @@ export function repositoryRoute(identifier: string) {
 }
 
 /**
+ * The editor for tags kept in git, opened on a tag as Krile shows it.
+ *
+ * @param identifier identifier of its repository
+ * @param tagId      id of the tag within the repository
+ * @returns the page
+ */
+export function editorRoute(identifier: string, tagId: string) {
+    return {path: '/editor', query: {repository: identifier, tag: tagId}}
+}
+
+/**
  * The page of a tag.
  *
  * @param identifier identifier of its repository

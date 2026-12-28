@@ -17,16 +17,19 @@ import {convertContent} from '~/util/tagContent'
  * written; a components tag is shown with the row of buttons Krile adds. Only the answer to the latest preview request
  * is shown.
  *
+ * <p>Without a repository, as in the editor for tags kept in git, every type is checked by the public preview, and
+ * related tags are typed as ids instead of picked from the repository's tags.
+ *
  * <p>Switching the type converts what the other type can hold, and asks first when something would be dropped; the
  * content is converted as it is when the switch is confirmed, with the edits made while the form asked. The
  * preview follows the page's dark mode until the Discord look is switched on the preview itself.
  */
 const props = defineProps<{
-  /** Where the preview of the tag is requested, which checks it for the repository it belongs to. */
-  previewPath: string
+  /** Where the preview of the tag is requested, which checks it for the repository it belongs to; none without one. */
+  previewPath?: string
   errors: FieldErrors
-  /** The other tags of the repository, for the related tags. */
-  tags: readonly Pick<KrileTagEntry, 'id' | 'name' | 'deleted'>[]
+  /** The other tags of the repository, for the related tags; none without a repository. */
+  tags?: readonly Pick<KrileTagEntry, 'id' | 'name' | 'deleted'>[]
   /** Whether the id is fixed, as it is once the tag exists. */
   idLocked?: boolean
   disabled?: boolean
@@ -99,7 +102,7 @@ const image = computed({
   },
 })
 
-const relatedOptions = computed(() => props.tags
+const relatedOptions = computed(() => (props.tags ?? [])
     .filter(entry => !entry.deleted && entry.id !== tag.value.id)
     .map(entry => ({value: entry.id, label: entry.name === entry.id ? entry.id : `${entry.name} (${entry.id})`})))
 
@@ -122,6 +125,7 @@ const refreshPreview = useDebounceFn(async (input: KrileTagInput) => {
     pages.value = input.content.trim() ? [input.content] : null
     return
   }
+  if (!props.previewPath) return
   try {
     const {data} = await client.post<KrileTagPreview>(props.previewPath, input)
     if (request === latestPreview) pages.value = data.pages
@@ -134,9 +138,19 @@ watch(tag, input => {
   void refreshPreview(input)
 }, {immediate: true, deep: true})
 
-const {checked} = useTagCheck(() => tag.value.type === 'TEXT' || !tag.value.content.trim()
+const {checked} = useTagCheck(() => (tag.value.type === 'TEXT' && props.previewPath) || !tag.value.content.trim()
     ? null
-    : {type: tag.value.type, content: tag.value.content, related: tag.value.related.length > 0})
+    : {
+        type: tag.value.type,
+        content: tag.value.content,
+        enhanceMarkdown: tag.value.enhanceMarkdown ?? true,
+        related: tag.value.related.length > 0,
+      })
+
+const shownPages = computed(() => {
+  if (props.previewPath || tag.value.type !== 'TEXT') return pages.value
+  return checked.value?.pages.length ? checked.value.pages : null
+})
 
 const contentError = computed(() => error('content') ?? (checked.value ? fieldMessage(t, checked.value.errors, 'content') : undefined))
 const blockType = computed(() => tag.value.type === 'TEXT' ? null : tag.value.type)
@@ -160,7 +174,8 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
       </LabelledField>
       <fieldset :disabled="disabled" class="contents">
         <LabelledField :label="t('krile.tag.related')" hint :help="t('krile.tag.relatedHelp')" :error="error('related')">
-          <MultiSelectInput v-model="related" :options="relatedOptions" :placeholder="t('krile.tag.relatedPick')"/>
+          <MultiSelectInput v-if="tags" v-model="related" :options="relatedOptions" :placeholder="t('krile.tag.relatedPick')"/>
+          <TagPicker v-else v-model="related" :placeholder="t('krile.tag.relatedPick')"/>
         </LabelledField>
       </fieldset>
       <LabelledField :label="t('krile.tag.type')" :error="error('type')">
@@ -182,8 +197,8 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
           <TextInput v-model="image" :disabled="disabled" autocomplete="url"/>
         </LabelledField>
         <ToggleSetting v-model="enhanceMarkdown" :label="t('krile.tag.enhanceMarkdown')" :hint="t('krile.tag.enhanceMarkdownHint')" :disabled="disabled"/>
-        <LabelledField :label="t('krile.tag.content')" :error="error('content')">
-          <DiscordMarkdownField v-model="content" :rows="12" :label="t('krile.tag.content')" :invalid="Boolean(error('content'))" data-testid="krile-tag-content"/>
+        <LabelledField :label="t('krile.tag.content')" :error="contentError">
+          <DiscordMarkdownField v-model="content" :rows="12" :label="t('krile.tag.content')" :invalid="Boolean(contentError)" data-testid="krile-tag-content"/>
         </LabelledField>
       </template>
       <KrileTagContentEditor
@@ -204,9 +219,9 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
           <ToggleInput v-model="previewDark" data-testid="krile-tag-preview-dark"/>
         </label>
       </div>
-      <template v-if="pages">
-        <MutedText v-if="type === 'TEXT'" size="sm">{{ t(pageCountKey(pages.length), {count: pages.length}) }}</MutedText>
-        <BrowseTagPreview :type="type" :pages="pages" :image="tag.image" :theme="previewTheme" with-buttons/>
+      <template v-if="shownPages">
+        <MutedText v-if="type === 'TEXT'" size="sm">{{ t(pageCountKey(shownPages.length), {count: shownPages.length}) }}</MutedText>
+        <BrowseTagPreview :type="type" :pages="shownPages" :image="tag.image" :theme="previewTheme" with-buttons/>
       </template>
       <MutedText v-else data-testid="krile-tag-preview-pending">{{ t('krile.tag.previewPending') }}</MutedText>
     </section>

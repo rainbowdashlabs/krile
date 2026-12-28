@@ -54,7 +54,7 @@ describe('convertContent', () => {
     it('turns text displays back into text and embeds without losing anything', () => {
         const texts = JSON.stringify([{type: 10, content: 'One'}, {type: 14}, {type: 10, content: 'Two'}])
 
-        expect(convertContent('COMPONENTS', 'TEXT', texts)).toEqual({content: 'One\n<new_page>\nTwo', image: null, complete: true})
+        expect(convertContent('COMPONENTS', 'TEXT', texts)).toEqual({content: 'One\n<new_page>Two', image: null, complete: true})
         expect(JSON.parse(convertContent('COMPONENTS', 'EMBED', texts).content))
             .toEqual({embeds: [{description: 'One'}, {description: 'Two'}]})
     })
@@ -86,7 +86,7 @@ describe('convertContent', () => {
 
         expect(convertContent('EMBED', 'COMPONENTS', inline).complete).toBe(false)
         expect(convertContent('EMBED', 'TEXT', images)).toEqual({
-            content: 'One\n<new_page>\nTwo', image: 'https://cdn.example/a.png', complete: false,
+            content: 'One\n<new_page>Two', image: 'https://cdn.example/a.png', complete: false,
         })
     })
 
@@ -94,7 +94,7 @@ describe('convertContent', () => {
         const texts = JSON.stringify([{type: 10, content: 'One'}, {type: 10, content: 'Two'}, {type: 14}, {type: 10, content: 'Three'}])
 
         expect(convertContent('COMPONENTS', 'TEXT', texts))
-            .toEqual({content: 'One\n\nTwo\n<new_page>\nThree', image: null, complete: true})
+            .toEqual({content: 'One\n\nTwo\n<new_page>Three', image: null, complete: true})
     })
 
     it('carries the image of a text tag over and back', () => {

@@ -23,6 +23,7 @@ const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
     'invalid-embed': 'krile.field.invalidEmbed',
     'invalid-components': 'krile.field.invalidComponents',
     'immutable': 'krile.field.immutable',
+    'meta-line': 'krile.field.metaLine',
 }
 
 /**
