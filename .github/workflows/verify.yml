@@ -23,6 +23,7 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     with:
+      fetch-depth: 0
       build-command: ./toolchain.sh be-build --build-cache -x test -x spotbugsMain
       format-command: ./toolchain.sh be-spotless-check
       nulls-command: ./toolchain.sh be-spotbugs --build-cache
