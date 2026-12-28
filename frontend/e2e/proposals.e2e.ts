@@ -8,7 +8,7 @@ import {expect, type Page, test} from '@playwright/test'
 const IDENTIFIER = 'krile:krile/handbook'
 const INSTALL = {
     id: 'install', name: 'Install', aliases: [], categories: [], type: 'TEXT', image: null, enhanceMarkdown: true,
-    related: [], content: 'Run the installer',
+    related: [], content: 'Run the installer', layout: null, accent: null, images: [], thumbnail: null,
 }
 const ENTRY = {
     id: 3, repository: IDENTIFIER, tagId: 'install', baseRevision: 2, kind: 'UPDATE', message: 'Clearer wording',

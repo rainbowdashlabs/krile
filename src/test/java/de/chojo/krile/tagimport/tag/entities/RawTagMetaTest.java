@@ -7,6 +7,7 @@
 package de.chojo.krile.tagimport.tag.entities;
 
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.parsing.TagFile;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -101,5 +103,43 @@ class RawTagMetaTest {
         assertEquals(
                 CardMeta.PLAIN,
                 parse("alias: [i]\n").withDefaultAccent(0x123456).card());
+    }
+
+    private static final GalleryImage ONE = new GalleryImage("https://example.com/one.png", null);
+
+    @Test
+    void aGalleryOrAThumbnailAsksForACard() throws ParsingException {
+        RawTagMeta gallery = parse("images: [https://example.com/one.png]");
+        RawTagMeta thumbnail = parse("thumbnail: https://example.com/logo.png");
+
+        assertEquals(new CardMeta(TagLayout.CARD, null, List.of(ONE), null), gallery.card());
+        assertEquals(new CardMeta(TagLayout.CARD, null, List.of(), "https://example.com/logo.png"), thumbnail.card());
+    }
+
+    @Test
+    void onACardTheSingleImageBecomesAGalleryOfOne() throws ParsingException {
+        RawTagMeta card = parse("layout: card\nimage: https://example.com/one.png");
+
+        assertNull(card.image());
+        assertEquals(List.of(ONE), card.card().images());
+    }
+
+    @Test
+    void onAPlainTagTheSingleImageStays() throws ParsingException {
+        RawTagMeta plain = parse("image: https://example.com/one.png");
+
+        assertEquals("https://example.com/one.png", plain.image());
+        assertEquals(CardMeta.PLAIN, plain.card());
+    }
+
+    @Test
+    void refusesGalleriesThatCanNotBeShown() {
+        assertThrows(ParsingException.class, () -> parse("layout: plain\nimages: [https://example.com/one.png]"));
+        assertThrows(ParsingException.class, () -> parse("layout: plain\nthumbnail: https://example.com/logo.png"));
+        assertThrows(
+                ParsingException.class,
+                () -> parse("image: https://example.com/a.png\nimages: [https://example.com/one.png]"));
+        assertThrows(ParsingException.class, () -> parse("type: EMBED\nimages: [https://example.com/one.png]"));
+        assertThrows(ParsingException.class, () -> parse("thumbnail: logo.png"));
     }
 }

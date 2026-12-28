@@ -6,15 +6,21 @@
 
 package de.chojo.krile.commands.tag;
 
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.tagimport.tag.RawTag;
+import net.dv8tion.jda.api.components.Component;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.components.container.ContainerChildComponent;
+import net.dv8tion.jda.api.components.mediagallery.MediaGallery;
+import net.dv8tion.jda.api.components.section.Section;
 import net.dv8tion.jda.api.components.separator.Separator;
 import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
+import net.dv8tion.jda.api.components.thumbnail.Thumbnail;
+import net.dv8tion.jda.api.components.tree.ComponentTree;
 import net.dv8tion.jda.api.entities.Message;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,26 +38,43 @@ public final class TagCard {
      */
     public static final int FOOTER_ROOM = Message.MAX_CONTENT_LENGTH_COMPONENT_V2 - RawTag.CARD_PAGE;
 
+    /**
+     * Components Krile adds below a card at most: a row of paging buttons (back, page, next) and a row with the menu
+     * of related tags.
+     */
+    static final int BELOW_CARD = 6;
+
+    private static final List<Button> CHECK_BUTTONS =
+            List.of(Button.secondary("delete:0", "delete"), Button.secondary("tag_info:0", "info"));
+
     private TagCard() {}
 
     /**
-     * The card of one page.
+     * The card of one page: the text, beside the thumbnail if there is one, the gallery on the first page, then the
+     * footer and the buttons.
      *
      * @param text    the text of the page
-     * @param accent  the accent colour as RGB, or null for none
+     * @param meta    the look of the tag
+     * @param page    the page shown, counted from 0
      * @param footer  the footer, or blank for none; longer ones are cut to {@link #FOOTER_ROOM}
      * @param buttons the buttons of the tag, inside the card
      * @return the card
      */
-    public static Container card(String text, @Nullable Integer accent, String footer, List<Button> buttons) {
+    public static Container card(String text, CardMeta meta, int page, String footer, List<Button> buttons) {
         List<ContainerChildComponent> children = new ArrayList<>();
-        children.add(TextDisplay.of(text));
+        TextDisplay display = TextDisplay.of(text);
+        String thumbnail = meta.thumbnail();
+        children.add(thumbnail == null ? display : Section.of(Thumbnail.fromUrl(thumbnail), display));
+        if (page == 0 && !meta.images().isEmpty()) {
+            children.add(MediaGallery.of(
+                    meta.images().stream().map(GalleryImage::item).toList()));
+        }
         if (!footer.isBlank()) {
             children.add(Separator.createDivider(Separator.Spacing.SMALL));
             children.add(TextDisplay.of(fitted(footer)));
         }
         if (!buttons.isEmpty()) children.add(ActionRow.of(buttons));
-        return Container.of(children).withAccentColor(accent);
+        return Container.of(children).withAccentColor(meta.accent());
     }
 
     /**
@@ -65,15 +88,31 @@ public final class TagCard {
     }
 
     /**
-     * Checks that a page fits a card, with room for the footer.
+     * Checks that every page of a tag fits a message as a card. Each page is built as the bot builds it, with the
+     * longest footer and every button Krile adds, and its components and text are counted against Discord's limits,
+     * with room for the rows Krile adds below the card.
      *
-     * @param page the text of the page
-     * @throws IllegalArgumentException if the page and a footer would not fit a message
+     * @param pages the text of the pages
+     * @param meta  the look of the tag
+     * @throws IllegalArgumentException if a page would not fit a message
      */
-    public static void check(String page) {
-        if (page.length() + FOOTER_ROOM > Message.MAX_CONTENT_LENGTH_COMPONENT_V2) {
-            throw new IllegalArgumentException("A page of the card holds %d characters, but at most %d fit."
-                    .formatted(page.length(), RawTag.CARD_PAGE));
+    public static void check(List<String> pages, CardMeta meta) {
+        for (int page = 0; page < pages.size(); page++) {
+            String text = pages.get(page);
+            ComponentTree<?> tree =
+                    ComponentTree.of(List.of(card(text, meta, page, "x".repeat(FOOTER_ROOM), CHECK_BUTTONS)));
+            int characters = tree.findAll(TextDisplay.class).stream()
+                    .mapToInt(display -> display.getContent().length())
+                    .sum();
+            if (characters > Message.MAX_CONTENT_LENGTH_COMPONENT_V2) {
+                throw new IllegalArgumentException("A page of the card holds %d characters, but at most %d fit."
+                        .formatted(text.length(), RawTag.CARD_PAGE));
+            }
+            int components = tree.findAll(Component.class).size() + BELOW_CARD;
+            if (components > Message.MAX_COMPONENT_COUNT_IN_COMPONENT_TREE) {
+                throw new IllegalArgumentException("A page of the card needs %d components, but at most %d fit."
+                        .formatted(components, Message.MAX_COMPONENT_COUNT_IN_COMPONENT_TREE));
+            }
         }
     }
 

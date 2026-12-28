@@ -16,6 +16,7 @@ import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.InvalidFields;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -408,5 +410,84 @@ class KrileTagServiceTest extends DatabaseTest {
                 null);
 
         assertEquals(Map.of("content", "too-long"), fields(() -> service.create(repository, ALICE, card)));
+    }
+
+    private static KrileTagInput gallery(
+            TagType type, @Nullable TagLayout layout, @Nullable String image, List<GalleryImage> images) {
+        return new KrileTagInput(
+                "card",
+                "Card",
+                List.of(),
+                List.of(),
+                type,
+                image,
+                true,
+                List.of(),
+                "Hello",
+                layout,
+                null,
+                images,
+                "https://example.com/logo.png");
+    }
+
+    private static final List<GalleryImage> IMAGES = List.of(
+            new GalleryImage("https://example.com/one.png", null),
+            new GalleryImage("https://example.com/two.png", "Two"));
+
+    @Test
+    void aGalleryAndAThumbnailAreStoredOnACard() {
+        service.create(repository, ALICE, gallery(TagType.TEXT, null, null, IMAGES));
+
+        assertEquals(
+                new CardMeta(TagLayout.CARD, null, IMAGES, "https://example.com/logo.png"),
+                stored("card").meta().tagMeta().card());
+        assertEquals(TagLayout.CARD, service.get(repository, "card").tag().layout());
+    }
+
+    @Test
+    void theSingleImageOfACardIsShownAsAGalleryOfOne() {
+        service.create(
+                repository, ALICE, gallery(TagType.TEXT, TagLayout.CARD, "https://example.com/one.png", List.of()));
+
+        assertEquals(
+                List.of(new GalleryImage("https://example.com/one.png", null)),
+                stored("card").meta().tagMeta().card().images());
+        assertNull(stored("card").meta().tagMeta().image());
+        assertEquals(
+                "https://example.com/one.png",
+                service.get(repository, "card").tag().image());
+    }
+
+    @Test
+    void aGalleryNeedsACardOnATextTagWithoutASingleImage() {
+        assertEquals(
+                Map.of("images", "needs-card", "thumbnail", "needs-card"),
+                fields(() -> service.create(repository, ALICE, gallery(TagType.TEXT, TagLayout.PLAIN, null, IMAGES))));
+        Map<String, String> embed =
+                fields(() -> service.create(repository, ALICE, gallery(TagType.EMBED, null, null, IMAGES)));
+        assertEquals("text-only", embed.get("images"));
+        assertEquals("text-only", embed.get("thumbnail"));
+        assertEquals(
+                Map.of("images", "not-with-image"),
+                fields(() -> service.create(
+                        repository, ALICE, gallery(TagType.TEXT, null, "https://example.com/a.png", IMAGES))));
+    }
+
+    @Test
+    void eachImageOfAGalleryIsChecked() {
+        List<GalleryImage> images = new ArrayList<>(
+                Collections.nCopies(GalleryImage.MAX_IMAGES, new GalleryImage("https://example.com/one.png", null)));
+        images.set(0, new GalleryImage("http://example.com/one.png", null));
+        images.set(1, new GalleryImage(" ", null));
+        images.set(2, new GalleryImage("https://example.com/one.png", "x".repeat(GalleryImage.MAX_DESCRIPTION + 1)));
+        images.add(new GalleryImage("https://example.com/one.png", null));
+
+        assertEquals(
+                Map.of(
+                        "images", "too-many",
+                        "images.0.url", "not-https",
+                        "images.1.url", "required",
+                        "images.2.description", "too-long"),
+                fields(() -> service.create(repository, ALICE, gallery(TagType.TEXT, null, null, images))));
     }
 }

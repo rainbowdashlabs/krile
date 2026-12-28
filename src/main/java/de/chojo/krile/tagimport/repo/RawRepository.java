@@ -206,7 +206,8 @@ public class RawRepository {
                     ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
                 case EMBED -> EmbedContent.parse(tag.text());
                 case TEXT -> {
-                    if (tag.meta().card().isCard()) tag.splitText().forEach(TagCard::check);
+                    if (tag.meta().card().isCard())
+                        TagCard.check(tag.splitText(), tag.meta().card());
                 }
             }
         } catch (ComponentsContent.InvalidComponents | EmbedContent.InvalidEmbeds | IllegalArgumentException e) {

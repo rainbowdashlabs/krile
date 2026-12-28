@@ -8,6 +8,7 @@ package de.chojo.krile.data;
 
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Visibility;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -100,6 +101,17 @@ public final class BrowseFixtures {
      * @param tags       the tags
      */
     public static void tags(Repository repository, TagFixture... tags) {
+        tags(repository, CardMeta.PLAIN, tags);
+    }
+
+    /**
+     * Stores the tags of a repository, each with one line of text and the same look.
+     *
+     * @param repository the repository
+     * @param look       how every tag looks
+     * @param tags       the tags
+     */
+    public static void tags(Repository repository, CardMeta look, TagFixture... tags) {
         List<RawTag> raw = Arrays.stream(tags)
                 .map(tag -> new RawTag(
                         new RawTagMeta(
@@ -110,7 +122,8 @@ public final class BrowseFixtures {
                                 null,
                                 TagType.TEXT,
                                 true,
-                                List.of()),
+                                List.of(),
+                                look),
                         new FileMeta(
                                 tag.id() + ".md",
                                 List.of(AUTHOR),

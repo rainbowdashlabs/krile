@@ -5,7 +5,7 @@
   -->
 <script lang="ts" setup>
 import type {TagDetail} from '~/api/types'
-import {editorRoute, pageFailureStatus, plainText, previewText, repositoryRoute, repositoryTitle, tagRoute} from '~/util/browse'
+import {editorRoute, pageFailureStatus, plainText, previewText, repositoryRoute, repositoryTitle, tagImage, tagRoute} from '~/util/browse'
 import {isKrileIdentifier, proposalRoute} from '~/util/krile'
 
 /**
@@ -29,6 +29,7 @@ if (!tag.value) {
 const repository = computed(() => tag.value
     ? repositoryTitle({name: tag.value.repositoryName, identifier: tag.value.identifier})
     : '')
+const image = computed(() => tag.value ? tagImage(tag.value) : null)
 const title = computed(() => tag.value ? `${tag.value.tag} · ${repository.value}` : '')
 const description = computed(() => {
   if (!tag.value) return ''
@@ -40,7 +41,7 @@ useSeoMeta({
   description,
   ogTitle: title,
   ogDescription: description,
-  ogImage: () => tag.value?.image ?? undefined,
+  ogImage: () => image.value ?? undefined,
   ogType: 'article',
   robots: () => tag.value?.listed === false ? 'noindex' : undefined,
 })
@@ -49,7 +50,7 @@ useSeoMeta({
 <template>
   <ViewContent :title="tag?.tag ?? ''" :subtitle="repository">
     <div v-if="tag" class="grid gap-8 lg:grid-cols-[2fr_1fr]">
-      <BrowseTagPreview :key="tag.tagId" :type="tag.type" :pages="tag.pages" :image="tag.image"/>
+      <BrowseTagPreview :key="tag.tagId" :type="tag.type" :pages="tag.pages" :image="image"/>
       <aside class="space-y-5 text-sm">
         <div class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.repository') }}</DetailLabel>

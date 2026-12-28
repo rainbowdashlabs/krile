@@ -9,6 +9,7 @@ package de.chojo.krile.service.krile;
 import com.google.inject.Inject;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
@@ -144,7 +145,20 @@ public class KrileExportService {
         if (!tag.related().isEmpty()) meta.put("related", tag.related());
         if (tag.layout() == TagLayout.CARD) meta.put("layout", "card");
         putIfPresent(meta, "accent", tag.accent());
+        if (!tag.images().isEmpty())
+            meta.put(
+                    "images",
+                    tag.images().stream().map(KrileExportService::image).toList());
+        putIfPresent(meta, "thumbnail", tag.thumbnail());
         return "---\n" + YAML.writeValueAsString(meta) + "---\n" + tag.content() + "\n";
+    }
+
+    private static Object image(GalleryImage image) {
+        if (image.description() == null) return image.url();
+        Map<String, Object> written = new LinkedHashMap<>();
+        written.put("url", image.url());
+        written.put("description", image.description());
+        return written;
     }
 
     private static void putIfPresent(Map<String, Object> map, String key, @Nullable String value) {

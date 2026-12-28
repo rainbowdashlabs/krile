@@ -2284,6 +2284,18 @@
         },
         "required" : [ "docs", "invite", "support", "privacy", "tos" ]
       },
+      "GalleryImage" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "url", "description" ]
+      },
       "GuildDetail" : {
         "type" : "object",
         "properties" : {
@@ -2529,9 +2541,18 @@
           },
           "accent" : {
             "type" : [ "string", "null" ]
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GalleryImage"
+            }
+          },
+          "thumbnail" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content", "layout", "accent" ]
+        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content", "layout", "accent", "images", "thumbnail" ]
       },
       "KrileTagPreview" : {
         "type" : "object",
@@ -3073,6 +3094,15 @@
           "image" : {
             "type" : [ "string", "null" ]
           },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GalleryImage"
+            }
+          },
+          "thumbnail" : {
+            "type" : [ "string", "null" ]
+          },
           "aliases" : {
             "type" : "array",
             "items" : {
@@ -3105,7 +3135,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "proposable", "type", "pages", "image", "aliases", "categories", "authors", "related", "views", "link" ]
+        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "proposable", "type", "pages", "image", "images", "thumbnail", "aliases", "categories", "authors", "related", "views", "link" ]
       },
       "TagEntry" : {
         "type" : "object",

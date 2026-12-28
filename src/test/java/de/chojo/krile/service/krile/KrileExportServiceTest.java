@@ -11,6 +11,7 @@ import de.chojo.krile.data.access.TagRevisionData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.Refusal;
@@ -147,7 +148,11 @@ class KrileExportServiceTest extends DatabaseTest {
                         List.of(),
                         "A card",
                         TagLayout.CARD,
-                        "#7f5af0"));
+                        "#7f5af0",
+                        List.of(
+                                new GalleryImage("https://example.com/one.png", null),
+                                new GalleryImage("https://example.com/two.png", "Two")),
+                        "https://example.com/logo.png"));
         tags.create(
                 repository,
                 OWNER,
@@ -176,7 +181,13 @@ class KrileExportServiceTest extends DatabaseTest {
         assertTrue(RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/setup.md")), "setup", "setup")
                 .enhanceMarkdown());
         assertEquals(
-                new CardMeta(TagLayout.CARD, 0x7f5af0),
+                new CardMeta(
+                        TagLayout.CARD,
+                        0x7f5af0,
+                        List.of(
+                                new GalleryImage("https://example.com/one.png", null),
+                                new GalleryImage("https://example.com/two.png", "Two")),
+                        "https://example.com/logo.png"),
                 RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/card.md")), "card", "card")
                         .card());
         assertEquals(CardMeta.PLAIN, meta.card());

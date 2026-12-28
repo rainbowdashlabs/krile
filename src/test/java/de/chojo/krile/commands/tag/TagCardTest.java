@@ -6,14 +6,20 @@
 
 package de.chojo.krile.commands.tag;
 
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.tagimport.tag.RawTag;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.container.Container;
+import net.dv8tion.jda.api.components.mediagallery.MediaGallery;
+import net.dv8tion.jda.api.components.section.Section;
 import net.dv8tion.jda.api.components.separator.Separator;
 import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -27,7 +33,8 @@ class TagCardTest {
     void aCardHoldsTheTextTheFooterAndTheButtonsInItsAccentColour() {
         Button info = Button.secondary("tag_info:1", "❔");
 
-        Container card = TagCard.card("Hello", 0x7f5af0, "-# github:krile/tags", List.of(info));
+        Container card =
+                TagCard.card("Hello", new CardMeta(TagLayout.CARD, 0x7f5af0), 0, "-# github:krile/tags", List.of(info));
 
         assertEquals(0x7f5af0, card.getAccentColorRaw());
         assertEquals(4, card.getComponents().size());
@@ -45,7 +52,7 @@ class TagCardTest {
 
     @Test
     void aCardWithoutFooterOrButtonsHoldsOnlyItsText() {
-        Container card = TagCard.card("Hello", null, "", List.of());
+        Container card = TagCard.card("Hello", CARD, 0, "", List.of());
 
         assertNull(card.getAccentColorRaw());
         assertEquals(1, card.getComponents().size());
@@ -59,7 +66,7 @@ class TagCardTest {
 
     @Test
     void aLongFooterIsCutToItsRoom() {
-        Container card = TagCard.card("Hello", null, "x".repeat(TagCard.FOOTER_ROOM + 50), List.of());
+        Container card = TagCard.card("Hello", CARD, 0, "x".repeat(TagCard.FOOTER_ROOM + 50), List.of());
 
         assertEquals(
                 TagCard.FOOTER_ROOM,
@@ -70,7 +77,62 @@ class TagCardTest {
 
     @Test
     void aPageFitsACardUpToItsLength() {
-        assertDoesNotThrow(() -> TagCard.check("x".repeat(RawTag.CARD_PAGE)));
-        assertThrows(IllegalArgumentException.class, () -> TagCard.check("x".repeat(RawTag.CARD_PAGE + 1)));
+        assertDoesNotThrow(() -> TagCard.check(List.of("x".repeat(RawTag.CARD_PAGE)), CARD));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> TagCard.check(List.of("short", "x".repeat(RawTag.CARD_PAGE + 1)), CARD));
+    }
+
+    @Test
+    void aFullCardStaysWithinTheComponentLimit() {
+        CardMeta full = new CardMeta(
+                TagLayout.CARD,
+                0x7f5af0,
+                Collections.nCopies(GalleryImage.MAX_IMAGES, new GalleryImage("https://example.com/a.png", "A")),
+                "https://example.com/logo.png");
+
+        assertDoesNotThrow(() -> TagCard.check(List.of("x".repeat(RawTag.CARD_PAGE), "y"), full));
+    }
+
+    private static final CardMeta CARD = new CardMeta(TagLayout.CARD, null);
+
+    @Test
+    void aThumbnailSitsBesideTheTextOnEveryPage() {
+        CardMeta meta = new CardMeta(TagLayout.CARD, null, List.of(), "https://example.com/logo.png");
+
+        for (int page : List.of(0, 1)) {
+            Section section = assertInstanceOf(
+                    Section.class,
+                    TagCard.card("Hello", meta, page, "", List.of())
+                            .getComponents()
+                            .get(0));
+            assertEquals(
+                    "https://example.com/logo.png",
+                    section.getAccessory().asThumbnail().getUrl());
+            assertEquals(
+                    "Hello",
+                    section.getContentComponents().get(0).asTextDisplay().getContent());
+        }
+    }
+
+    @Test
+    void theGalleryFollowsTheTextOnTheFirstPageOnly() {
+        CardMeta meta = new CardMeta(
+                TagLayout.CARD,
+                null,
+                List.of(
+                        new GalleryImage("https://example.com/one.png", null),
+                        new GalleryImage("https://example.com/two.png", "Two")),
+                null);
+
+        MediaGallery gallery = assertInstanceOf(
+                MediaGallery.class,
+                TagCard.card("Hello", meta, 0, "", List.of()).getComponents().get(1));
+        assertEquals(
+                List.of("https://example.com/one.png", "https://example.com/two.png"),
+                gallery.getItems().stream().map(item -> item.getUrl()).toList());
+        assertEquals("Two", gallery.getItems().get(1).getDescription());
+        assertEquals(
+                1, TagCard.card("Hello", meta, 1, "", List.of()).getComponents().size());
     }
 }

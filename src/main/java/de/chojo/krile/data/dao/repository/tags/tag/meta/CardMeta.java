@@ -8,47 +8,94 @@ package de.chojo.krile.data.dao.repository.tags.tag.meta;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * How a text tag looks: plain, or as a card with an optional accent colour.
- * <p>
- * An accent colour on its own asks for a card, so an author who sets one sees it without also writing
- * {@code layout: card}. The default accent of a repository only reaches tags that are cards already.
+ * How a text tag looks: plain, or as a card with an accent colour, a gallery and a thumbnail.
  *
- * @param layout the layout
- * @param accent the accent colour as RGB, or null for none
+ * @param layout    whether the tag is a card
+ * @param accent    the accent colour of the card as RGB, or null for none
+ * @param images    the gallery below the text of the card, on its first page
+ * @param thumbnail the address of the image beside the text of the card, on every page, or null
  */
-public record CardMeta(TagLayout layout, @Nullable Integer accent) {
+public record CardMeta(
+        TagLayout layout,
+        @Nullable Integer accent,
+        List<GalleryImage> images,
+        @Nullable String thumbnail) {
     /**
      * A plain tag.
      */
     public static final CardMeta PLAIN = new CardMeta(TagLayout.PLAIN, null);
 
+    /**
+     * How a text tag looks, with its images copied.
+     */
+    public CardMeta {
+        images = List.copyOf(images);
+    }
+
+    /**
+     * A look without images.
+     *
+     * @param layout whether the tag is a card
+     * @param accent the accent colour as RGB, or null for none
+     */
+    public CardMeta(TagLayout layout, @Nullable Integer accent) {
+        this(layout, accent, List.of(), null);
+    }
+
     private static final Pattern COLOUR = Pattern.compile("^#?([0-9a-fA-F]{6})$");
 
     /**
-     * Resolves the layout of a tag from what its file sets.
+     * Resolves the look of a tag from what its file sets. A gallery, a thumbnail or an accent colour asks for a card;
+     * on a card the single {@code image} becomes a gallery of one.
      *
-     * @param type   the type of the tag
-     * @param layout the written layout, or null if the tag sets none
-     * @param accent the written accent colour, or null
-     * @return the layout of the tag
-     * @throws IllegalArgumentException if the colour is invalid, the card is asked for on a tag that is not text, or
-     *                                  an accent is set on a tag that is plain on purpose
+     * @param type      the type of the tag
+     * @param layout    the written layout, or null if the tag sets none
+     * @param accent    the written accent colour, or null
+     * @param image     the written single image, or null
+     * @param images    the written gallery
+     * @param thumbnail the written thumbnail address, or null
+     * @return the look of the tag
+     * @throws IllegalArgumentException if a colour or address is invalid, a card is asked for on a tag that is not
+     *                                  text, a card feature is set on a tag that is plain on purpose, or a card sets
+     *                                  both {@code image} and {@code images}
      */
-    public static CardMeta resolve(TagType type, @Nullable String layout, @Nullable String accent) {
+    public static CardMeta resolve(
+            TagType type,
+            @Nullable String layout,
+            @Nullable String accent,
+            @Nullable String image,
+            List<GalleryImage> images,
+            @Nullable String thumbnail) {
         Integer colour = accent == null ? null : colour(accent);
+        String thumb = thumbnail == null || thumbnail.isBlank() ? null : GalleryImage.address(thumbnail);
         TagLayout written = layout == null ? null : TagLayout.of(layout);
-        if (written == TagLayout.PLAIN && colour != null) {
-            throw new IllegalArgumentException("accent needs the card layout, but layout is plain");
+        List<String> features = new ArrayList<>();
+        if (colour != null) features.add("accent");
+        if (!images.isEmpty()) features.add("images");
+        if (thumb != null) features.add("thumbnail");
+        if (written == TagLayout.PLAIN && !features.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "%s need the card layout, but layout is plain".formatted(String.join(", ", features)));
         }
-        TagLayout resolved = written != null ? written : colour != null ? TagLayout.CARD : TagLayout.PLAIN;
-        if (resolved == TagLayout.CARD && type != TagType.TEXT) {
+        TagLayout resolved = written != null ? written : features.isEmpty() ? TagLayout.PLAIN : TagLayout.CARD;
+        if (resolved == TagLayout.PLAIN) return PLAIN;
+        if (type != TagType.TEXT) {
             throw new IllegalArgumentException("the card layout only works for text tags, not " + type);
         }
-        return new CardMeta(resolved, colour);
+        List<GalleryImage> gallery = images;
+        if (image != null && !image.isBlank()) {
+            if (!images.isEmpty()) {
+                throw new IllegalArgumentException("a card sets either image or images, not both");
+            }
+            gallery = List.of(GalleryImage.of(image, null));
+        }
+        return new CardMeta(TagLayout.CARD, colour, gallery, thumb);
     }
 
     /**
@@ -93,6 +140,6 @@ public record CardMeta(TagLayout layout, @Nullable Integer accent) {
      */
     public CardMeta withDefaultAccent(@Nullable Integer accent) {
         if (!isCard() || this.accent != null || accent == null) return this;
-        return new CardMeta(layout, accent);
+        return new CardMeta(layout, accent, images, thumbnail);
     }
 }

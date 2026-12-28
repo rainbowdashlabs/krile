@@ -37,6 +37,7 @@ public final class FieldErrors {
     public static final String IMMUTABLE = "immutable";
     public static final String NEEDS_CARD = "needs-card";
     public static final String TEXT_ONLY = "text-only";
+    public static final String NOT_WITH_IMAGE = "not-with-image";
 
     private final Map<String, String> errors = new LinkedHashMap<>();
 

@@ -24,6 +24,7 @@ import de.chojo.krile.data.dao.repository.RepositoryMeta;
 import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.Ownership;
 import de.chojo.krile.service.Refusal;
@@ -285,6 +286,8 @@ public class BrowseRoutes implements ApiRoutes {
                 meta.tagMeta().type(),
                 tag.paged(),
                 meta.tagMeta().image(),
+                meta.tagMeta().card().images(),
+                meta.tagMeta().card().thumbnail(),
                 meta.aliases().all(),
                 meta.categories().all().stream().map(Category::name).toList(),
                 meta.tagAuthors().all().stream().map(Author::name).distinct().toList(),
@@ -525,7 +528,9 @@ public class BrowseRoutes implements ApiRoutes {
      * @param type           {@code TEXT} for markdown, {@code EMBED} for an embed message as JSON, {@code COMPONENTS}
      *                       for Components V2 as JSON
      * @param pages          the pages; a tag that is not paged has one
-     * @param image          address of the image shown with the tag, null if it has none
+     * @param image          address of the image an embed shows with a plain tag, null if it has none
+     * @param images         the gallery a card shows on its first page, empty for none
+     * @param thumbnail      address of the image a card shows beside its text, null if it has none
      * @param aliases        aliases of the tag
      * @param categories     names of the categories
      * @param authors        names of the authors
@@ -543,6 +548,8 @@ public class BrowseRoutes implements ApiRoutes {
             TagType type,
             List<String> pages,
             @Nullable String image,
+            List<GalleryImage> images,
+            @Nullable String thumbnail,
             List<String> aliases,
             List<String> categories,
             List<String> authors,

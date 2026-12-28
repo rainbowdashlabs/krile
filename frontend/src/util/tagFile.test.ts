@@ -10,7 +10,8 @@ import {fileErrors, tagFile, tagInputOf} from './tagFile'
 
 const DETAIL: TagDetail = {
     tagId: 'install', tag: 'Install: "quick"', identifier: 'github:krile/docs', repositoryName: 'Docs', listed: true,
-    proposable: false, type: 'TEXT', pages: ['One', 'Two'], image: 'https://cdn.example/a.png', aliases: ['setup'],
+    proposable: false, type: 'TEXT', pages: ['One', 'Two'], image: 'https://cdn.example/a.png', images: [], thumbnail: null,
+    aliases: ['setup'],
     categories: ['start'], authors: ['Nora'], related: [{tagId: 'faq', tag: 'FAQ'}], views: 3, link: 'https://example',
 }
 

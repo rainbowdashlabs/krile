@@ -71,6 +71,8 @@ function switchType(value: TagType) {
     image: text ? conversion.image : null,
     layout: text ? tag.value.layout : null,
     accent: text ? tag.value.accent : null,
+    images: text ? tag.value.images : [],
+    thumbnail: text ? tag.value.thumbnail : null,
   }
 }
 

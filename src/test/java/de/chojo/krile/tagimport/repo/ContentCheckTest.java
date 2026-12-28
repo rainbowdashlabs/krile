@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ContentCheckTest {
     private static RawTag tag(TagType type, String text) {
         return new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, type, true, null, null, null),
+                RawTagMeta.create("big", "big", null, null, null, type, true, null, null, null, null, null),
                 new FileMeta("tags/big.json", List.of(), null, null),
                 text);
     }
@@ -52,7 +52,7 @@ class ContentCheckTest {
     @Test
     void cardPagesAreSplitToFitACard() throws ParsingException {
         RawTag card = new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, "card", null),
+                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "line of text\n".repeat(400));
 
@@ -66,7 +66,7 @@ class ContentCheckTest {
     @Test
     void plainPagesKeepTheirLength() {
         RawTag plain = new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, null, null),
+                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, null, null, null, null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "line of text\n".repeat(400));
 
@@ -78,7 +78,7 @@ class ContentCheckTest {
     @Test
     void aCardPageThatDoesNotFitFailsTheImportWithItsFile() {
         RawTag card = new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, "card", null),
+                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "x".repeat(RawTag.CARD_PAGE + 1));
 

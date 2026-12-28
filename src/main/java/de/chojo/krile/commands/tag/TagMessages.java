@@ -13,6 +13,7 @@ import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
@@ -179,7 +180,7 @@ public final class TagMessages {
             List<Button> buttons,
             boolean ephemeral,
             Optional<Component<?, ?, ?, ?>> menu) {
-        Integer accent = tag.meta().tagMeta().card().accent();
+        CardMeta look = tag.meta().tagMeta().card();
         String repository =
                 tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
         List<String> pages = tag.paged();
@@ -187,13 +188,13 @@ public final class TagMessages {
             Pages paged = Pages.of(
                             pages.size(),
                             (page, builder, texts) -> builder.useComponentsV2()
-                                    .setComponents(
-                                            TagCard.card(pages.get(page), accent, TagCard.footer(repository), buttons)))
+                                    .setComponents(TagCard.card(
+                                            pages.get(page), look, page, TagCard.footer(repository), buttons)))
                     .ownedBy(event.getUser().getIdLong());
             Pagination.reply(event, paged, ephemeral, List.of(), menu);
             return;
         }
-        Container card = TagCard.card(pages.get(0), accent, TagCard.footer(repository), buttons);
+        Container card = TagCard.card(pages.get(0), look, 0, TagCard.footer(repository), buttons);
         SendableReply reply = Replies.newMessage(event)
                 .ephemeral(ephemeral)
                 .allowedMentions(Collections.emptyList())

@@ -2708,6 +2708,10 @@ export interface components {
             support: string | null;
             tos: string | null;
         };
+        GalleryImage: {
+            description: string | null;
+            url: string;
+        };
         GuildDetail: {
             channels: components["schemas"]["Channel"][];
             iconUrl: string | null;
@@ -2779,9 +2783,11 @@ export interface components {
             enhanceMarkdown: boolean | null;
             id: string;
             image: string | null;
+            images: components["schemas"]["GalleryImage"][];
             layout: components["schemas"]["TagLayout"] | null;
             name: string;
             related: string[];
+            thumbnail: string | null;
             type: components["schemas"]["TagType"];
         };
         KrileTagPreview: {
@@ -2950,6 +2956,7 @@ export interface components {
             categories: string[];
             identifier: string;
             image: string | null;
+            images: components["schemas"]["GalleryImage"][];
             link: string;
             listed: boolean;
             pages: string[];
@@ -2958,6 +2965,7 @@ export interface components {
             repositoryName: string | null;
             tag: string;
             tagId: string;
+            thumbnail: string | null;
             type: components["schemas"]["TagType"];
             /** Format: int64 */
             views: number;
@@ -3033,6 +3041,7 @@ export type Channel = components['schemas']['Channel'];
 export type CreatedToken = components['schemas']['CreatedToken'];
 export type Featured = components['schemas']['Featured'];
 export type FooterLinks = components['schemas']['FooterLinks'];
+export type GalleryImage = components['schemas']['GalleryImage'];
 export type GuildDetail = components['schemas']['GuildDetail'];
 export type GuildEntry = components['schemas']['GuildEntry'];
 export type GuildTagEntry = components['schemas']['GuildTagEntry'];

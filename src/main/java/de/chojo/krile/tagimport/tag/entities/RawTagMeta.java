@@ -9,6 +9,7 @@ package de.chojo.krile.tagimport.tag.entities;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.parsing.TagFile;
@@ -94,8 +95,59 @@ public record RawTagMeta(
             @JsonProperty("enhanceMarkdown") Boolean enhanceMarkdown,
             @JsonProperty("related") List<String> related,
             @JsonProperty("layout") String layout,
-            @JsonProperty("accent") String accent) {
+            @JsonProperty("accent") String accent,
+            @JsonProperty("images") Object images,
+            @JsonProperty("thumbnail") String thumbnail) {
+        return of(
+                id,
+                tag,
+                alias,
+                category,
+                image,
+                type,
+                enhanceMarkdown,
+                related,
+                layout,
+                accent,
+                GalleryImage.read(images),
+                thumbnail);
+    }
+
+    /**
+     * The meta of a tag from its written values, checked as the import checks a tag file. On a card the single
+     * image moves into the gallery.
+     *
+     * @param id              unique id of the tag, or null to take the file's
+     * @param tag             tag name, or null to take the file's
+     * @param alias           alias of the tag, or null for none
+     * @param category        categories of the tag, or null for none
+     * @param image           the single image, or null
+     * @param type            the type of the tag, or null for text
+     * @param enhanceMarkdown whether markdown beyond Discord's own is converted, or null for yes
+     * @param related         ids of related tags, or null for none
+     * @param layout          the written layout, or null
+     * @param accent          the written accent colour, or null
+     * @param images          the gallery of a card
+     * @param thumbnail       the thumbnail address of a card, or null
+     * @return the meta
+     * @throws IllegalArgumentException if a value breaks a rule
+     */
+    public static RawTagMeta of(
+            String id,
+            String tag,
+            List<String> alias,
+            List<String> category,
+            String image,
+            TagType type,
+            Boolean enhanceMarkdown,
+            List<String> related,
+            String layout,
+            String accent,
+            List<GalleryImage> images,
+            String thumbnail) {
         List<String> relatedIds = requireNonNullElse(related, Collections.emptyList());
+        CardMeta card =
+                CardMeta.resolve(requireNonNullElse(type, TagType.TEXT), layout, accent, image, images, thumbnail);
         if (relatedIds.size() > MAX_RELATED) {
             throw new IllegalArgumentException("related may list at most %d tags".formatted(MAX_RELATED));
         }
@@ -107,11 +159,11 @@ public record RawTagMeta(
                 tag,
                 requireNonNullElse(alias, Collections.emptyList()),
                 requireNonNullElse(category, Collections.emptyList()),
-                image,
+                card.isCard() ? null : image,
                 requireNonNullElse(type, TagType.TEXT),
                 requireNonNullElse(enhanceMarkdown, true),
                 List.copyOf(relatedIds),
-                CardMeta.resolve(requireNonNullElse(type, TagType.TEXT), layout, accent));
+                card);
     }
 
     /**

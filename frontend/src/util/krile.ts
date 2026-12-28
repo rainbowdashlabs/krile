@@ -24,6 +24,7 @@ const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
     'invalid-components': 'krile.field.invalidComponents',
     'immutable': 'krile.field.immutable',
     'needs-card': 'krile.field.needsCard',
+    'not-with-image': 'krile.field.notWithImage',
     'text-only': 'krile.field.textOnly',
     'meta-line': 'krile.field.metaLine',
 }
@@ -63,7 +64,7 @@ export function newSettings(): KrileRepositorySettings {
 export function newTag(): KrileTagInput {
     return {
         id: '', name: '', aliases: [], categories: [], type: 'TEXT', image: null, enhanceMarkdown: true, related: [],
-        content: '', layout: null, accent: null,
+        content: '', layout: null, accent: null, images: [], thumbnail: null,
     }
 }
 
@@ -178,18 +179,21 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
     enhanceMarkdown: 'krile.tag.enhanceMarkdown',
     layout: 'krile.tag.layout',
     accent: 'krile.tag.accent',
+    images: 'krile.tag.images',
+    thumbnail: 'krile.tag.thumbnail',
     owners: 'krile.owners.title',
 }
 
 /**
- * The text key of the label of a field a form may leave out, by the last part of its path that names a field.
+ * The text key of the label of a field a form may leave out, by the last part of its path that has a label, so a
+ * part of an entry such as `images.2.url` is named by its list.
  *
  * @param field the path of the field, such as `settings.owners.0`
  * @returns the text key, or null when the field has no label of its own
  */
 export function fieldLabelKey(field: string): string | null {
-    const name = field.split('.').filter(part => !/^\d+$/.test(part)).pop() ?? ''
-    return FIELD_LABELS[name] ?? null
+    const name = field.split('.').reverse().find(part => Object.hasOwn(FIELD_LABELS, part))
+    return name ? FIELD_LABELS[name] ?? null : null
 }
 
 const SETTINGS_FIELDS = ['name', 'description', 'visibility', 'language', 'categories', 'guild', 'invite']
@@ -243,6 +247,8 @@ export function tagText(tag: KrileTagInput): string {
         'enhanceMarkdown: ' + String(tag.enhanceMarkdown ?? true),
         'layout: ' + (tag.layout ?? '-'),
         'accent: ' + (tag.accent ?? '-'),
+        'images: ' + list(tag.images.map(image => image.description ? `${image.url} (${image.description})` : image.url)),
+        'thumbnail: ' + (tag.thumbnail ?? '-'),
         '',
         tag.content,
         '',

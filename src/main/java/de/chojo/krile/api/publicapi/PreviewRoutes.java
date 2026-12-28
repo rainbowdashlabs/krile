@@ -11,6 +11,7 @@ import de.chojo.krile.api.ApiError;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.RequestTransaction;
 import de.chojo.krile.api.auth.Role;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.FieldErrors;
 import de.chojo.krile.service.Refusal;
@@ -70,7 +71,7 @@ public class PreviewRoutes implements ApiRoutes {
                 content,
                 !Boolean.FALSE.equals(input.enhanceMarkdown()),
                 Boolean.TRUE.equals(input.related()),
-                false);
+                CardMeta.PLAIN);
         ctx.json(new TagPreview(checked.pages(), checked.message(), checked.errors(), checked.detail()));
     }
 

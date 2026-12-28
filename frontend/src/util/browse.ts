@@ -4,6 +4,8 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 
+import type {TagDetail} from '~/api/types'
+
 /**
  * What the directory searches for.
  */
@@ -112,6 +114,16 @@ export function pageCountOf(total: number): number {
  */
 export function repositoryTitle(repository: {name?: string | null, identifier: string}): string {
     return repository.name?.trim() || repository.identifier
+}
+
+/**
+ * The picture that stands for a tag: the image of a plain tag, or the first image of a card's gallery or its thumbnail.
+ *
+ * @param tag the tag
+ * @returns the address of the picture, or null when the tag has none
+ */
+export function tagImage(tag: Pick<TagDetail, 'image' | 'images' | 'thumbnail'>): string | null {
+    return tag.image ?? tag.images[0]?.url ?? tag.thumbnail ?? null
 }
 
 /**
