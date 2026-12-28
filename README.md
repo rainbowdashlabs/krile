@@ -77,9 +77,8 @@ privacy and terms links shown in the footer.
 
 The frontend serves the pages and forwards every `/api` request to the backend set in `NUXT_BACKEND_URL` (default
 `http://localhost:8080`). Once the frontend runs, point the reverse proxy at it instead of the API; the backend stays
-inside the network, and the update API is reached through the frontend under the same address. The
-frontend image follows once [rainbow-ui](https://github.com/rainbowdashlabs/rainbow-ui) is released, and
-[`compose.yml`](compose.yml) holds the service for it, commented out until then.
+inside the network, and the update API is reached through the frontend under the same address. The frontend image is
+`ghcr.io/rainbowdashlabs/krile-web`, and [`compose.yml`](compose.yml) holds the service for it.
 
 To run the frontend locally, start the backend as described under [Build](#build) with the API on, then the
 frontend with `./toolchain.sh fe-dev`.

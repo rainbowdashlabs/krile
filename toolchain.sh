@@ -91,6 +91,7 @@ Frontend tests
 
 Docker
   docker-image [args]   Build the backend image, as CI does
+  docker-web [args]     Build the frontend image, as CI does
 EOF
 }
 
@@ -178,7 +179,8 @@ case "$cmd" in
     fe-e2e-list)      fe npx playwright test --list "$@" ;;
     fe-e2e-report)    fe npx playwright show-report e2e/report "$@" ;;
 
-    docker-image)     be docker build . "$@" ;;
+    docker-image)     be docker build . -f docker/backend.Dockerfile "$@" ;;
+    docker-web)       be docker build . -f docker/frontend.Dockerfile "$@" ;;
 
     help | -h | --help) usage ;;
     *)
