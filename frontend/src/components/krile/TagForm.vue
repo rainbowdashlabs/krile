@@ -4,16 +4,22 @@
   -     Copyright (C) RainbowDashLabs and Contributor
   -->
 <script lang="ts" setup>
+import {useTheme} from '@rainbowdashlabs/rainbow-ui'
 import {useDebounceFn} from '@vueuse/core'
 import type {KrileTagEntry, KrileTagInput, KrileTagPreview, TagType} from '~/api/types'
 import {type FieldErrors, fieldMessage, pageCountKey} from '~/util/krile'
+import {convertContent} from '~/util/tagContent'
 
 /**
  * The fields of a tag on Krile with a preview of it as Discord shows it. The backend checks the tag for the preview as
- * a save would, so a text tag shows the very pages Discord gets, and no preview while a rule is broken; an embed or
- * components tag shows what its JSON describes at once, and the backend checks it while it is written. Only the answer
- * to the latest preview request is shown. Only a text tag has an image, so switching to another type drops the image
- * address.
+ * a save would, so a text tag shows the very pages Discord gets, and no preview while a rule is broken. An embed or
+ * components tag is edited as blocks or as JSON, shows what it holds at once, and the backend checks it while it is
+ * written; a components tag is shown with the row of buttons Krile adds. Only the answer to the latest preview request
+ * is shown.
+ *
+ * <p>Switching the type converts what the other type can hold, and asks first when something would be dropped; the
+ * content is converted as it is when the switch is confirmed, with the edits made while the form asked. The
+ * preview follows the page's dark mode until the Discord look is switched on the preview itself.
  */
 const props = defineProps<{
   /** Where the preview of the tag is requested, which checks it for the repository it belongs to. */
@@ -45,12 +51,40 @@ const name = field('name')
 const aliases = field('aliases')
 const categories = field('categories')
 const related = field('related')
-const type = computed({
-  get: () => tag.value.type,
+const pendingType = ref<TagType | null>(null)
+
+function convertTo(value: TagType) {
+  return convertContent(tag.value.type, value, tag.value.content, tag.value.image ?? null)
+}
+
+function switchType(value: TagType) {
+  const conversion = convertTo(value)
+  pendingType.value = null
+  tag.value = {...tag.value, type: value, content: conversion.content, image: value === 'TEXT' ? conversion.image : null}
+}
+
+const type = computed(() => tag.value.type)
+const selectedType = computed({
+  get: () => pendingType.value ?? tag.value.type,
   set: (value: TagType) => {
-    tag.value = value === 'TEXT' ? {...tag.value, type: value} : {...tag.value, type: value, image: null}
+    if (value === tag.value.type) {
+      pendingType.value = null
+      return
+    }
+    if (convertTo(value).complete) switchType(value)
+    else pendingType.value = value
   },
 })
+
+const {dark: pageDark} = useTheme()
+const chosenDark = ref<boolean | null>(null)
+const previewDark = computed({
+  get: () => chosenDark.value ?? pageDark.value,
+  set: (value: boolean) => {
+    chosenDark.value = value
+  },
+})
+const previewTheme = computed(() => chosenDark.value === null ? 'page' : chosenDark.value ? 'dark' : 'light')
 const content = field('content')
 const enhanceMarkdown = computed({
   get: () => tag.value.enhanceMarkdown ?? true,
@@ -105,6 +139,7 @@ const {checked} = useTagCheck(() => tag.value.type === 'TEXT' || !tag.value.cont
     : {type: tag.value.type, content: tag.value.content, related: tag.value.related.length > 0})
 
 const contentError = computed(() => error('content') ?? (checked.value ? fieldMessage(t, checked.value.errors, 'content') : undefined))
+const blockType = computed(() => tag.value.type === 'TEXT' ? null : tag.value.type)
 const contentDetail = computed(() => error('content') ? null : checked.value?.detail ?? null)
 </script>
 
@@ -129,10 +164,19 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
         </LabelledField>
       </fieldset>
       <LabelledField :label="t('krile.tag.type')" :error="error('type')">
-        <SelectInput v-model="type" :disabled="disabled" data-testid="krile-tag-type">
+        <SelectInput v-model="selectedType" :disabled="disabled" data-testid="krile-tag-type">
           <option v-for="(key, value) in TYPES" :key="value" :value="value">{{ t(key) }}</option>
         </SelectInput>
       </LabelledField>
+      <InfoContainer v-if="pendingType" class="space-y-3" data-testid="krile-tag-type-pending">
+        <p>{{ t('krile.tag.typeLoses', {type: t(TYPES[pendingType])}) }}</p>
+        <ButtonRow>
+          <PrimaryButton :disabled="disabled" data-testid="krile-tag-type-confirm" @click="switchType(pendingType)">
+            {{ t('krile.tag.typeSwitch') }}
+          </PrimaryButton>
+          <SecondaryButton :disabled="disabled" data-testid="krile-tag-type-keep" @click="pendingType = null">{{ t('krile.tag.typeKeep') }}</SecondaryButton>
+        </ButtonRow>
+      </InfoContainer>
       <template v-if="type === 'TEXT'">
         <LabelledField :label="t('krile.tag.image')" hint :help="t('krile.tag.imageHelp')" :error="error('image')">
           <TextInput v-model="image" :disabled="disabled" autocomplete="url"/>
@@ -142,16 +186,27 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
           <DiscordMarkdownField v-model="content" :rows="12" :label="t('krile.tag.content')" :invalid="Boolean(error('content'))" data-testid="krile-tag-content"/>
         </LabelledField>
       </template>
-      <LabelledField v-else :label="t('krile.tag.embedContent')" :error="contentError">
-        <TextAreaInput v-model="content" :rows="16" :disabled="disabled" class="font-mono" data-testid="krile-tag-content"/>
-        <MutedText v-if="contentDetail" size="sm" class="font-mono" data-testid="krile-tag-content-detail">{{ contentDetail }}</MutedText>
-      </LabelledField>
+      <KrileTagContentEditor
+          v-else-if="blockType"
+          v-model="content"
+          :type="blockType"
+          :related="related.length > 0"
+          :error="contentError"
+          :detail="contentDetail"
+          :disabled="disabled"
+      />
     </div>
     <section class="space-y-3" :aria-label="t('krile.tag.preview')">
-      <SectionLabel>{{ t('krile.tag.preview') }}</SectionLabel>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <SectionLabel>{{ t('krile.tag.preview') }}</SectionLabel>
+        <label class="flex items-center gap-2 text-sm">
+          {{ t('krile.tag.previewDark') }}
+          <ToggleInput v-model="previewDark" data-testid="krile-tag-preview-dark"/>
+        </label>
+      </div>
       <template v-if="pages">
         <MutedText v-if="type === 'TEXT'" size="sm">{{ t(pageCountKey(pages.length), {count: pages.length}) }}</MutedText>
-        <BrowseTagPreview :type="type" :pages="pages" :image="tag.image"/>
+        <BrowseTagPreview :type="type" :pages="pages" :image="tag.image" :theme="previewTheme" with-buttons/>
       </template>
       <MutedText v-else data-testid="krile-tag-preview-pending">{{ t('krile.tag.previewPending') }}</MutedText>
     </section>
