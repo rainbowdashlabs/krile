@@ -3,10 +3,11 @@
 Krile is a small specialized bot with a clear scope.
 However, there are some features which might be interesting.
 
-## Three different Tag types
+## Four different Tag types
 
-Krile has three tag types called [markdown](../tags/markdown.md), [paginated](../tags/paginated.md)
-and [embed](../tags/embed.md).
+Krile has four tag types called [markdown](../tags/markdown.md), [paginated](../tags/paginated.md),
+[embed](../tags/embed.md) and [components](../tags/components.md).
+The [tag editor](../web.md#tag-editor) writes all of them with a preview.
 
 ## Tag commands
 

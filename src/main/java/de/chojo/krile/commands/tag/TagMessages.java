@@ -13,12 +13,15 @@ import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
 import io.github.kaktushose.jdac.dispatching.reply.Component;
 import io.github.kaktushose.jdac.dispatching.reply.SendableReply;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.components.MessageTopLevelComponent;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.Guild;
@@ -31,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
+import static io.github.kaktushose.jdac.message.placeholder.Entry.entry;
 import static net.dv8tion.jda.api.entities.emoji.Emoji.fromUnicode;
 
 /**
@@ -108,6 +112,10 @@ public final class TagMessages {
             List<Button> buttons,
             boolean ephemeral,
             Optional<Component<?, ?, ?, ?>> menu) {
+        if (tag.meta().tagMeta().type() == TagType.COMPONENTS) {
+            showComponents(event, tag, buttons, ephemeral, menu);
+            return;
+        }
         if (tag.isPaged()) {
             Pages pages = Pages.ofElements(tag.paged(), (text, builder, texts) -> page(tag, text, builder))
                     .ownedBy(event.getUser().getIdLong());
@@ -127,6 +135,50 @@ public final class TagMessages {
                 Replies.newMessage(event).ephemeral(ephemeral).builder(message -> message.applyData(builder.build()));
         if (menu.isPresent()) reply = reply.components(menu.get());
         reply.reply();
+    }
+
+    /**
+     * Shows a Components V2 tag. Its components are sent as they are, without the message resolution of replies, so
+     * placeholders, message keys and emoji names in the text of a tag stay text; only the menu of related tags, which
+     * holds a message key, is resolved.
+     */
+    private static void showComponents(
+            ReplyableEvent<?> event,
+            BaseTag<?> tag,
+            List<Button> buttons,
+            boolean ephemeral,
+            Optional<Component<?, ?, ?, ?>> menu) {
+        List<MessageTopLevelComponent> components;
+        try {
+            components = components(tag, buttons, menu.isPresent());
+        } catch (ComponentsContent.InvalidComponents e) {
+            Replies.newMessage(event).ephemeral(true).reply("error-repository-parsing", entry("error", e.getMessage()));
+            return;
+        }
+        SendableReply reply = Replies.newMessage(event)
+                .ephemeral(ephemeral)
+                .allowedMentions(Collections.emptyList())
+                .builder(message -> message.useComponentsV2().setComponents(components));
+        if (menu.isPresent()) reply = reply.components(menu.get());
+        reply.reply();
+    }
+
+    /**
+     * The components of a Components V2 tag as Krile sends them: the tag's own, then the buttons in a row. The menu of
+     * related tags follows in a row of its own.
+     *
+     * @param tag     the tag
+     * @param buttons the buttons below the tag, may be empty
+     * @param related whether the menu of related tags follows
+     * @return the top-level components, without the menu
+     * @throws ComponentsContent.InvalidComponents if the content can no longer be read, which the import refuses
+     */
+    static List<MessageTopLevelComponent> components(BaseTag<?> tag, List<Button> buttons, boolean related)
+            throws ComponentsContent.InvalidComponents {
+        List<MessageTopLevelComponent> components =
+                new ArrayList<>(ComponentsContent.parse(tag.paged().get(0), related));
+        if (!buttons.isEmpty()) components.add(ActionRow.of(buttons));
+        return components;
     }
 
     private static void page(BaseTag<?> tag, String text, MessageCreateBuilder builder) {

@@ -40,13 +40,15 @@ The tag list of the editor shows every tag, deleted ones included, and has a sea
 
 - **Id:** lowercase letters, digits, `_` and `-`, up to 64 characters. It does not change after the tag is created.
 - **Name**, **aliases** and **categories**, as in the [tag meta](../tags/meta.md).
-- **Type:** text or [embed](../tags/embed.md). A text tag can have an image and turn off
-  [enhanced markdown](../tags/meta.md#enhancemarkdown).
+- **Type:** text, [embed](../tags/embed.md) or [components](../tags/components.md). A text tag can have an image and
+  turn off [enhanced markdown](../tags/meta.md#enhancemarkdown).
+  Switching the type keeps what the other type can hold, and asks first when something would be dropped.
 - **Related tags:** up to 25 tags of the same repository, offered in a menu below the tag.
 - **Content:** the text of the tag, up to 25 pages. `<new_page>` starts a new [page](../tags/paginated.md).
-  For an embed tag, the field is **Message JSON**.
+  An embed or components tag is written as blocks, or as JSON in the **JSON** view of the same editor.
 
-The preview next to the form shows the pages Discord would show.
+The preview next to the form shows the tag as Discord would, with Krile's buttons below a components tag.
+**Dark Discord** on the preview switches between Discord's light and dark look.
 Each save adds a revision.
 If someone else saved the tag after you opened it, saving is refused and the form offers to load their version.
 

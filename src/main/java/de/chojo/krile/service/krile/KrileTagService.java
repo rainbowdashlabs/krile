@@ -12,7 +12,6 @@ import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.TagRevisionData;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.access.TagRevisionData.Revision;
-import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
@@ -21,13 +20,12 @@ import de.chojo.krile.service.FieldErrors;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.TagCommandService;
+import de.chojo.krile.service.TagContent;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.FileEvent;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
-import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -278,13 +276,13 @@ public class KrileTagService {
      *
      * @param repository the repository
      * @param input      the tag
-     * @return the pages of a text tag; empty for an embed
+     * @return the pages of a text tag; empty for an embed or components tag
      * @throws de.chojo.krile.service.InvalidFields if a field breaks a rule
      */
     public List<String> preview(Repository repository, KrileTagInput input) {
         KrileTagInput checked = check(repository, input).input();
         if (checked.type() != TagType.TEXT) return List.of();
-        return RawTag.splitText(checked.content(), meta(checked.withRelated(List.of())));
+        return TagContent.pages(checked.content(), !Boolean.FALSE.equals(checked.enhanceMarkdown()));
     }
 
     /**
@@ -362,24 +360,14 @@ public class KrileTagService {
     }
 
     private static void checkContent(KrileTagInput input, FieldErrors errors) {
-        if (input.type() == TagType.TEXT) {
-            if (RawTag.splitText(input.content(), meta(input.withRelated(List.of())))
-                            .size()
-                    > MAX_PAGES) {
-                errors.add("content", FieldErrors.TOO_LONG);
-            }
-            return;
-        }
-        try {
-            List<MessageEmbed> embeds = BaseTag.parseEmbeds(input.content());
-            if (embeds.size() > Message.MAX_EMBED_COUNT) {
-                errors.add("content", FieldErrors.TOO_MANY);
-            } else if (embeds.stream().mapToInt(MessageEmbed::getLength).sum() > MessageEmbed.EMBED_MAX_LENGTH_BOT
-                    || BaseTag.embedContent(input.content()).length() > Message.MAX_CONTENT_LENGTH) {
-                errors.add("content", FieldErrors.TOO_LONG);
-            }
-        } catch (RuntimeException e) {
-            errors.add("content", FieldErrors.INVALID_EMBED);
+        TagContent.Checked checked = TagContent.check(
+                input.type(),
+                input.content(),
+                !Boolean.FALSE.equals(input.enhanceMarkdown()),
+                !input.related().isEmpty());
+        checked.errors().forEach(errors::add);
+        if (input.type() == TagType.TEXT && checked.pages().size() > MAX_PAGES) {
+            errors.add("content", FieldErrors.TOO_LONG);
         }
     }
 

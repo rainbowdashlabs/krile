@@ -200,15 +200,155 @@ test('a new tag opens under its id once saved', async ({page}) => {
     expect(changes.at(-1)).toContain('POST /api/v1/krile/repositories/7/tags')
 })
 
-test('an embed is previewed without asking the backend', async ({page}) => {
+test('components the backend refuses show its reason while typing', async ({page}) => {
+    await asKrileOwner(page)
+    const checks: string[] = []
+    await page.route('**/api/v1/preview', route => {
+        checks.push(route.request().postData() ?? '')
+        return route.fulfill({json: {
+            pages: [], message: null, errors: {content: 'invalid-components'}, detail: 'components[0] has type 3',
+        }})
+    })
+    await page.goto('/owner/krile/7/tags/new')
+
+    await page.getByTestId('krile-tag-type').selectOption('COMPONENTS')
+    await page.getByRole('tab', {name: 'JSON'}).click()
+    await page.getByTestId('json-panel').fill('[{"type": 1, "components": [{"type": 3}]}]')
+
+    await expect(page.getByText('Discord would refuse these components, or Krile can not show them.')).toBeVisible()
+    await expect(page.getByTestId('krile-tag-content-detail')).toHaveText('components[0] has type 3')
+    expect(checks.at(-1)).toContain('"COMPONENTS"')
+})
+
+test('an embed is previewed at once, without the repository preview', async ({page}) => {
     const {previews} = await asKrileOwner(page)
     await page.goto('/owner/krile/7/tags/new')
 
     await page.getByTestId('krile-tag-type').selectOption('EMBED')
-    await page.getByTestId('krile-tag-content').fill('{"title": "Card"}')
+    await page.getByRole('tab', {name: 'JSON'}).click()
+    await page.getByTestId('json-panel').fill('{"embeds": [{"title": "Card"}]}')
 
     await expect(page.getByTestId('tag-preview')).toContainText('Card')
     expect(previews.filter(body => body.includes('"EMBED"'))).toEqual([])
+})
+
+test('an embed is written as blocks', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7/tags/new')
+
+    await page.getByTestId('krile-tag-type').selectOption('EMBED')
+    await page.getByTestId('embed-add').click()
+    await page.getByTestId('embed-editor').locator('textarea').last().fill('Written in blocks')
+
+    await expect(page.getByTestId('tag-preview')).toContainText('Written in blocks')
+})
+
+test('switching the type keeps the text', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7/tags/new')
+    await page.getByTestId('krile-tag-content').locator('textarea').fill('Install it.')
+
+    await page.getByTestId('krile-tag-type').selectOption('COMPONENTS')
+
+    await expect(page.getByTestId('krile-tag-type-pending')).toHaveCount(0)
+    await expect(page.getByTestId('tag-preview')).toContainText('Install it.')
+    await expect(page.getByTestId('tag-preview').getByText('❔')).toBeVisible()
+    await expect(page.getByTestId('tag-preview').getByText('🗑️')).toBeVisible()
+})
+
+test('switching the type asks before something is dropped', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7/tags/new')
+    await page.getByTestId('krile-tag-type').selectOption('EMBED')
+    await page.getByRole('tab', {name: 'JSON'}).click()
+    await page.getByTestId('json-panel').fill('{"embeds": [{"description": "Kept", "footer": {"text": "Dropped"}}]}')
+    await expect(page.getByTestId('tag-preview')).toContainText('Dropped')
+
+    await page.getByTestId('krile-tag-type').selectOption('TEXT')
+    await page.getByTestId('krile-tag-type-keep').click()
+    await expect(page.getByTestId('krile-tag-type')).toHaveValue('EMBED')
+    await expect(page.getByTestId('tag-preview')).toContainText('Dropped')
+
+    await page.getByTestId('krile-tag-type').selectOption('TEXT')
+    await page.getByTestId('krile-tag-type-confirm').click()
+    await expect(page.getByTestId('krile-tag-type')).toHaveValue('TEXT')
+    await expect(page.getByTestId('krile-tag-content').locator('textarea')).toHaveValue('Kept')
+})
+
+async function withTag(page: Page, id: string, type: string, content: string) {
+    await page.route(`**/api/v1/krile/repositories/7/tags/${id}`, route => route.fulfill({
+        json: {revision: 1, tag: {...INSTALL, id, name: id, type, content, image: null}},
+    }))
+}
+
+test('opening a components tag changes nothing, and discarding puts its blocks back', async ({page}) => {
+    await asKrileOwner(page)
+    await withTag(page, 'card', 'COMPONENTS', JSON.stringify([{type: 10, content: 'Stored text'}]))
+    await page.goto('/owner/krile/7/tags/card')
+
+    await expect(page.getByTestId('tag-preview')).toContainText('Stored text')
+    await expect(page.getByTestId('krile-tag-discard')).toHaveCount(0)
+    await page.getByRole('tab', {name: 'JSON'}).click()
+    await page.getByTestId('json-panel').fill('[{"type": 10, "content": "Changed text"}]')
+    await expect(page.getByTestId('tag-preview')).toContainText('Changed text')
+
+    await page.getByTestId('krile-tag-discard').click()
+
+    await expect(page.getByTestId('tag-preview')).toContainText('Stored text')
+    await expect(page.getByTestId('json-panel')).toHaveValue(/Stored text/)
+})
+
+test('content that can not be read is shown as it is until it reads again', async ({page}) => {
+    await asKrileOwner(page)
+    await withTag(page, 'broken', 'EMBED', '{"embeds": [')
+    await page.goto('/owner/krile/7/tags/broken')
+
+    await expect(page.getByTestId('krile-tag-content-unreadable')).toBeVisible()
+    await expect(page.getByTestId('krile-tag-content')).toHaveValue('{"embeds": [')
+    await page.getByTestId('krile-tag-content').fill('{"embeds": [{"title": "Fixed"}]}')
+
+    await expect(page.getByTestId('embed-editor')).toBeVisible()
+    await expect(page.getByTestId('tag-preview')).toContainText('Fixed')
+})
+
+test('emptied components switch to an empty embed', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7/tags/new')
+    await page.getByTestId('krile-tag-type').selectOption('COMPONENTS')
+    await page.getByRole('tab', {name: 'JSON'}).click()
+    await page.getByTestId('json-panel').fill('[{"type": 10, "content": "Gone"}]')
+    await page.getByTestId('json-panel').fill('[]')
+
+    await page.getByTestId('krile-tag-type').selectOption('EMBED')
+
+    await expect(page.getByTestId('embed-editor')).toBeVisible()
+    await expect(page.getByTestId('krile-tag-content-unreadable')).toHaveCount(0)
+})
+
+test('a confirmed switch converts the edits made while the form asked', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7/tags/new')
+    await page.getByTestId('krile-tag-type').selectOption('EMBED')
+    await page.getByRole('tab', {name: 'JSON'}).click()
+    await page.getByTestId('json-panel').fill('{"embeds": [{"description": "First", "footer": {"text": "f"}}]}')
+    await page.getByTestId('krile-tag-type').selectOption('TEXT')
+
+    await page.getByTestId('json-panel').fill('{"embeds": [{"description": "Later", "footer": {"text": "f"}}]}')
+    await page.getByTestId('krile-tag-type-confirm').click()
+
+    await expect(page.getByTestId('krile-tag-content').locator('textarea')).toHaveValue('Later')
+})
+
+test('the preview switches between light and dark Discord', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7/tags/install')
+    const surface = page.getByTestId('tag-preview').locator('.rui-discord-page, .rui-discord-dark, .rui-discord-light').first()
+    await expect(surface).toHaveClass(/rui-discord-page/)
+
+    const dark = await page.getByTestId('krile-tag-preview-dark').getAttribute('aria-checked')
+    await page.getByTestId('krile-tag-preview-dark').click()
+
+    await expect(surface).toHaveClass(dark === 'true' ? /rui-discord-light/ : /rui-discord-dark/)
 })
 
 test('a deleted tag shows its history to restore it from', async ({page}) => {

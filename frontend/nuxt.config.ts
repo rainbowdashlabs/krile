@@ -33,6 +33,7 @@ export default defineNuxtConfig({
         '/manage/**': {ssr: false},
         '/owner/**': {ssr: false},
         '/admin/**': {ssr: false},
+        '/editor': {ssr: false},
     },
     typescript: {strict: true},
     devtools: {enabled: false},

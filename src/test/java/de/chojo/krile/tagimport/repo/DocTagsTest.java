@@ -8,6 +8,7 @@ package de.chojo.krile.tagimport.repo;
 
 import de.chojo.krile.configuration.elements.Repositories;
 import de.chojo.krile.data.dao.Identifier;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
@@ -188,5 +189,50 @@ class DocTagsTest {
         commit(ALICE);
 
         assertTrue(byId(open().tags()).keySet().stream().noneMatch("leak"::equals));
+    }
+
+    @Test
+    void componentsKrileCanNotShowFailTheImportOfADocBlock() throws Exception {
+        Files.writeString(repository.resolve("krile.yml"), "directory: tags\ndocs: [docs]\n");
+        Files.writeString(repository.resolve("docs/setup/guide.md"), """
+                # Guide
+                <!-- tag-start
+                tag: menu
+                type: COMPONENTS
+                -->
+                [{"type": 1, "components": [{"type": 3, "custom_id": "pick", "options": []}]}]
+                <!-- tag-end -->
+                """);
+        commit(ALICE);
+
+        assertImportError("docs/setup/guide.md:2: ");
+    }
+
+    @Test
+    void componentsKrileCanShowAreImportedFromATagFile() throws Exception {
+        Files.writeString(repository.resolve("krile.yml"), "directory: tags\n");
+        Files.writeString(repository.resolve("tags/card.md"), """
+                ---
+                type: COMPONENTS
+                ---
+                [{"type": 17, "components": [{"type": 10, "content": "# Card"}]}]
+                """);
+        commit(ALICE);
+
+        assertEquals(TagType.COMPONENTS, byId(open().tags()).get("card").meta().type());
+    }
+
+    @Test
+    void componentsKrileCanNotShowFailTheImportOfATagFile() throws Exception {
+        Files.writeString(repository.resolve("krile.yml"), "directory: tags\n");
+        Files.writeString(repository.resolve("tags/card.md"), """
+                ---
+                type: COMPONENTS
+                ---
+                not json
+                """);
+        commit(ALICE);
+
+        assertImportError("tags/card.md: ");
     }
 }

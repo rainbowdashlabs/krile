@@ -21,7 +21,9 @@ const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
     'self': 'krile.field.self',
     'not-https': 'krile.field.notHttps',
     'invalid-embed': 'krile.field.invalidEmbed',
+    'invalid-components': 'krile.field.invalidComponents',
     'immutable': 'krile.field.immutable',
+    'meta-line': 'krile.field.metaLine',
 }
 
 /**

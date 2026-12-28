@@ -1544,6 +1544,44 @@
         } ]
       }
     },
+    "/api/v1/preview" : {
+      "post" : {
+        "summary" : "Check the content of a tag and show it as Krile sends it",
+        "tags" : [ "Preview" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TagPreview"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TagPreviewInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/proposals" : {
       "post" : {
         "summary" : "Propose a new tag, a change or a deletion to a repository on Krile",
@@ -3125,9 +3163,54 @@
         },
         "required" : [ "entries", "page", "size", "total" ]
       },
+      "TagPreview" : {
+        "type" : "object",
+        "properties" : {
+          "pages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          },
+          "errors" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "detail" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "pages", "message", "errors", "detail" ]
+      },
+      "TagPreviewInput" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TagType"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "content" : {
+            "type" : [ "string", "null" ]
+          },
+          "enhanceMarkdown" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "related" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }
+      },
       "TagType" : {
         "type" : "string",
-        "enum" : [ "TEXT", "EMBED" ]
+        "enum" : [ "TEXT", "EMBED", "COMPONENTS" ]
       },
       "Theme" : {
         "type" : "object",

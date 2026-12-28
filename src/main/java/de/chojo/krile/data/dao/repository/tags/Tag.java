@@ -138,7 +138,7 @@ public final class Tag extends BaseTag<Meta> {
 
         List<String> text = switch (raw.meta().type()) {
             case TEXT -> raw.splitText();
-            case EMBED -> List.of(raw.text());
+            case EMBED, COMPONENTS -> List.of(raw.text());
         };
 
         query(insert)

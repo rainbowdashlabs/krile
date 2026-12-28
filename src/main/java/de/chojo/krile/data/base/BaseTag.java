@@ -6,7 +6,7 @@
 
 package de.chojo.krile.data.base;
 
-import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.data.DataObject;
@@ -37,8 +37,11 @@ public class BaseTag<M extends BaseMeta> {
      * @return The text of the tag as a string.
      */
     public String text() {
-        if (meta.tagMeta().type() == TagType.EMBED) return embedContent(text.get(0));
-        return text.get(0);
+        return switch (meta.tagMeta().type()) {
+            case TEXT -> text.get(0);
+            case EMBED -> embedContent(text.get(0));
+            case COMPONENTS -> ComponentsContent.text(text.get(0));
+        };
     }
 
     /**

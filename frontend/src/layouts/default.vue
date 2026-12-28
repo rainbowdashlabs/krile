@@ -20,6 +20,7 @@ provide(SHELL_STATE, shell)
     <AppHeader :title="shell.title.value" :subtitle="shell.subtitle.value">
       <nav :aria-label="t('nav.main')" class="flex items-center gap-4">
         <BaseLink to="/discover">{{ t('nav.discover') }}</BaseLink>
+        <BaseLink to="/editor">{{ t('nav.editor') }}</BaseLink>
       </nav>
       <HeaderActions/>
     </AppHeader>

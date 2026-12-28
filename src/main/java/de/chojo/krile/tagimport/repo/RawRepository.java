@@ -9,9 +9,11 @@ package de.chojo.krile.tagimport.repo;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.dao.Identifier;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
+import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import de.chojo.krile.tagimport.tag.parsing.DocTagParser;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.eclipse.jgit.api.CloneCommand;
@@ -172,15 +174,34 @@ public class RawRepository {
         List<RawTag> tags = new ArrayList<>();
         for (RawTag tag : fileTags()) {
             String location = tag.fileMeta().fileName();
+            checkContent(tag, location);
             claim(ids, names, tag, location);
             tags.add(tag);
         }
         for (DocTagParser.DocTag docTag : docTags()) {
             String location = "%s:%d".formatted(docTag.tag().fileMeta().fileName(), docTag.line());
+            checkContent(docTag.tag(), location);
             claim(ids, names, docTag.tag(), location);
             tags.add(docTag.tag());
         }
         return tags;
+    }
+
+    /**
+     * Refuses a tag whose content Discord would refuse or Krile could not show, so it fails the import instead of
+     * failing when someone uses it.
+     *
+     * @param tag      the tag
+     * @param location the file of the tag, with the line for a tag in documentation
+     * @throws ParsingException if the content breaks a rule
+     */
+    static void checkContent(RawTag tag, String location) throws ParsingException {
+        if (tag.meta().type() != TagType.COMPONENTS) return;
+        try {
+            ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
+        } catch (ComponentsContent.InvalidComponents e) {
+            throw new ParsingException("%s: %s".formatted(location, e.getMessage()), e);
+        }
     }
 
     private static void claim(Map<String, String> ids, Map<String, String> names, RawTag tag, String location)

@@ -97,3 +97,11 @@ test('a link past the last page returns to the first one', async ({page}) => {
 
     await expect(page).toHaveURL(/\/discover\?name=nothing$/)
 })
+
+test('a components tag shows its components', async ({page}) => {
+    await page.goto('/repositories/github/krile/docs/tags/card')
+
+    const preview = page.getByTestId('tag-preview')
+    await expect(preview).toContainText('Getting started')
+    await expect(preview.getByRole('link', {name: 'Read the docs'})).toBeVisible()
+})

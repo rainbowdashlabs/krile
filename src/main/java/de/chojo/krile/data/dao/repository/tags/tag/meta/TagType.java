@@ -6,7 +6,20 @@
 
 package de.chojo.krile.data.dao.repository.tags.tag.meta;
 
+/**
+ * What the content of a tag holds.
+ */
 public enum TagType {
+    /**
+     * Markdown, split into pages.
+     */
     TEXT,
-    EMBED
+    /**
+     * The JSON of a message with embeds.
+     */
+    EMBED,
+    /**
+     * Discord's Components V2 as JSON, see {@link de.chojo.krile.tagimport.tag.parsing.ComponentsContent}.
+     */
+    COMPONENTS
 }

@@ -230,6 +230,24 @@ class KrileTagServiceTest extends DatabaseTest {
         assertEquals("Install", tag.embeds().getFirst().getTitle());
     }
 
+    @Test
+    void componentsMustBeOnesKrileCanShow() {
+        String button =
+                "[{\"type\": 1, \"components\": [{\"type\": 2, \"style\": 1, \"label\": \"A\", \"custom_id\": \"a\"}]}]";
+        String many = "[" + String.join(",", Collections.nCopies(38, "{\"type\": 10, \"content\": \"Hi\"}")) + "]";
+        assertEquals(
+                Map.of("content", "invalid-components"),
+                fields(() -> service.create(repository, ALICE, components(button))));
+        assertEquals(Map.of("content", "too-many"), fields(() -> service.create(repository, ALICE, components(many))));
+
+        service.create(repository, ALICE, components("[{\"type\": 10, \"content\": \"Hello\"}]"));
+        assertEquals("Hello", stored("card").text());
+    }
+
+    private static KrileTagInput components(String json) {
+        return new KrileTagInput("card", "Card", List.of(), List.of(), TagType.COMPONENTS, null, true, List.of(), json);
+    }
+
     private static KrileTagInput embed(String json) {
         return new KrileTagInput("card", "Card", List.of(), List.of(), TagType.EMBED, null, true, List.of(), json);
     }

@@ -13,6 +13,7 @@ import de.chojo.krile.tagimport.repo.RawRepository;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.junit.jupiter.api.AfterAll;
@@ -33,6 +34,7 @@ class TagParserTest {
     private static TagParser longTag;
     private static TagParser devmarkt;
     private static TagParser embed;
+    private static TagParser components;
 
     @BeforeAll
     static void beforeAll() throws GitAPIException, IOException, ParsingException {
@@ -41,6 +43,7 @@ class TagParserTest {
         longTag = TagParser.parse(repo, repo.tagPath().resolve("long tag.md"));
         devmarkt = TagParser.parse(repo, repo.tagPath().resolve("devmarkt.md"));
         embed = TagParser.parse(repo, repo.tagPath().resolve("embed_tag.md"));
+        components = TagParser.parse(repo, repo.tagPath().resolve("components_tag.md"));
     }
 
     @Test
@@ -100,6 +103,13 @@ class TagParserTest {
     void type() throws ImportException, ParsingException {
         Assertions.assertEquals(TagType.EMBED, embed.tagMeta().type());
         Assertions.assertEquals(TagType.TEXT, testTag.tagMeta().type());
+        Assertions.assertEquals(TagType.COMPONENTS, components.tagMeta().type());
+    }
+
+    @Test
+    void componentsExampleIsOneKrileShows() throws ImportException, ParsingException {
+        Assertions.assertEquals(
+                2, ComponentsContent.parse(components.tagContent(), false).size());
     }
 
     @Test

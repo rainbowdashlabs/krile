@@ -19,11 +19,12 @@ import java.util.List;
  * @param name            the name the tag is found by
  * @param aliases         other names the tag is found by, at most 25
  * @param categories      the names of its categories, at most 25
- * @param type            {@code TEXT} for markdown, {@code EMBED} for the JSON of an embed message
+ * @param type            {@code TEXT} for markdown, {@code EMBED} for the JSON of an embed message, {@code COMPONENTS}
+ *                        for Components V2 as JSON
  * @param image           the {@code https} address of an image, or null
  * @param enhanceMarkdown whether markdown beyond Discord's own is converted, true when left out, as in the import
  * @param related         the ids of related tags in the same repository, at most 25
- * @param content         the markdown, or the JSON of the embed message
+ * @param content         the markdown, or the JSON of the embed message or the components
  */
 public record KrileTagInput(
         String id,
