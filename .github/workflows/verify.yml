@@ -2,97 +2,67 @@ name: Verify
 
 on:
   push:
-    branches-ignore: [main]
+    branches: [main, 'renovate/**', 'deps/**']
+    tags: ['v*']
   pull_request:
-    types: [opened, ready_for_review, synchronize, reopened]
+  merge_group:
   workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  group: verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
-env:
-  JAVA_VERSION: 25
-
 jobs:
-  verify-format:
-    name: Verify Formatting
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-      - run: ./toolchain.sh be-spotless-check
+  backend:
+    name: Backend
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/java-verify.yml@feature/ci-workflows
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    with:
+      build-command: ./toolchain.sh be-build --build-cache -x test -x spotbugsMain
+      format-command: ./toolchain.sh be-spotless-check
+      nulls-command: ./toolchain.sh be-spotbugs --build-cache
+      javadoc-command: ./toolchain.sh be-javadoc --build-cache
+      test-command: ./toolchain.sh be-test --build-cache
+      test-images: postgres:17
 
-  verify-nulls:
-    name: Verify Null Use
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-      - run: ./toolchain.sh be-spotbugs
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: spotbugs-report
-          path: build/reports/spotbugs/
+  frontend:
+    name: Frontend
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/node-verify.yml@feature/ci-workflows
+    with:
+      directory: frontend
+      install-command: ./toolchain.sh fe-install-clean
+      lint-command: ./toolchain.sh fe-lint
+      typecheck-command: ./toolchain.sh fe-typecheck
+      build-command: ./toolchain.sh fe-build
+      build-output: .output
+      test-command: ./toolchain.sh fe-test
+      e2e-install-command: ./toolchain.sh fe-e2e-install --with-deps
+      e2e-command: ./toolchain.sh fe-e2e-run
+      e2e-report: frontend/e2e/report/
 
-  verify-tests:
-    name: Verify Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-      - run: ./toolchain.sh be-test
-
-  verify-build:
-    name: Verify Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: gradle/actions/wrapper-validation@v6
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6
-      - run: ./toolchain.sh be-build --build-cache -x test
-
-  verify-image:
-    name: Verify Image
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: ./toolchain.sh docker-image
+  image:
+    name: Image
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/docker-verify.yml@feature/ci-workflows
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    with:
+      images: '[{"name": "backend", "file": "Dockerfile", "image": "ghcr.io/rainbowdashlabs/krile"}]'
 
   verify:
     name: Verify
     if: always()
-    needs: [verify-format, verify-nulls, verify-tests, verify-build, verify-image]
+    needs: [backend, frontend, image]
     runs-on: ubuntu-latest
     steps:
-      - name: All verifications passed
-        run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false"
+      - name: Check that every part passed
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "Backend ${{ needs.backend.result }}, frontend ${{ needs.frontend.result }}, image ${{ needs.image.result }}"
+          [ "$FAILED" = "false" ]

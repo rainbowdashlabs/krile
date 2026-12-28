@@ -7,7 +7,8 @@ import {defineConfig, devices} from '@playwright/test'
 
 /**
  * Smoke tests of the built web interface. A stand-in backend serves the data of the public pages, which load on the
- * server; each test stubs the requests the browser makes beyond that. Browsers come from the nix shell of this directory.
+ * server; each test stubs the requests the browser makes beyond that. Browsers come from the repository's nix shell, or
+ * on CI from `playwright install`. The HTML report goes to `e2e/report`.
  */
 const port = Number(process.env.E2E_PORT ?? 3123)
 const backendPort = Number(process.env.E2E_BACKEND_PORT ?? 3124)
@@ -15,7 +16,9 @@ const backendPort = Number(process.env.E2E_BACKEND_PORT ?? 3124)
 export default defineConfig({
     testDir: './e2e',
     outputDir: './e2e/results',
+    reporter: [['list'], ['html', {outputFolder: './e2e/report', open: 'never'}]],
     testMatch: /.*\.e2e\.ts/,
+    forbidOnly: !!process.env.CI,
     use: {baseURL: `http://127.0.0.1:${port}`},
     projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
     webServer: [
