@@ -82,26 +82,23 @@ frontend image follows once [rainbow-ui](https://github.com/rainbowdashlabs/rain
 [`compose.yml`](compose.yml) holds the service for it, commented out until then.
 
 To run the frontend locally, start the backend as described under [Build](#build) with the API on, then the
-frontend:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Inside `nix-shell` in `frontend/`, `npm run verify` runs the type check, the linters, the unit tests and the build;
-`npx playwright test` then runs the browser tests against that build.
-After changing an API route, `./gradlew generateApiSpec` writes `src/main/resources/api/openapi.json` and
-`npm run api:types` the frontend types from it.
+frontend with `./toolchain.sh fe-dev`.
 
 ## Build
 
-Java 25 is required.
+Every build, check and test runs through `toolchain.sh`, from any directory. It runs each command inside the nix
+environment of `shell.nix` (Java 25, Gradle and Node), through direnv when this checkout's `.envrc` is approved and
+through `nix-shell` otherwise; without either, it uses what is installed, as CI does.
 
 ```bash
-./gradlew build
+./toolchain.sh help         # every command, in groups
+./toolchain.sh fe           # the commands of one group
+./toolchain.sh verify       # every check, backend and frontend
+./toolchain.sh be-jar       # the runnable jar, without tests
 ```
+
+After changing an API route, `./toolchain.sh api-types` writes `src/main/resources/api/openapi.json` and the
+frontend types from it.
 
 The runnable jar is `build/libs/krile-<version>-all.jar`. Start it with `java -jar krile-<version>-all.jar`; it
 reads `config/config.yml` from the working directory. `BOT_CONFIG_BASE` and `BOT_CONFIG` (or `-Dbot.config.base` and

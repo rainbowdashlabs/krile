@@ -19,7 +19,7 @@ import static de.chojo.krile.util.Text.toDiscordMarkdownAndSplit;
 public record RawTag(RawTagMeta meta, FileMeta fileMeta, String text) {
     private static final int MAX_LENGTH = 1990;
     /**
-     * Splits the given text by the "<new_page>" delimiter and breaks each substring into smaller chunks,
+     * Splits the given text by the {@code <new_page>} delimiter and breaks each substring into smaller chunks,
      * each having a maximum length of 1950 characters.
      *
      * @return A list of strings, where each string represents a chunk of the original text.

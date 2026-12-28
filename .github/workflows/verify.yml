@@ -30,7 +30,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew spotlessCheck
+      - run: ./toolchain.sh be-spotless-check
 
   verify-nulls:
     name: Verify Null Use
@@ -44,7 +44,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew spotbugsMain
+      - run: ./toolchain.sh be-spotbugs
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -64,7 +64,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew test
+      - run: ./toolchain.sh be-test
 
   verify-build:
     name: Verify Build
@@ -79,14 +79,14 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew --build-cache build -x spotlessCheck -x test
+      - run: ./toolchain.sh be-build --build-cache -x test
 
   verify-image:
     name: Verify Image
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build .
+      - run: ./toolchain.sh docker-image
 
   verify:
     name: Verify
