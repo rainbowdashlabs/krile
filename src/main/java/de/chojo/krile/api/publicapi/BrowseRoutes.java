@@ -468,12 +468,12 @@ public class BrowseRoutes implements ApiRoutes {
     /**
      * A tag in a list.
      *
+     * @param id             id of the tag
      * @param tagId          id of the tag within its repository
      * @param tag            name of the tag
+     * @param repositoryId   id of its repository
      * @param identifier     identifier of its repository
      * @param repositoryName display name of its repository, null if the repository sets none
-     * @param listed         whether its repository is listed in the directory, which decides whether search engines may
-     *                       index the tag
      * @param aliases        aliases of the tag
      * @param categories     names of the categories
      * @param views          views across all servers
@@ -515,12 +515,12 @@ public class BrowseRoutes implements ApiRoutes {
     /**
      * One tag.
      *
-     * @param id             id of the tag
      * @param tagId          id of the tag within its repository
      * @param tag            name of the tag
-     * @param repositoryId   id of its repository
      * @param identifier     identifier of its repository
      * @param repositoryName display name of its repository, null if the repository sets none
+     * @param listed         whether its repository is listed in the directory, which decides whether search engines may
+     *                       index the tag
      * @param proposable     whether its repository takes proposed changes to its tags
      * @param type           {@code TEXT} for markdown, {@code EMBED} for an embed message as JSON, {@code COMPONENTS}
      *                       for Components V2 as JSON
