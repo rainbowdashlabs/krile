@@ -57,7 +57,7 @@ class InstanceRoutesTest extends DatabaseTest {
     @Test
     void theThemePolicyHasTheDefaults() throws IOException, InterruptedException {
         assertEquals(
-                "{\"defaultTheme\":\"ember\",\"enabledThemes\":[],\"allowUserTheme\":true}", get(InstanceRoutes.THEME));
+                "{\"defaultTheme\":\"krile\",\"enabledThemes\":[],\"allowUserTheme\":true}", get(InstanceRoutes.THEME));
     }
 
     @Test
