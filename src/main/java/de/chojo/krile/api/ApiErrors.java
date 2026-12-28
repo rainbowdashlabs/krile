@@ -66,7 +66,7 @@ public final class ApiErrors {
         answer(ctx, RefusalCode.BAD_REQUEST.status(), ApiError.of(RefusalCode.BAD_REQUEST));
     }
 
-    private static void answer(Context ctx, int status, ApiError error) {
+    static void answer(Context ctx, int status, ApiError error) {
         ctx.status(status).json(error);
     }
 }

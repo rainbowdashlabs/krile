@@ -15,6 +15,7 @@ import de.chojo.krile.data.access.GuildData;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.tagguild.TagCommands.GuildTagCommand;
+import de.chojo.sadu.queries.api.transaction.Transaction;
 import io.github.kaktushose.jdac.JDACommands;
 import io.github.kaktushose.jdac.definitions.interactions.CommandSession;
 import io.github.kaktushose.jdac.definitions.interactions.command.CommandSpec;
@@ -112,11 +113,22 @@ public class TagCommandService {
     }
 
     /**
-     * Registers the stored tag commands of a guild again and updates its commands at Discord.
+     * Registers the stored tag commands of a guild again and updates its commands at Discord. Inside a database
+     * transaction this waits until the transaction is committed, so Discord gets the committed state.
      *
      * @param guild the guild
      */
-    public synchronized void sync(Guild guild) {
+    public void sync(Guild guild) {
+        Transaction.whenCommitted(() -> {
+            try {
+                syncNow(guild);
+            } catch (RuntimeException e) {
+                log.error("Could not sync the tag commands of guild {}", guild.getId(), e);
+            }
+        });
+    }
+
+    private synchronized void syncNow(Guild guild) {
         if (jdaCommands == null) return;
         long id = guild.getIdLong();
         Set<String> roots = new HashSet<>();
@@ -156,11 +168,16 @@ public class TagCommandService {
     }
 
     /**
-     * Registers the tag commands of the guilds using the given repositories again, after their tags changed.
+     * Registers the tag commands of the guilds using the given repositories again, after their tags changed. Inside a
+     * database transaction this waits until the transaction is committed.
      *
      * @param repositoryIds ids of the updated repositories
      */
-    public synchronized void repositoriesUpdated(Collection<Integer> repositoryIds) {
+    public void repositoriesUpdated(Collection<Integer> repositoryIds) {
+        Transaction.whenCommitted(() -> repositoriesUpdatedNow(repositoryIds));
+    }
+
+    private synchronized void repositoriesUpdatedNow(Collection<Integer> repositoryIds) {
         Set<Long> using = repositoryIds.stream()
                 .flatMap(id -> guilds.guildsUsing(id).stream())
                 .collect(Collectors.toSet());
@@ -171,11 +188,16 @@ public class TagCommandService {
     }
 
     /**
-     * Updates the commands of the guilds that used a deleted repository, whose tag commands are gone with it.
+     * Updates the commands of the guilds that used a deleted repository, whose tag commands are gone with it. Inside a
+     * database transaction this waits until the transaction is committed.
      *
      * @param guildIds ids of the guilds that used the repository
      */
-    public synchronized void repositoryDeleted(Collection<Long> guildIds) {
+    public void repositoryDeleted(Collection<Long> guildIds) {
+        Transaction.whenCommitted(() -> repositoryDeletedNow(guildIds));
+    }
+
+    private synchronized void repositoryDeletedNow(Collection<Long> guildIds) {
         syncAll(guildIds.stream().filter(registered::containsKey).toList());
     }
 
@@ -185,7 +207,7 @@ public class TagCommandService {
             Guild guild = shardManager.getGuildById(id);
             if (guild == null) continue;
             try {
-                sync(guild);
+                syncNow(guild);
             } catch (RuntimeException e) {
                 log.error("Could not sync the tag commands of guild {}", id, e);
             }

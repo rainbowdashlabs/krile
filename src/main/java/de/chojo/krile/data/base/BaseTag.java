@@ -37,14 +37,19 @@ public class BaseTag<M extends BaseMeta> {
      * @return The text of the tag as a string.
      */
     public String text() {
-        if (meta.tagMeta().type() == TagType.EMBED) {
-            DataObject dataObject = DataObject.fromJson(text.get(0));
-            if (dataObject.hasKey("content")) {
-                return dataObject.getString("content");
-            }
-            return "";
-        }
+        if (meta.tagMeta().type() == TagType.EMBED) return embedContent(text.get(0));
         return text.get(0);
+    }
+
+    /**
+     * The message text of an embed tag: the {@code content} of its JSON, or empty.
+     *
+     * @param json the JSON of the tag
+     * @return the text
+     */
+    public static String embedContent(String json) {
+        DataObject dataObject = DataObject.fromJson(json);
+        return dataObject.hasKey("content") ? dataObject.getString("content") : "";
     }
 
     /**
@@ -53,8 +58,19 @@ public class BaseTag<M extends BaseMeta> {
      * @return A list of message embeds. If there are no embeds, the list will be empty.
      */
     public List<MessageEmbed> embeds() {
+        return parseEmbeds(text.get(0));
+    }
+
+    /**
+     * The embeds of an embed tag: those in its {@code embeds} array, or the JSON itself as one embed.
+     *
+     * @param json the JSON of the tag
+     * @return the embeds
+     * @throws RuntimeException if the JSON is no object or an embed is invalid, such as empty or too long
+     */
+    public static List<MessageEmbed> parseEmbeds(String json) {
         List<MessageEmbed> embeds = new ArrayList<>();
-        DataObject dataObject = DataObject.fromJson(text.get(0));
+        DataObject dataObject = DataObject.fromJson(json);
         if (dataObject.hasKey("embeds")) {
             var array = dataObject.getArray("embeds");
             for (int i = 0; i < array.length(); i++) {

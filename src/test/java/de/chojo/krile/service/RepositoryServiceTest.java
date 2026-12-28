@@ -54,7 +54,7 @@ class RepositoryServiceTest extends DatabaseTest {
         int id = insertRepository("a");
         query("""
                         INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
-                        VALUES (?, now(), now() - make_interval(mins => ?), 'abc', 'main')""").single(call().bind(id).bind(minutes)).insert();
+                        VALUES (?, (now() AT TIME ZONE 'UTC'), (now() AT TIME ZONE 'UTC') - make_interval(mins => ?), 'abc', 'main')""").single(call().bind(id).bind(minutes)).insert();
         return data().repositories().byId(id).orElseThrow();
     }
 

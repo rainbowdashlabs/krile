@@ -575,6 +575,473 @@
         } ]
       }
     },
+    "/api/v1/krile/repositories" : {
+      "post" : {
+        "summary" : "Create a repository on Krile; the creator becomes an owner",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileRepository"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewKrileRepository"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}" : {
+      "get" : {
+        "summary" : "A repository on Krile with its settings",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileRepository"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Replace the settings of a repository on Krile",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileRepository"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KrileRepositorySettings"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/tags" : {
+      "post" : {
+        "summary" : "Create a tag",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagState"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KrileTagInput"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "Every tag the repository ever had at its latest revision, deleted ones included",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KrileTagEntry"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}" : {
+      "get" : {
+        "summary" : "A tag at its latest revision",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagState"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "tagId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      },
+      "put" : {
+        "summary" : "Change a tag, starting from its latest revision",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagState"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "tagId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KrileTagChange"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Delete a tag and keep its revisions",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "tagId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}/revisions" : {
+      "get" : {
+        "summary" : "Every revision of a tag, the latest first",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KrileTagRevision"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "tagId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}/revisions/{revision}" : {
+      "get" : {
+        "summary" : "A tag as one of its revisions stored it",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagState"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "tagId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "revision",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}/revisions/{revision}/restore" : {
+      "post" : {
+        "summary" : "Save a revision again as the latest one, which also brings back a deleted tag",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagState"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "tagId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "revision",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/links" : {
       "get" : {
         "summary" : "The links of the footer",
@@ -1159,6 +1626,12 @@
           },
           "message" : {
             "type" : "string"
+          },
+          "fields" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "code" ]
@@ -1337,6 +1810,175 @@
         "type" : "string",
         "format" : "date-time"
       },
+      "KrileRepository" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "settings" : {
+            "$ref" : "#/components/schemas/KrileRepositorySettings"
+          }
+        },
+        "required" : [ "id", "identifier", "url", "settings" ]
+      },
+      "KrileRepositorySettings" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "visibility" : {
+            "$ref" : "#/components/schemas/Visibility"
+          },
+          "language" : {
+            "type" : [ "string", "null" ]
+          },
+          "guild" : {
+            "type" : [ "string", "null" ]
+          },
+          "invite" : {
+            "type" : [ "string", "null" ]
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "owners" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "name", "description", "visibility", "language", "guild", "invite", "categories", "owners" ]
+      },
+      "KrileTagChange" : {
+        "type" : "object",
+        "properties" : {
+          "baseRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tag" : {
+            "$ref" : "#/components/schemas/KrileTagInput"
+          }
+        }
+      },
+      "KrileTagEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "modified" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "type", "revision", "modified", "deleted" ]
+      },
+      "KrileTagInput" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "aliases" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/TagType"
+          },
+          "image" : {
+            "type" : [ "string", "null" ]
+          },
+          "enhanceMarkdown" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "related" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "content" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content" ]
+      },
+      "KrileTagRevision" : {
+        "type" : "object",
+        "properties" : {
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "authorId" : {
+            "type" : "string"
+          },
+          "authorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "created" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "revision", "authorId", "authorName", "created", "deleted" ]
+      },
+      "KrileTagState" : {
+        "type" : "object",
+        "properties" : {
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tag" : {
+            "$ref" : "#/components/schemas/KrileTagInput"
+          }
+        },
+        "required" : [ "revision", "tag" ]
+      },
       "ManagedRepository" : {
         "type" : "object",
         "properties" : {
@@ -1402,6 +2044,20 @@
           }
         },
         "required" : [ "id", "name", "avatarUrl", "botOwner" ]
+      },
+      "NewKrileRepository" : {
+        "type" : "object",
+        "properties" : {
+          "namespace" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "settings" : {
+            "$ref" : "#/components/schemas/KrileRepositorySettings"
+          }
+        }
       },
       "Overview" : {
         "type" : "object",
@@ -1823,6 +2479,10 @@
           }
         },
         "required" : [ "identifier", "tagId", "tag", "views" ]
+      },
+      "Visibility" : {
+        "type" : "string",
+        "enum" : [ "PUBLIC", "UNLISTED", "PRIVATE" ]
       }
     }
   }

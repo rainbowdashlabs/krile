@@ -58,6 +58,21 @@ public class Tags {
     }
 
     /**
+     * The database ids of the tags of the repository, by their tag id, without loading the tags themselves.
+     *
+     * @return the ids
+     */
+    public Map<String, Integer> ids() {
+        Map<String, Integer> ids = new HashMap<>();
+        query("SELECT id, tag_id FROM tag WHERE repository_id = ?")
+                .single(call().bind(repository.id()))
+                .map(row -> Map.entry(row.getString("tag_id"), row.getInt("id")))
+                .all()
+                .forEach(entry -> ids.put(entry.getKey(), entry.getValue()));
+        return ids;
+    }
+
+    /**
      * Updates the tags in the given repository.
      *
      * <p>

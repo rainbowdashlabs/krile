@@ -13,7 +13,6 @@ import de.chojo.krile.tagimport.repo.RawRepository;
 import org.intellij.lang.annotations.Language;
 
 import java.util.List;
-import java.util.Optional;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
@@ -34,13 +33,20 @@ public class RepositoryCategories {
      * @throws ParsingException if there is an error parsing the repository's configuration.
      */
     public void updateCategories(RawRepository repository) throws ParsingException {
-        // Clear repository category links
-        clearCategories();
+        update(repository.configuration().category());
+    }
 
-        for (String name : repository.configuration().category()) {
-            Optional<Category> category = categories.getOrCreate(name);
-            if (category.isEmpty()) continue;
-            assignCategory(category.get());
+    /**
+     * Replaces the categories of the repository.
+     *
+     * @param names the names of the categories, created if they are new
+     */
+    public void update(List<String> names) {
+        query("DELETE FROM repository_category WHERE repository_id = ?")
+                .single(call().bind(meta.repository().id()))
+                .delete();
+        for (String name : names) {
+            categories.getOrCreate(name).ifPresent(category -> assign(category));
         }
     }
 
@@ -50,24 +56,16 @@ public class RepositoryCategories {
      * @param category The category to be assigned.
      */
     public void assignCategory(Category category) {
+        assign(category);
+    }
+
+    private void assign(Category category) {
         @Language("postgresql")
         var insert = """
                 INSERT INTO repository_category(repository_id, category_id) VALUES(?,?)""";
         query(insert)
                 .single(call().bind(meta.repository().id()).bind(category.id()))
                 .insert();
-    }
-
-    /**
-     * Clears the categories associated with the repository.
-     * <p>
-     * The method clears the categories associated with the repository by deleting the corresponding records
-     * from the 'repository_category' table in the database.
-     */
-    public void clearCategories() {
-        query("DELETE FROM repository_category WHERE repository_id = ?")
-                .single(call().bind(meta.repository().id()))
-                .delete();
     }
 
     /**

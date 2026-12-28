@@ -9,6 +9,7 @@ package de.chojo.krile.data.access;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.data.util.CompletedCategory;
 import de.chojo.krile.data.util.CompletedRepository;
@@ -207,6 +208,59 @@ public class RepositoryData {
                         .bind(id.repo())
                         .bind(id.path())
                         .bind(conf.directory()))
+                .map(this::buildRepository)
+                .first();
+    }
+
+    /**
+     * Holds the namespace for the rest of the transaction, so the namespace is checked and claimed by one creation at
+     * a time.
+     *
+     * @param namespace the namespace
+     * @param userId    the user who wants to create a repository in it
+     * @return whether the user may create a repository in the namespace
+     */
+    public boolean claimNamespace(String namespace, long userId) {
+        query("SELECT 1 FROM pg_advisory_xact_lock(hashtext('krile-namespace:' || ?))")
+                .single(call().bind(namespace))
+                .map(row -> row.getInt(1))
+                .first();
+        @Language("postgresql")
+        var select = """
+                SELECT
+                    NOT exists(SELECT 1 FROM repository WHERE source = 'KRILE' AND name = ?)
+                        OR exists(SELECT 1
+                                  FROM repository r
+                                      JOIN repository_owner o ON o.repository_id = r.id
+                                  WHERE r.source = 'KRILE' AND r.name = ? AND o.user_id = ?) AS allowed""";
+        return query(select)
+                .single(call().bind(namespace).bind(namespace).bind(userId))
+                .map(row -> row.getBoolean("allowed"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * Creates a repository that lives on Krile, without its settings.
+     *
+     * @param namespace the namespace
+     * @param name      the name within the namespace
+     * @param url       the address of its page in the web interface
+     * @return the repository, or empty if the namespace already holds one with this name
+     */
+    public Optional<Repository> createKrile(String namespace, String name, String url) {
+        @Language("postgresql")
+        var query = """
+                INSERT INTO repository(url, platform, name, repo, source) VALUES(?, ?, ?, ?, 'KRILE')
+                    ON CONFLICT(platform, name, repo, coalesce(path, ''))
+                    DO NOTHING
+                RETURNING id, url, identifier, directory, source;
+                """;
+        return query(query)
+                .single(call().bind(url)
+                        .bind(Source.KRILE_PLATFORM)
+                        .bind(namespace)
+                        .bind(name))
                 .map(this::buildRepository)
                 .first();
     }

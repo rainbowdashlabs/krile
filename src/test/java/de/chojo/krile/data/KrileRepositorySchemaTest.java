@@ -25,7 +25,7 @@ class KrileRepositorySchemaTest extends DatabaseTest {
     private static void checkedLongAgo(int repositoryId) {
         query("""
                         INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
-                        VALUES (?, now() - INTERVAL '1 day', now() - INTERVAL '1 day', 'abc', 'main')""").single(call().bind(repositoryId)).insert();
+                        VALUES (?, (now() AT TIME ZONE 'UTC') - INTERVAL '1 day', (now() AT TIME ZONE 'UTC') - INTERVAL '1 day', 'abc', 'main')""").single(call().bind(repositoryId)).insert();
     }
 
     private static void meta(int repositoryId, String visibility, String description) {

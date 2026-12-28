@@ -109,7 +109,7 @@ public abstract class DatabaseTest {
                 .orElseThrow();
         query("""
                         INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
-                        VALUES (?, now(), now(), '', '')""").single(call().bind(id)).insert();
+                        VALUES (?, (now() AT TIME ZONE 'UTC'), (now() AT TIME ZONE 'UTC'), '', '')""").single(call().bind(id)).insert();
         return id;
     }
 }

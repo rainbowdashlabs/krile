@@ -842,6 +842,504 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/krile/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a repository on Krile; the creator becomes an owner */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewKrileRepository"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileRepository"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A repository on Krile with its settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileRepository"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Replace the settings of a repository on Krile */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KrileRepositorySettings"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileRepository"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every tag the repository ever had at its latest revision, deleted ones included */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagEntry"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Create a tag */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KrileTagInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagState"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A tag at its latest revision */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                    tagId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagState"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Change a tag, starting from its latest revision */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                    tagId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KrileTagChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagState"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a tag and keep its revisions */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                    tagId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every revision of a tag, the latest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                    tagId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagRevision"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}/revisions/{revision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A tag as one of its revisions stored it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                    revision: number;
+                    tagId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagState"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}/revisions/{revision}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a revision again as the latest one, which also brings back a deleted tag */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    repositoryId: number;
+                    revision: number;
+                    tagId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagState"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/links": {
         parameters: {
             query?: never;
@@ -1496,6 +1994,9 @@ export interface components {
         };
         ApiError: {
             code: string;
+            fields?: {
+                [key: string]: string;
+            };
             message?: string;
         };
         Channel: {
@@ -1551,6 +2052,61 @@ export interface components {
         ImportStep: "RESOLVING" | "CLONING" | "PARSING" | "ADDED";
         /** Format: date-time */
         Instant: string;
+        KrileRepository: {
+            /** Format: int32 */
+            id: number;
+            identifier: string;
+            settings: components["schemas"]["KrileRepositorySettings"];
+            url: string;
+        };
+        KrileRepositorySettings: {
+            categories: string[];
+            description: string | null;
+            guild: string | null;
+            invite: string | null;
+            language: string | null;
+            name: string | null;
+            owners: string[];
+            visibility: components["schemas"]["Visibility"];
+        };
+        KrileTagChange: {
+            /** Format: int32 */
+            baseRevision?: number;
+            tag?: components["schemas"]["KrileTagInput"];
+        };
+        KrileTagEntry: {
+            deleted: boolean;
+            id: string;
+            modified: components["schemas"]["Instant"];
+            name: string;
+            /** Format: int32 */
+            revision: number;
+            type: string;
+        };
+        KrileTagInput: {
+            aliases: string[];
+            categories: string[];
+            content: string;
+            enhanceMarkdown: boolean | null;
+            id: string;
+            image: string | null;
+            name: string;
+            related: string[];
+            type: components["schemas"]["TagType"];
+        };
+        KrileTagRevision: {
+            authorId: string;
+            authorName: string | null;
+            created: components["schemas"]["Instant"];
+            deleted: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        KrileTagState: {
+            /** Format: int32 */
+            revision: number;
+            tag: components["schemas"]["KrileTagInput"];
+        };
         ManagedRepository: {
             checked: components["schemas"]["Instant"] | null;
             /** Format: int32 */
@@ -1570,6 +2126,11 @@ export interface components {
             botOwner: boolean;
             id: string;
             name: string;
+        };
+        NewKrileRepository: {
+            name?: string;
+            namespace?: string;
+            settings?: components["schemas"]["KrileRepositorySettings"];
         };
         Overview: {
             /** Format: int32 */
@@ -1706,6 +2267,8 @@ export interface components {
             /** Format: int64 */
             views: number;
         };
+        /** @enum {string} */
+        Visibility: "PUBLIC" | "UNLISTED" | "PRIVATE";
     };
     responses: never;
     parameters: never;
@@ -1727,8 +2290,16 @@ export type GuildTagEntry = components['schemas']['GuildTagEntry'];
 export type ImportLine = components['schemas']['ImportLine'];
 export type ImportStep = components['schemas']['ImportStep'];
 export type Instant = components['schemas']['Instant'];
+export type KrileRepository = components['schemas']['KrileRepository'];
+export type KrileRepositorySettings = components['schemas']['KrileRepositorySettings'];
+export type KrileTagChange = components['schemas']['KrileTagChange'];
+export type KrileTagEntry = components['schemas']['KrileTagEntry'];
+export type KrileTagInput = components['schemas']['KrileTagInput'];
+export type KrileTagRevision = components['schemas']['KrileTagRevision'];
+export type KrileTagState = components['schemas']['KrileTagState'];
 export type ManagedRepository = components['schemas']['ManagedRepository'];
 export type Me = components['schemas']['Me'];
+export type NewKrileRepository = components['schemas']['NewKrileRepository'];
 export type Overview = components['schemas']['Overview'];
 export type OwnedRepository = components['schemas']['OwnedRepository'];
 export type Owner = components['schemas']['Owner'];
@@ -1746,6 +2317,7 @@ export type TagPage = components['schemas']['TagPage'];
 export type TagType = components['schemas']['TagType'];
 export type Theme = components['schemas']['Theme'];
 export type UsedTagEntry = components['schemas']['UsedTagEntry'];
+export type Visibility = components['schemas']['Visibility'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
 
@@ -1759,4 +2331,10 @@ export const ImportStep = {
 export const TagType = {
     EMBED: "EMBED",
     TEXT: "TEXT",
+} as const;
+
+export const Visibility = {
+    PRIVATE: "PRIVATE",
+    PUBLIC: "PUBLIC",
+    UNLISTED: "UNLISTED",
 } as const;

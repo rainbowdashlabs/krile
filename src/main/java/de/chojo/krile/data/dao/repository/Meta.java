@@ -10,7 +10,6 @@ import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
-import de.chojo.krile.tagimport.repo.RepoConfig;
 import org.intellij.lang.annotations.Language;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
@@ -34,7 +33,15 @@ public class Meta {
      * @throws ParsingException if there is an error in parsing the repository data
      */
     public void update(RawRepository repository) throws ParsingException {
-        RepoConfig configuration = repository.configuration();
+        update(RepositorySettings.of(repository.configuration()));
+    }
+
+    /**
+     * Replaces the settings of the repository, its categories and owners included.
+     *
+     * @param settings the settings
+     */
+    public void update(RepositorySettings settings) {
         @Language("postgresql")
         var insert = """
                 INSERT INTO repository_meta(repository_id, name, description, visibility, language, guild_id, invite)
@@ -50,17 +57,16 @@ public class Meta {
 
         query(insert)
                 .single(call().bind(this.repository.id())
-                        .bind(configuration.name())
-                        .bind(configuration.description())
-                        .bind(Visibility.ofPublicFlag(configuration.publicRepo())
-                                .name())
-                        .bind(configuration.language())
-                        .bind(configuration.guild())
-                        .bind(configuration.invite()))
+                        .bind(settings.name())
+                        .bind(settings.description())
+                        .bind(settings.visibility().name())
+                        .bind(settings.language())
+                        .bind(settings.guild())
+                        .bind(settings.invite()))
                 .insert();
 
-        categories.updateCategories(repository);
-        owners.replace(configuration.owners());
+        categories.update(settings.categories());
+        owners.replace(settings.owners());
     }
 
     /**
