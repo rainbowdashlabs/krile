@@ -6,10 +6,12 @@
 <script lang="ts" setup>
 import type {TagDetail} from '~/api/types'
 import {pageFailureStatus, plainText, previewText, repositoryRoute, repositoryTitle, tagRoute} from '~/util/browse'
+import {isKrileIdentifier, proposalRoute} from '~/util/krile'
 
 /**
  * A tag as Krile posts it, with its aliases, categories, authors and related tags, and a link to the file it comes
- * from, where it is edited. Tags of an unlisted repository are kept out of search engines like the repository.
+ * from, where it is edited. A tag of a repository on Krile that takes proposals offers to propose a change or its
+ * deletion to the owners instead. Tags of an unlisted repository are kept out of search engines like the repository.
  */
 const {t, n} = useI18n()
 const route = useRoute()
@@ -82,7 +84,11 @@ useSeoMeta({
             </li>
           </ul>
         </div>
-        <SecondaryButton :icon="['fas', 'code-branch']" :to="tag.link" data-testid="tag-source">{{ t('tag.source') }}</SecondaryButton>
+        <ButtonRow v-if="tag.proposable">
+          <SecondaryButton :icon="['fas', 'pen']" :to="proposalRoute(tag.identifier, 'UPDATE', tag.tagId)" data-testid="tag-propose">{{ t('tag.propose') }}</SecondaryButton>
+          <SecondaryButton :to="proposalRoute(tag.identifier, 'DELETE', tag.tagId)" data-testid="tag-propose-delete">{{ t('tag.proposeDelete') }}</SecondaryButton>
+        </ButtonRow>
+        <SecondaryButton v-else-if="!isKrileIdentifier(tag.identifier)" :icon="['fas', 'code-branch']" :to="tag.link" data-testid="tag-source">{{ t('tag.source') }}</SecondaryButton>
       </aside>
     </div>
   </ViewContent>

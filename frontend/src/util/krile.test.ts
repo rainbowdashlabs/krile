@@ -7,7 +7,7 @@ import {AxiosError, AxiosHeaders} from 'axios'
 import {describe, expect, it} from 'vitest'
 import {
     errorsBelow, fieldErrorsOf, fieldLabelKey, fieldRuleKey, formFailure, isKrileIdentifier, listError, newTag, pageCountKey,
-    settingsFieldShown, tagFieldShown, tagPatch,
+    proposalFieldShown, proposalKindKey, proposalRoute, proposalStatusKey, settingsFieldShown, tagFieldShown, tagPatch,
 } from './krile'
 
 function refusal(data: unknown): AxiosError {
@@ -85,5 +85,30 @@ describe('krile', () => {
     it('picks the text for one page or several', () => {
         expect(pageCountKey(1)).toBe('krile.tag.pageOne')
         expect(pageCountKey(3)).toBe('krile.tag.pageMany')
+    })
+
+    it('knows which fields the proposal form shows', () => {
+        expect(proposalFieldShown('TEXT')('message')).toBe(true)
+        expect(proposalFieldShown('TEXT')('tag.image')).toBe(true)
+        expect(proposalFieldShown('EMBED')('tag.image')).toBe(false)
+        expect(proposalFieldShown('TEXT')('tagId')).toBe(false)
+        expect(proposalFieldShown('TEXT')('id')).toBe(false)
+    })
+
+    it('addresses the proposal page by identifier, kind and tag', () => {
+        expect(proposalRoute('krile:krile/docs', 'UPDATE', 'install'))
+            .toBe('/owner/proposals/new?identifier=krile%3Akrile%2Fdocs&kind=UPDATE&tag=install')
+        expect(proposalRoute('krile:krile/docs', 'CREATE')).toBe('/owner/proposals/new?identifier=krile%3Akrile%2Fdocs&kind=CREATE')
+    })
+
+    it('names every kind and status of a proposal', () => {
+        expect(proposalKindKey('DELETE')).toBe('proposals.kind.delete')
+        expect(proposalStatusKey('WITHDRAWN')).toBe('proposals.status.withdrawn')
+    })
+
+    it('shows a deletion as every line removed', () => {
+        const patch = tagPatch({...newTag(), id: 'install', name: 'Install', content: 'Run it'}, null)
+        expect(patch).toContain('-name: Install')
+        expect(patch).not.toContain('+name')
     })
 })

@@ -122,6 +122,8 @@ const REFUSAL_TEXTS: Readonly<Record<string, string>> = {
     'invalid-fields': 'manage.refusal.invalidFields',
     'tag-changed': 'manage.refusal.tagChanged',
     'rate-limited': 'manage.refusal.rateLimited',
+    'proposal-limit': 'manage.refusal.proposalLimit',
+    'proposal-closed': 'manage.refusal.proposalClosed',
 }
 
 /**

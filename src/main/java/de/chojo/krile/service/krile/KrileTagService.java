@@ -192,6 +192,21 @@ public class KrileTagService {
      * @throws Refusal {@link RefusalCode#NOT_FOUND} if the repository has no such tag
      */
     public void delete(Repository repository, Editor editor, String tagKey) {
+        delete(repository, editor, tagKey, null);
+    }
+
+    /**
+     * Deletes a tag at the revision it was last seen at, and keeps its revisions, with a last one that marks the
+     * deletion.
+     *
+     * @param repository   the repository
+     * @param editor       the user who deletes it
+     * @param tagKey       the id of the tag
+     * @param seenRevision the revision the deletion was decided on, which must still be the latest; null for any
+     * @throws Refusal {@link RefusalCode#NOT_FOUND} if the repository has no such tag, {@link RefusalCode#TAG_CHANGED}
+     *                 if it was saved since the seen revision
+     */
+    public void delete(Repository repository, Editor editor, String tagKey, @Nullable Integer seenRevision) {
         Transactions.inTransaction(() -> {
             revisions.lock(repository.id(), tagKey);
             Tag tag = repository.tags().byTagId(tagKey).orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND));
@@ -199,6 +214,7 @@ public class KrileTagService {
                     .latest(repository.id(), tagKey)
                     .filter(revision -> !revision.deleted())
                     .orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND));
+            if (seenRevision != null && latest.revision() != seenRevision) throw new Refusal(RefusalCode.TAG_CHANGED);
             String snapshot = revisions
                     .snapshot(repository.id(), tagKey, latest.revision())
                     .orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND));
@@ -269,6 +285,29 @@ public class KrileTagService {
         KrileTagInput checked = check(repository, input).input();
         if (checked.type() != TagType.TEXT) return List.of();
         return RawTag.splitText(checked.content(), meta(checked.withRelated(List.of())));
+    }
+
+    /**
+     * Checks a tag as a save would, without saving it.
+     *
+     * @param repository the repository
+     * @param input      the tag
+     * @return the tag with its fields cleaned as a save stores them
+     * @throws de.chojo.krile.service.InvalidFields if a field breaks a rule
+     */
+    public KrileTagInput validate(Repository repository, KrileTagInput input) {
+        return check(repository, input).input();
+    }
+
+    /**
+     * A tag without the related tags its repository no longer has, as they are dropped when a tag is deleted.
+     *
+     * @param repository the repository
+     * @param input      the tag
+     * @return the tag with only the related tags that still exist
+     */
+    public KrileTagInput withExistingRelated(Repository repository, KrileTagInput input) {
+        return restorable(repository, input);
     }
 
     private static KrileTagInput restorable(Repository repository, KrileTagInput stored) {

@@ -174,3 +174,28 @@ export type KrileTagRevision = components['schemas']['KrileTagRevision']
  * A checked tag as Discord would show it.
  */
 export type KrileTagPreview = components['schemas']['KrileTagPreview']
+
+/**
+ * What a proposal does to its tag.
+ */
+export type ProposalKind = components['schemas']['ProposalKind']
+
+/**
+ * Where a proposal stands.
+ */
+export type ProposalStatus = components['schemas']['ProposalStatus']
+
+/**
+ * A proposed change to a tag of a repository on Krile, as its author sends it.
+ */
+export type ProposalInput = components['schemas']['ProposalInput']
+
+/**
+ * A proposal in a list.
+ */
+export type ProposalEntry = components['schemas']['ProposalEntry']
+
+/**
+ * A proposal with what its owners compare it against.
+ */
+export type ProposalReview = components['schemas']['ProposalReview']

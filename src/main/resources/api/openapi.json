@@ -691,6 +691,205 @@
         }
       }
     },
+    "/api/v1/krile/repositories/{repositoryId}/proposals" : {
+      "get" : {
+        "summary" : "The proposals to a repository on Krile, the oldest open ones first",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProposalEntry"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "closed",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/proposals/{proposalId}" : {
+      "get" : {
+        "summary" : "A proposal with the revision it started from and the tag as it is now",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProposalReview"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/proposals/{proposalId}/accept" : {
+      "post" : {
+        "summary" : "Accept a proposal; its tag becomes the latest revision, credited to its author",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Acceptance"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/proposals/{proposalId}/reject" : {
+      "post" : {
+        "summary" : "Reject a proposal",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Rejection"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/krile/repositories/{repositoryId}/tags" : {
       "post" : {
         "summary" : "Create a tag",
@@ -1315,6 +1514,212 @@
         } ]
       }
     },
+    "/api/v1/proposals" : {
+      "post" : {
+        "summary" : "Propose a new tag, a change or a deletion to a repository on Krile",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProposalEntry"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProposalInput"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The proposals of the logged in user, the latest first",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProposalEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/proposals/base" : {
+      "get" : {
+        "summary" : "The latest revision of a tag that a proposed change starts from",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagState"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "tag",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/proposals/preview" : {
+      "post" : {
+        "summary" : "Check a proposed tag and split it into the pages Discord would show",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagPreview"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KrileTagInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/proposals/{proposalId}/withdraw" : {
+      "post" : {
+        "summary" : "Withdraw an open proposal of the logged in user",
+        "tags" : [ "Proposals" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/repositories" : {
       "get" : {
         "summary" : "Search public repositories",
@@ -1628,6 +2033,15 @@
   },
   "components" : {
     "schemas" : {
+      "Acceptance" : {
+        "type" : "object",
+        "properties" : {
+          "revision" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }
+      },
       "AddRepository" : {
         "type" : "object",
         "properties" : {
@@ -2265,6 +2679,125 @@
         },
         "required" : [ "id", "name", "avatarUrl" ]
       },
+      "ProposalEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "repository" : {
+            "type" : "string"
+          },
+          "tagId" : {
+            "type" : "string"
+          },
+          "baseRevision" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/ProposalKind"
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          },
+          "author" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Owner"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "authorId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/ProposalStatus"
+          },
+          "reviewMessage" : {
+            "type" : [ "string", "null" ]
+          },
+          "created" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "closed" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "repository", "tagId", "baseRevision", "kind", "message", "author", "authorId", "status", "reviewMessage", "created", "closed" ]
+      },
+      "ProposalInput" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProposalKind"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "tagId" : {
+            "type" : [ "string", "null" ]
+          },
+          "baseRevision" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "tag" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/KrileTagInput"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "message" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ProposalKind" : {
+        "type" : "string",
+        "enum" : [ "CREATE", "UPDATE", "DELETE" ]
+      },
+      "ProposalReview" : {
+        "type" : "object",
+        "properties" : {
+          "proposal" : {
+            "$ref" : "#/components/schemas/ProposalEntry"
+          },
+          "proposed" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/KrileTagInput"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "base" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/KrileTagInput"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "current" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/KrileTagState"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "proposal", "proposed", "base", "current" ]
+      },
+      "ProposalStatus" : {
+        "type" : "string",
+        "enum" : [ "OPEN", "ACCEPTED", "REJECTED", "WITHDRAWN" ]
+      },
       "RefreshStatus" : {
         "type" : "object",
         "properties" : {
@@ -2273,6 +2806,14 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "Rejection" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : [ "string", "null" ]
+          }
+        }
       },
       "Related" : {
         "type" : "object",
@@ -2327,6 +2868,9 @@
           "listed" : {
             "type" : "boolean"
           },
+          "proposable" : {
+            "type" : "boolean"
+          },
           "owners" : {
             "type" : "array",
             "items" : {
@@ -2337,7 +2881,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "repository", "platform", "link", "listed", "owners", "invite" ]
+        "required" : [ "repository", "platform", "link", "listed", "proposable", "owners", "invite" ]
       },
       "RepositoryEntry" : {
         "type" : "object",
@@ -2436,6 +2980,9 @@
           "listed" : {
             "type" : "boolean"
           },
+          "proposable" : {
+            "type" : "boolean"
+          },
           "type" : {
             "$ref" : "#/components/schemas/TagType"
           },
@@ -2480,7 +3027,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "type", "pages", "image", "aliases", "categories", "authors", "related", "views", "link" ]
+        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "proposable", "type", "pages", "image", "aliases", "categories", "authors", "related", "views", "link" ]
       },
       "TagEntry" : {
         "type" : "object",

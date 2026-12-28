@@ -67,6 +67,8 @@ public record RefusalReply(String key, Entry... entries) {
                     INVALID_FIELDS,
                     TAG_CHANGED,
                     RATE_LIMITED,
+                    PROPOSAL_LIMIT,
+                    PROPOSAL_CLOSED,
                     INTERNAL -> new RefusalReply("error-internal");
         };
     }

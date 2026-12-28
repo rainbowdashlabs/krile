@@ -113,7 +113,7 @@ const removal = useConfirmDelete<string>({
       <FailureAlert v-if="loadFailed" :message="t('browse.loadFailed')"/>
       <InfoContainer v-else-if="gone" data-testid="krile-tag-gone">{{ t('krile.tag.gone') }}</InfoContainer>
       <form v-else-if="tag" class="space-y-6" data-testid="krile-tag-edit" @submit.prevent="save">
-        <KrileTagForm v-model="tag" :repository-id="repositoryId" :errors="errors" :tags="tags" id-locked :disabled="busy"/>
+        <KrileTagForm v-model="tag" :preview-path="`${base}/tags/preview`" :errors="errors" :tags="tags" id-locked :disabled="busy"/>
         <ButtonRow>
           <PrimaryButton type="submit" :disabled="busy || changed" data-testid="krile-tag-save">{{ t('krile.tag.save') }}</PrimaryButton>
           <SecondaryButton v-if="unsaved" :disabled="busy" data-testid="krile-tag-discard" @click="load">{{ t('krile.tag.discard') }}</SecondaryButton>

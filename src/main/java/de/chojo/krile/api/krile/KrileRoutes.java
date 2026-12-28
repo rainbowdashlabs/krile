@@ -15,10 +15,8 @@ import de.chojo.krile.api.auth.Role;
 import de.chojo.krile.api.auth.Sessions;
 import de.chojo.krile.api.publicapi.BrowseRoutes;
 import de.chojo.krile.api.publicapi.OwnerDirectory;
-import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.access.TagRevisionData.Revision;
-import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.WebSession;
 import de.chojo.krile.service.OwnerService;
@@ -79,7 +77,7 @@ public class KrileRoutes implements ApiRoutes {
     private final OwnerDirectory directory;
     private final KrileRepositoryService repositories;
     private final KrileTagService tags;
-    private final AuthorData authors;
+    private final Editors editors;
     private final LookupBudget lookups;
 
     @Inject
@@ -89,14 +87,14 @@ public class KrileRoutes implements ApiRoutes {
             OwnerDirectory directory,
             KrileRepositoryService repositories,
             KrileTagService tags,
-            AuthorData authors,
+            Editors editors,
             LookupBudget lookups) {
         this.sessions = sessions;
         this.owners = owners;
         this.directory = directory;
         this.repositories = repositories;
         this.tags = tags;
-        this.authors = authors;
+        this.editors = editors;
         this.lookups = lookups;
     }
 
@@ -393,13 +391,7 @@ public class KrileRoutes implements ApiRoutes {
     }
 
     private Editor editor(Context ctx) {
-        long userId = session(ctx).userId();
-        String name = directory.owners(List.of(userId)).stream()
-                .map(BrowseRoutes.Owner::name)
-                .findFirst()
-                .or(() -> authors.byUser(userId).map(Author::name))
-                .orElse(String.valueOf(userId));
-        return new Editor(userId, name);
+        return editors.of(session(ctx).userId());
     }
 
     private static int revisionParam(Context ctx) {

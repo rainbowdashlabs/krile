@@ -42,7 +42,7 @@ async function save() {
 <template>
   <ViewContent :title="t('krile.tag.newTitle')">
     <form class="space-y-6" data-testid="krile-tag-create" @submit.prevent="save">
-      <KrileTagForm v-model="tag" :repository-id="repositoryId" :errors="errors" :tags="tags" :disabled="saving"/>
+      <KrileTagForm v-model="tag" :preview-path="`${base}/tags/preview`" :errors="errors" :tags="tags" :disabled="saving"/>
       <PrimaryButton type="submit" :disabled="saving" data-testid="krile-tag-save">{{ t('krile.tag.save') }}</PrimaryButton>
     </form>
   </ViewContent>

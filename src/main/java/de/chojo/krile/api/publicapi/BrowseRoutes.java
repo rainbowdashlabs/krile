@@ -28,6 +28,7 @@ import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.Ownership;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
+import de.chojo.krile.service.krile.ProposalService;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -199,6 +200,7 @@ public class BrowseRoutes implements ApiRoutes {
                 repository.identifier().platform(),
                 repository.link(),
                 meta.visible(),
+                ProposalService.takesProposals(repository),
                 owners.owners(repository.meta().owners().all()),
                 meta.invite()));
     }
@@ -279,6 +281,7 @@ public class BrowseRoutes implements ApiRoutes {
                 repository.identifier().toString(),
                 repositoryMeta.name(),
                 repositoryMeta.visible(),
+                ProposalService.takesProposals(repository),
                 meta.tagMeta().type(),
                 tag.paged(),
                 meta.tagMeta().image(),
@@ -436,6 +439,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param platform   name of the platform it is hosted on
      * @param link       its address on the platform
      * @param listed     whether searches list it
+     * @param proposable whether it takes proposed changes to its tags
      * @param owners     the owners Discord knows
      * @param invite     invite to its community server, null if it sets none
      */
@@ -444,6 +448,7 @@ public class BrowseRoutes implements ApiRoutes {
             String platform,
             String link,
             boolean listed,
+            boolean proposable,
             List<Owner> owners,
             @Nullable String invite) {}
 
@@ -516,6 +521,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param repositoryId   id of its repository
      * @param identifier     identifier of its repository
      * @param repositoryName display name of its repository, null if the repository sets none
+     * @param proposable     whether its repository takes proposed changes to its tags
      * @param type           {@code TEXT} for markdown, {@code EMBED} for an embed message as JSON
      * @param pages          the pages; a tag that is not paged has one
      * @param image          address of the image shown with the tag, null if it has none
@@ -532,6 +538,7 @@ public class BrowseRoutes implements ApiRoutes {
             String identifier,
             @Nullable String repositoryName,
             boolean listed,
+            boolean proposable,
             TagType type,
             List<String> pages,
             @Nullable String image,

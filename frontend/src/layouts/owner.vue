@@ -13,6 +13,7 @@ const {t} = useI18n()
 
 const entries = computed<NavEntry[]>(() => [
   {kind: 'link', key: 'owner', label: t('nav.owner'), to: '/owner', icon: ['fas', 'code-branch']},
+  {kind: 'link', key: 'proposals', label: t('nav.proposals'), to: '/owner/proposals', icon: ['fas', 'inbox']},
   {kind: 'link', key: 'discover', label: t('nav.discover'), to: '/discover', icon: ['fas', 'compass']},
 ])
 </script>

@@ -15,10 +15,11 @@ import {type FieldErrors, fieldMessage, pageCountKey} from '~/util/krile'
  * image, so switching to it drops the image address.
  */
 const props = defineProps<{
-  repositoryId: number
+  /** Where the preview of the tag is requested, which checks it for the repository it belongs to. */
+  previewPath: string
   errors: FieldErrors
   /** The other tags of the repository, for the related tags. */
-  tags: readonly KrileTagEntry[]
+  tags: readonly Pick<KrileTagEntry, 'id' | 'name' | 'deleted'>[]
   /** Whether the id is fixed, as it is once the tag exists. */
   idLocked?: boolean
   disabled?: boolean
@@ -83,7 +84,7 @@ const refreshPreview = useDebounceFn(async (input: KrileTagInput) => {
     return
   }
   try {
-    const {data} = await client.post<KrileTagPreview>(`/api/v1/krile/repositories/${props.repositoryId}/tags/preview`, input)
+    const {data} = await client.post<KrileTagPreview>(props.previewPath, input)
     if (request === latestPreview) pages.value = data.pages
   } catch {
     if (request === latestPreview) pages.value = null

@@ -5,7 +5,9 @@
  */
 import {isAxiosError} from 'axios'
 import {createTwoFilesPatch} from 'diff'
-import type {ApiError, KrileRepositorySettings, KrileTagInput, TagType} from '~/api/types'
+import type {
+    ApiError, KrileRepositorySettings, KrileTagInput, ProposalKind, ProposalStatus, TagType,
+} from '~/api/types'
 import {refusalCodeOf, refusalTextKey} from './manage'
 
 const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
@@ -243,9 +245,68 @@ export function tagText(tag: KrileTagInput): string {
  * The changes from one revision of a tag to another, as the patch `DiffView` shows.
  *
  * @param before the earlier revision, or null when the tag was new
- * @param after the later revision
+ * @param after the later revision, or null when the tag is deleted
  * @returns the patch
  */
-export function tagPatch(before: KrileTagInput | null, after: KrileTagInput): string {
-    return createTwoFilesPatch('before', 'after', before ? tagText(before) : '', tagText(after), '', '', {context: 3})
+export function tagPatch(before: KrileTagInput | null, after: KrileTagInput | null): string {
+    return createTwoFilesPatch(
+        'before', 'after', before ? tagText(before) : '', after ? tagText(after) : '', '', '', {context: 3})
+}
+
+/**
+ * Whether the proposal form shows a field: its message, and the tag's fields below `tag.` as the tag form shows them.
+ *
+ * @param type the type of the proposed tag
+ * @returns a check of a field path
+ */
+export function proposalFieldShown(type: TagType): (field: string) => boolean {
+    const tagShown = tagFieldShown(type)
+    return field => field === 'message' || (field.startsWith('tag.') && tagShown(field.slice('tag.'.length)))
+}
+
+const PROPOSAL_KIND_TEXTS: Readonly<Record<ProposalKind, string>> = {
+    CREATE: 'proposals.kind.create',
+    UPDATE: 'proposals.kind.update',
+    DELETE: 'proposals.kind.delete',
+}
+
+const PROPOSAL_STATUS_TEXTS: Readonly<Record<ProposalStatus, string>> = {
+    OPEN: 'proposals.status.open',
+    ACCEPTED: 'proposals.status.accepted',
+    REJECTED: 'proposals.status.rejected',
+    WITHDRAWN: 'proposals.status.withdrawn',
+}
+
+/**
+ * The text key naming what a proposal does, with the tag as its `tag` value.
+ *
+ * @param kind what the proposal does
+ * @returns the text key
+ */
+export function proposalKindKey(kind: ProposalKind): string {
+    return PROPOSAL_KIND_TEXTS[kind]
+}
+
+/**
+ * The text key naming where a proposal stands.
+ *
+ * @param status where it stands
+ * @returns the text key
+ */
+export function proposalStatusKey(status: ProposalStatus): string {
+    return PROPOSAL_STATUS_TEXTS[status]
+}
+
+/**
+ * The address of the page that proposes a change to a tag of a repository on Krile.
+ *
+ * @param identifier the identifier of the repository
+ * @param kind what the proposal does
+ * @param tag the id of the tag to change or delete
+ * @returns the address
+ */
+export function proposalRoute(identifier: string, kind: ProposalKind, tag?: string): string {
+    const query = new URLSearchParams({identifier, kind})
+    if (tag) query.set('tag', tag)
+    return `/owner/proposals/new?${query.toString()}`
 }

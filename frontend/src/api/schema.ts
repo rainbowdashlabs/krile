@@ -978,6 +978,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/krile/repositories/{repositoryId}/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The proposals to a repository on Krile, the oldest open ones first */
+        get: {
+            parameters: {
+                query?: {
+                    closed?: boolean;
+                };
+                header?: never;
+                path: {
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProposalEntry"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/proposals/{proposalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A proposal with the revision it started from and the tag as it is now */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposalId: number;
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProposalReview"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/proposals/{proposalId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a proposal; its tag becomes the latest revision, credited to its author */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposalId: number;
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Acceptance"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/krile/repositories/{repositoryId}/proposals/{proposalId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a proposal */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposalId: number;
+                    repositoryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Rejection"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/krile/repositories/{repositoryId}/tags": {
         parameters: {
             query?: never;
@@ -1719,6 +1944,258 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The proposals of the logged in user, the latest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProposalEntry"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Propose a new tag, a change or a deletion to a repository on Krile */
+        post: {
+            parameters: {
+                query: {
+                    identifier: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProposalInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProposalEntry"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposalId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw an open proposal of the logged in user */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    proposalId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/base": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest revision of a tag that a proposed change starts from */
+        get: {
+            parameters: {
+                query: {
+                    identifier: string;
+                    tag: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagState"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a proposed tag and split it into the pages Discord would show */
+        post: {
+            parameters: {
+                query: {
+                    identifier: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KrileTagInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KrileTagPreview"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/repositories": {
         parameters: {
             query?: never;
@@ -2076,6 +2553,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Acceptance: {
+            /** Format: int32 */
+            revision?: number | null;
+        };
         AddRepository: {
             source?: string | null;
         };
@@ -2279,8 +2760,45 @@ export interface components {
             id: string;
             name: string;
         };
+        ProposalEntry: {
+            author: components["schemas"]["Owner"] | null;
+            authorId: string;
+            /** Format: int32 */
+            baseRevision: number | null;
+            closed: components["schemas"]["Instant"] | null;
+            created: components["schemas"]["Instant"];
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["ProposalKind"];
+            message: string | null;
+            repository: string;
+            reviewMessage: string | null;
+            status: components["schemas"]["ProposalStatus"];
+            tagId: string;
+        };
+        ProposalInput: {
+            /** Format: int32 */
+            baseRevision?: number | null;
+            kind?: components["schemas"]["ProposalKind"] | null;
+            message?: string | null;
+            tag?: components["schemas"]["KrileTagInput"] | null;
+            tagId?: string | null;
+        };
+        /** @enum {string} */
+        ProposalKind: "CREATE" | "UPDATE" | "DELETE";
+        ProposalReview: {
+            base: components["schemas"]["KrileTagInput"] | null;
+            current: components["schemas"]["KrileTagState"] | null;
+            proposal: components["schemas"]["ProposalEntry"];
+            proposed: components["schemas"]["KrileTagInput"] | null;
+        };
+        /** @enum {string} */
+        ProposalStatus: "OPEN" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
         RefreshStatus: {
             status: string;
+        };
+        Rejection: {
+            message?: string | null;
         };
         Related: {
             tag: string;
@@ -2301,6 +2819,7 @@ export interface components {
             listed: boolean;
             owners: components["schemas"]["Owner"][];
             platform: string;
+            proposable: boolean;
             repository: components["schemas"]["RepositoryEntry"];
         };
         RepositoryEntry: {
@@ -2338,6 +2857,7 @@ export interface components {
             link: string;
             listed: boolean;
             pages: string[];
+            proposable: boolean;
             related: components["schemas"]["Related"][];
             repositoryName: string | null;
             tag: string;
@@ -2392,6 +2912,7 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type Acceptance = components['schemas']['Acceptance'];
 export type AddRepository = components['schemas']['AddRepository'];
 export type AdminRepository = components['schemas']['AdminRepository'];
 export type AdminRepositoryPage = components['schemas']['AdminRepositoryPage'];
@@ -2420,7 +2941,13 @@ export type NewKrileRepository = components['schemas']['NewKrileRepository'];
 export type Overview = components['schemas']['Overview'];
 export type OwnedRepository = components['schemas']['OwnedRepository'];
 export type Owner = components['schemas']['Owner'];
+export type ProposalEntry = components['schemas']['ProposalEntry'];
+export type ProposalInput = components['schemas']['ProposalInput'];
+export type ProposalKind = components['schemas']['ProposalKind'];
+export type ProposalReview = components['schemas']['ProposalReview'];
+export type ProposalStatus = components['schemas']['ProposalStatus'];
 export type RefreshStatus = components['schemas']['RefreshStatus'];
+export type Rejection = components['schemas']['Rejection'];
 export type Related = components['schemas']['Related'];
 export type ReportChannel = components['schemas']['ReportChannel'];
 export type ReportGuild = components['schemas']['ReportGuild'];
@@ -2443,6 +2970,19 @@ export const ImportStep = {
     CLONING: "CLONING",
     PARSING: "PARSING",
     RESOLVING: "RESOLVING",
+} as const;
+
+export const ProposalKind = {
+    CREATE: "CREATE",
+    DELETE: "DELETE",
+    UPDATE: "UPDATE",
+} as const;
+
+export const ProposalStatus = {
+    ACCEPTED: "ACCEPTED",
+    OPEN: "OPEN",
+    REJECTED: "REJECTED",
+    WITHDRAWN: "WITHDRAWN",
 } as const;
 
 export const TagType = {

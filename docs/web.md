@@ -64,6 +64,24 @@ The confirmation shows how many servers that are.
 
 This is the same as `/repo-owner` on Discord.
 
+## Proposals
+
+A tag of a repository that lives on Krile shows **Propose a change** and **Propose its deletion** instead of a link
+to Git, and the repository page shows **Propose a new tag**.
+Anyone logged in can propose to a public or unlisted repository; a private one takes no proposals.
+A change starts from the latest revision of the tag, and you can add a message for the owners.
+You keep at most 10 proposals open per repository.
+
+**My proposals** lists what you proposed and where each proposal stands.
+You can withdraw one while it is open, and a rejected one shows the reply of the owners.
+
+The owners find the proposals of their repository under **Proposals** in its editor.
+Krile posts each new proposal into the report channel of the repository's server, with a link to its review.
+The review shows what the proposal changes and, when the tag was saved since, what it changes against the tag as it
+is now.
+Accepting it saves the proposed tag as a new revision in the name of its author.
+Rejecting it takes an optional message to the author.
+
 ## Instance
 
 Owners of the bot, as set in its configuration, see **Instance**: the totals of the instance and every repository, public or not, failing ones

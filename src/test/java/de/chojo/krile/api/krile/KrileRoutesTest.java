@@ -76,13 +76,14 @@ class KrileRoutesTest extends DatabaseTest {
         when(alice.getEffectiveName()).thenReturn("Alice");
         when(alice.getEffectiveAvatarUrl()).thenReturn("https://cdn.example/alice.png");
         when(shardManager.getUserById(STRANGER)).thenReturn(alice);
+        OwnerDirectory directory = new OwnerDirectory(() -> shardManager);
         KrileRoutes routes = new KrileRoutes(
                 sessions,
                 owners,
-                new OwnerDirectory(() -> shardManager),
+                directory,
                 new KrileRepositoryService(configuration, data().repositories()),
                 new KrileTagService(new TagRevisionData(), data().authors(), tagCommands),
-                data().authors(),
+                new Editors(directory, data().authors()),
                 new LookupBudget());
         AccessCheck check = new AccessCheck(sessions, mock(GuildAccess.class), owners, configuration);
         server = ApiService.create(Set.of(routes), check::check).start("127.0.0.1", 0);

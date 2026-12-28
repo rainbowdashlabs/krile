@@ -14,6 +14,7 @@ import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.admin.AdminRoutes;
 import de.chojo.krile.api.auth.AuthRoutes;
 import de.chojo.krile.api.krile.KrileRoutes;
+import de.chojo.krile.api.krile.ProposalRoutes;
 import de.chojo.krile.api.manage.ManageRoutes;
 import de.chojo.krile.api.owner.OwnerRoutes;
 import de.chojo.krile.api.owner.RefreshRoutes;
@@ -58,6 +59,7 @@ public class KrileModule extends AbstractModule {
             ManageRoutes.class,
             OwnerRoutes.class,
             KrileRoutes.class,
+            ProposalRoutes.class,
             AdminRoutes.class);
 
     private final Configuration configuration;

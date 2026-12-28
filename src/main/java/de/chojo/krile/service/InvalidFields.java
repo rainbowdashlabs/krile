@@ -6,6 +6,7 @@
 
 package de.chojo.krile.service;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -22,5 +23,17 @@ public class InvalidFields extends Refusal {
 
     public Map<String, String> fields() {
         return fields;
+    }
+
+    /**
+     * The same broken rules for fields that sit below another one, such as the tag inside a proposal.
+     *
+     * @param prefix the path of the outer field, with its separator
+     * @return the refusal with every path prefixed
+     */
+    public InvalidFields below(String prefix) {
+        Map<String, String> prefixed = new LinkedHashMap<>();
+        fields.forEach((field, code) -> prefixed.put(prefix + field, code));
+        return new InvalidFields(prefixed);
     }
 }

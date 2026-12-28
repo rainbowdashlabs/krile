@@ -88,7 +88,10 @@ function tagLink(tag: KrileTagEntry) {
       <section class="space-y-4" data-testid="krile-tags">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <SectionHeader>{{ t('krile.tags.title') }}</SectionHeader>
-          <AppLink :href="`/owner/krile/${repositoryId}/tags/new`" :icon="['fas', 'plus']" data-testid="krile-tag-new">{{ t('krile.tags.new') }}</AppLink>
+          <div class="flex flex-wrap gap-4">
+            <AppLink :href="`/owner/krile/${repositoryId}/proposals`" :icon="['fas', 'inbox']" data-testid="krile-proposals">{{ t('proposals.review.link') }}</AppLink>
+            <AppLink :href="`/owner/krile/${repositoryId}/tags/new`" :icon="['fas', 'plus']" data-testid="krile-tag-new">{{ t('krile.tags.new') }}</AppLink>
+          </div>
         </div>
         <SearchInput v-model="search" :placeholder="t('krile.tags.search')" :aria-label="t('krile.tags.search')"/>
         <AsyncSection
