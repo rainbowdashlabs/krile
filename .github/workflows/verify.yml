@@ -56,15 +56,23 @@ jobs:
         [{"name": "backend", "file": "docker/backend.Dockerfile", "image": "ghcr.io/rainbowdashlabs/krile"},
         {"name": "frontend", "file": "docker/frontend.Dockerfile", "image": "ghcr.io/rainbowdashlabs/krile-web"}]
 
+  migrations:
+    name: Repository Rules
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/migration-rules.yml@feature/ci-workflows
+    with:
+      patches: src/main/resources/database/postgresql/**/patch_*.sql
+      protected: src/main/resources/database/postgresql/**/setup.sql
+      version-file: src/main/resources/database/version
+
   verify:
     name: Verify
     if: always()
-    needs: [backend, frontend, image]
+    needs: [backend, frontend, image, migrations]
     runs-on: ubuntu-latest
     steps:
       - name: Check that every part passed
         env:
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: |
-          echo "Backend ${{ needs.backend.result }}, frontend ${{ needs.frontend.result }}, image ${{ needs.image.result }}"
+          echo "Backend ${{ needs.backend.result }}, frontend ${{ needs.frontend.result }}, image ${{ needs.image.result }}, migrations ${{ needs.migrations.result }}"
           [ "$FAILED" = "false" ]

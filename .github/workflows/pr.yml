@@ -1,0 +1,16 @@
+name: Pull Request Labels
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  labels:
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/pr-labels.yml@feature/ci-workflows
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
