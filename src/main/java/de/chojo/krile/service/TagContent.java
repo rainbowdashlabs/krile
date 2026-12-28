@@ -91,22 +91,23 @@ public final class TagContent {
      * @return the pages Discord shows
      */
     public static List<String> pages(String content, boolean enhanceMarkdown, CardMeta look) {
-        return RawTag.splitText(
-                content,
-                new RawTagMeta(
-                        "preview",
-                        "preview",
-                        List.of(),
-                        List.of(),
-                        null,
-                        TagType.TEXT,
-                        enhanceMarkdown,
-                        List.of(),
-                        look));
+        return RawTag.splitText(content, meta(enhanceMarkdown, look));
+    }
+
+    private static RawTagMeta meta(boolean enhanceMarkdown, CardMeta look) {
+        return new RawTagMeta(
+                "preview", "preview", List.of(), List.of(), null, TagType.TEXT, enhanceMarkdown, List.of(), look);
     }
 
     private static Checked text(String content, boolean enhanceMarkdown, CardMeta look) {
         List<String> pages = pages(content, enhanceMarkdown, look);
+        if (look.steps()) {
+            try {
+                RawTag.checkSteps(content, meta(enhanceMarkdown, look));
+            } catch (IllegalArgumentException e) {
+                return Checked.refused(FieldErrors.STEPS, e.getMessage());
+            }
+        }
         if (look.isCard()) {
             try {
                 TagCard.check(pages, look);

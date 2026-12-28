@@ -490,4 +490,36 @@ class KrileTagServiceTest extends DatabaseTest {
                         "images.2.description", "too-long"),
                 fields(() -> service.create(repository, ALICE, gallery(TagType.TEXT, null, null, images))));
     }
+
+    private static KrileTagInput steps(TagType type, @Nullable TagLayout layout, String content) {
+        return new KrileTagInput(
+                "steps", "Steps", List.of(), List.of(), type, null, true, List.of(), content, layout, null, List.of(),
+                null, true);
+    }
+
+    @Test
+    void stepsAreStoredOnACard() {
+        service.create(repository, ALICE, steps(TagType.TEXT, null, "## One\nFirst\n<new_page>\n## Two\nSecond"));
+
+        assertEquals(
+                new CardMeta(TagLayout.CARD, null, List.of(), null, true),
+                stored("steps").meta().tagMeta().card());
+        assertEquals(Boolean.TRUE, service.get(repository, "steps").tag().steps());
+        assertEquals(TagLayout.CARD, service.get(repository, "steps").tag().layout());
+    }
+
+    @Test
+    void stepsNeedACardOnATextTagAndAtLeastTwoPages() {
+        assertEquals(
+                Map.of("content", "steps"),
+                fields(() -> service.create(repository, ALICE, steps(TagType.TEXT, null, "Only one page"))));
+        assertEquals(
+                Map.of("steps", "needs-card"),
+                fields(() ->
+                        service.create(repository, ALICE, steps(TagType.TEXT, TagLayout.PLAIN, "One<new_page>Two"))));
+        assertEquals(
+                "text-only",
+                fields(() -> service.create(repository, ALICE, steps(TagType.EMBED, null, "One<new_page>Two")))
+                        .get("steps"));
+    }
 }

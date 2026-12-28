@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -134,5 +135,30 @@ class TagCardTest {
         assertEquals("Two", gallery.getItems().get(1).getDescription());
         assertEquals(
                 1, TagCard.card("Hello", meta, 1, "", List.of()).getComponents().size());
+    }
+
+    @Test
+    void aStepShowsItsProgressItsTitleAndTheRepository() {
+        assertEquals(
+                "-# ▰▰▱▱▱ Step 2 of 5 · Download the plugin\n-# github:krile/tags",
+                TagCard.stepFooter(1, 5, "Step 2 of 5", "Intro\n## Download the plugin\nGet it.", "github:krile/tags"));
+        assertEquals("-# ▰▱ Step 1 of 2", TagCard.stepFooter(0, 2, "Step 1 of 2", "No heading", ""));
+    }
+
+    @Test
+    void theProgressBarHasAtMostTenSegments() {
+        assertEquals("▰▰▰▰▰▱▱▱▱▱", TagCard.progressBar(9, 20));
+        assertEquals("▰▰▰▰▰▰▰▰▰▰", TagCard.progressBar(19, 20));
+        assertEquals("▰▱▱", TagCard.progressBar(0, 3));
+    }
+
+    @Test
+    void theTitleOfAStepIsItsFirstHeadingCutToItsRoom() {
+        assertEquals(Optional.of("Install"), TagCard.title("text\n# Install\n## Later"));
+        assertEquals(Optional.empty(), TagCard.title("#hashtag\nplain"));
+        assertEquals(
+                Optional.of("Install Java"),
+                TagCard.title("Run this:\n```sh\n# install java\napt install\n```\n## Install Java"));
+        assertEquals(80, TagCard.title("# " + "x".repeat(200)).orElseThrow().length());
     }
 }

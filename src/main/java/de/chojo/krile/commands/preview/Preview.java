@@ -12,7 +12,9 @@ import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
+import de.chojo.krile.tagimport.repo.RawRepository;
 import de.chojo.krile.tagimport.tag.RawTag;
+import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
 import de.chojo.krile.tagimport.tag.parsing.TagFile;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
@@ -90,6 +92,8 @@ public class Preview {
         RawTagMeta meta;
         try {
             meta = RawTagMeta.parse(tagFile, "preview", "preview");
+            RawRepository.checkContent(
+                    new RawTag(meta, new FileMeta("preview", List.of(), null, null), tagFile.content()), "preview");
         } catch (ParsingException e) {
             event.with().ephemeral(true).reply("error-repository-parsing", entry("error", e.getMessage()));
             return;

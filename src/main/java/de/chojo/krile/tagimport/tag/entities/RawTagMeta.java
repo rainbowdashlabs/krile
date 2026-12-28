@@ -97,7 +97,8 @@ public record RawTagMeta(
             @JsonProperty("layout") String layout,
             @JsonProperty("accent") String accent,
             @JsonProperty("images") Object images,
-            @JsonProperty("thumbnail") String thumbnail) {
+            @JsonProperty("thumbnail") String thumbnail,
+            @JsonProperty("steps") Boolean steps) {
         return of(
                 id,
                 tag,
@@ -110,7 +111,8 @@ public record RawTagMeta(
                 layout,
                 accent,
                 GalleryImage.read(images),
-                thumbnail);
+                thumbnail,
+                Boolean.TRUE.equals(steps));
     }
 
     /**
@@ -129,6 +131,7 @@ public record RawTagMeta(
      * @param accent          the written accent colour, or null
      * @param images          the gallery of a card
      * @param thumbnail       the thumbnail address of a card, or null
+     * @param steps           whether the pages of a card are the steps of a tutorial
      * @return the meta
      * @throws IllegalArgumentException if a value breaks a rule
      */
@@ -144,10 +147,11 @@ public record RawTagMeta(
             String layout,
             String accent,
             List<GalleryImage> images,
-            String thumbnail) {
+            String thumbnail,
+            boolean steps) {
         List<String> relatedIds = requireNonNullElse(related, Collections.emptyList());
-        CardMeta card =
-                CardMeta.resolve(requireNonNullElse(type, TagType.TEXT), layout, accent, image, images, thumbnail);
+        CardMeta card = CardMeta.resolve(
+                requireNonNullElse(type, TagType.TEXT), layout, accent, image, images, thumbnail, steps);
         if (relatedIds.size() > MAX_RELATED) {
             throw new IllegalArgumentException("related may list at most %d tags".formatted(MAX_RELATED));
         }

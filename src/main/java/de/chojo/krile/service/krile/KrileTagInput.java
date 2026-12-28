@@ -33,6 +33,8 @@ import java.util.List;
  * @param images          the gallery of a card, at most 10 images with {@code https} addresses; a gallery asks for a
  *                        card, and on a card the single {@code image} becomes a gallery of one
  * @param thumbnail       the {@code https} address of the image beside the text of a card, or null; asks for a card
+ * @param steps           whether the pages of a card are the steps of a tutorial, false when left out; asks for a
+ *                        card, and needs at least two pages split by {@code <new_page>}
  */
 public record KrileTagInput(
         String id,
@@ -47,8 +49,10 @@ public record KrileTagInput(
         @Nullable TagLayout layout,
         @Nullable String accent,
         List<GalleryImage> images,
-        @Nullable String thumbnail) {
+        @Nullable String thumbnail,
+        @Nullable Boolean steps) {
     public KrileTagInput {
+        steps = Boolean.TRUE.equals(steps);
         images = images == null ? List.of() : Lists.copyKeepingNulls(images);
         aliases = Lists.copyKeepingNulls(aliases);
         categories = Lists.copyKeepingNulls(categories);
@@ -127,6 +131,54 @@ public record KrileTagInput(
     }
 
     /**
+     * A tag whose pages are no steps.
+     *
+     * @param id              the id within the repository
+     * @param name            the name the tag is found by
+     * @param aliases         other names the tag is found by
+     * @param categories      the names of its categories
+     * @param type            the type of the tag
+     * @param image           the address of an image, or null
+     * @param enhanceMarkdown whether markdown beyond Discord's own is converted
+     * @param related         the ids of related tags in the same repository
+     * @param content         the content
+     * @param layout          the layout, or null for a plain tag
+     * @param accent          the accent colour of a card, or null
+     * @param images          the gallery of a card
+     * @param thumbnail       the thumbnail of a card, or null
+     */
+    public KrileTagInput(
+            String id,
+            String name,
+            List<String> aliases,
+            List<String> categories,
+            TagType type,
+            @Nullable String image,
+            @Nullable Boolean enhanceMarkdown,
+            List<String> related,
+            String content,
+            @Nullable TagLayout layout,
+            @Nullable String accent,
+            List<GalleryImage> images,
+            @Nullable String thumbnail) {
+        this(
+                id,
+                name,
+                aliases,
+                categories,
+                type,
+                image,
+                enhanceMarkdown,
+                related,
+                content,
+                layout,
+                accent,
+                images,
+                thumbnail,
+                false);
+    }
+
+    /**
      * The same tag with other related tags.
      *
      * @param related the ids of the related tags
@@ -146,6 +198,7 @@ public record KrileTagInput(
                 layout,
                 accent,
                 images,
-                thumbnail);
+                thumbnail,
+                steps);
     }
 }

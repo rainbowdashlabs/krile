@@ -146,13 +146,14 @@ class KrileExportServiceTest extends DatabaseTest {
                         null,
                         true,
                         List.of(),
-                        "A card",
+                        "A card\n<new_page>\nIts second step",
                         TagLayout.CARD,
                         "#7f5af0",
                         List.of(
                                 new GalleryImage("https://example.com/one.png", null),
                                 new GalleryImage("https://example.com/two.png", "Two")),
-                        "https://example.com/logo.png"));
+                        "https://example.com/logo.png",
+                        true));
         tags.create(
                 repository,
                 OWNER,
@@ -187,7 +188,8 @@ class KrileExportServiceTest extends DatabaseTest {
                         List.of(
                                 new GalleryImage("https://example.com/one.png", null),
                                 new GalleryImage("https://example.com/two.png", "Two")),
-                        "https://example.com/logo.png"),
+                        "https://example.com/logo.png",
+                        true),
                 RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/card.md")), "card", "card")
                         .card());
         assertEquals(CardMeta.PLAIN, meta.card());

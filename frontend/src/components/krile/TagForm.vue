@@ -73,6 +73,7 @@ function switchType(value: TagType) {
     accent: text ? tag.value.accent : null,
     images: text ? tag.value.images : [],
     thumbnail: text ? tag.value.thumbnail : null,
+    steps: text ? tag.value.steps : false,
   }
 }
 

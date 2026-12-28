@@ -25,6 +25,7 @@ const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
     'immutable': 'krile.field.immutable',
     'needs-card': 'krile.field.needsCard',
     'not-with-image': 'krile.field.notWithImage',
+    'steps': 'krile.field.steps',
     'text-only': 'krile.field.textOnly',
     'meta-line': 'krile.field.metaLine',
 }
@@ -64,7 +65,7 @@ export function newSettings(): KrileRepositorySettings {
 export function newTag(): KrileTagInput {
     return {
         id: '', name: '', aliases: [], categories: [], type: 'TEXT', image: null, enhanceMarkdown: true, related: [],
-        content: '', layout: null, accent: null, images: [], thumbnail: null,
+        content: '', layout: null, accent: null, images: [], thumbnail: null, steps: false,
     }
 }
 
@@ -181,6 +182,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
     accent: 'krile.tag.accent',
     images: 'krile.tag.images',
     thumbnail: 'krile.tag.thumbnail',
+    steps: 'krile.tag.steps',
     owners: 'krile.owners.title',
 }
 
@@ -249,6 +251,7 @@ export function tagText(tag: KrileTagInput): string {
         'accent: ' + (tag.accent ?? '-'),
         'images: ' + list(tag.images.map(image => image.description ? `${image.url} (${image.description})` : image.url)),
         'thumbnail: ' + (tag.thumbnail ?? '-'),
+        'steps: ' + String(tag.steps ?? false),
         '',
         tag.content,
         '',

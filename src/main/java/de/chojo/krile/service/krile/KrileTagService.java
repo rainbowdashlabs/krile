@@ -335,7 +335,8 @@ public class KrileTagService {
         String accent = accent(input.accent(), errors);
         List<GalleryImage> images = images(input.images(), errors);
         String thumbnail = errors.httpsUrl("thumbnail", input.thumbnail(), MAX_IMAGE);
-        TagLayout layout = layout(input, accent, images, thumbnail, errors);
+        boolean steps = Boolean.TRUE.equals(input.steps());
+        TagLayout layout = layout(input, accent, images, thumbnail, steps, errors);
         if (layout == TagLayout.CARD && image != null && !images.isEmpty()) {
             errors.add("images", FieldErrors.NOT_WITH_IMAGE);
         }
@@ -352,7 +353,8 @@ public class KrileTagService {
                 layout,
                 accent,
                 images,
-                thumbnail);
+                thumbnail,
+                layout == TagLayout.CARD && steps);
         if (!content.isBlank()) checkContent(clean, errors);
         errors.throwIfAny();
         return new Checked(clean, related.stream().map(tags::get).toList());
@@ -390,7 +392,7 @@ public class KrileTagService {
     }
 
     /**
-     * The layout a tag is stored with: a card when it asks for one or sets an accent colour, a gallery or a thumbnail,
+     * The layout a tag is stored with: a card when it asks for one or sets an accent colour, a gallery, a thumbnail or steps,
      * otherwise none, so a plain tag is stored as before. A card is only possible for a text tag, and each of these
      * needs one.
      */
@@ -399,11 +401,13 @@ public class KrileTagService {
             @Nullable String accent,
             List<GalleryImage> images,
             @Nullable String thumbnail,
+            boolean steps,
             FieldErrors errors) {
         List<String> features = new ArrayList<>();
         if (accent != null) features.add("accent");
         if (!images.isEmpty()) features.add("images");
         if (thumbnail != null) features.add("thumbnail");
+        if (steps) features.add("steps");
         if (input.layout() == TagLayout.PLAIN) {
             features.forEach(field -> errors.add(field, FieldErrors.NEEDS_CARD));
             return null;
@@ -434,7 +438,8 @@ public class KrileTagService {
                     input.accent(),
                     input.image(),
                     input.images(),
-                    input.thumbnail());
+                    input.thumbnail(),
+                    Boolean.TRUE.equals(input.steps()));
         } catch (IllegalArgumentException e) {
             return input.layout() == TagLayout.CARD ? new CardMeta(TagLayout.CARD, null) : CardMeta.PLAIN;
         }
@@ -489,7 +494,8 @@ public class KrileTagService {
                 layoutName(input.layout()),
                 input.accent(),
                 input.images(),
-                input.thumbnail());
+                input.thumbnail(),
+                Boolean.TRUE.equals(input.steps()));
     }
 
     /**

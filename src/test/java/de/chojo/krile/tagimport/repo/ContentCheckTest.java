@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ContentCheckTest {
     private static RawTag tag(TagType type, String text) {
         return new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, type, true, null, null, null, null, null),
+                RawTagMeta.create("big", "big", null, null, null, type, true, null, null, null, null, null, null),
                 new FileMeta("tags/big.json", List.of(), null, null),
                 text);
     }
@@ -52,7 +52,8 @@ class ContentCheckTest {
     @Test
     void cardPagesAreSplitToFitACard() throws ParsingException {
         RawTag card = new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null),
+                RawTagMeta.create(
+                        "big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null, null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "line of text\n".repeat(400));
 
@@ -66,7 +67,8 @@ class ContentCheckTest {
     @Test
     void plainPagesKeepTheirLength() {
         RawTag plain = new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, null, null, null, null),
+                RawTagMeta.create(
+                        "big", "big", null, null, null, TagType.TEXT, false, null, null, null, null, null, null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "line of text\n".repeat(400));
 
@@ -78,12 +80,47 @@ class ContentCheckTest {
     @Test
     void aCardPageThatDoesNotFitFailsTheImportWithItsFile() {
         RawTag card = new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null),
+                RawTagMeta.create(
+                        "big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null, null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "x".repeat(RawTag.CARD_PAGE + 1));
 
         ParsingException e =
                 assertThrows(ParsingException.class, () -> RawRepository.checkContent(card, "tags/big.md"));
         assertTrue(e.getMessage().startsWith("tags/big.md: "));
+    }
+
+    private static String refusal(RawTag tag) {
+        return assertThrows(ParsingException.class, () -> RawRepository.checkContent(tag, "tags/steps.md"))
+                .getMessage();
+    }
+
+    private static RawTag steps(String text) {
+        return new RawTag(
+                RawTagMeta.create(
+                        "steps", "steps", null, null, null, TagType.TEXT, true, null, null, null, null, null, true),
+                new FileMeta("tags/steps.md", List.of(), null, null),
+                text);
+    }
+
+    @Test
+    void stepsKeepOnePagePerStep() throws ParsingException {
+        RawTag tag = steps("## Install Java\nGet it.\n<new_page>\n## Download the plugin\nGet that.");
+
+        assertDoesNotThrow(() -> RawRepository.checkContent(tag, "tags/steps.md"));
+        assertEquals(2, tag.splitText().size());
+    }
+
+    @Test
+    void stepsNeedTwoPagesThatAreNotEmptyAndFitOnePage() {
+        assertTrue(refusal(steps("Only one")).contains("at least two pages"));
+        assertTrue(refusal(steps("One\n<new_page>\n  \n<new_page>\nThree")).contains("step 2 is empty"));
+        assertTrue(refusal(steps("One\n<new_page>\nTwo\n<new_page>\n")).contains("step 3 is empty"));
+        assertTrue(refusal(steps("One<new_page>Two<new_page>")).contains("step 3 is empty"));
+        ParsingException tooLong = assertThrows(
+                ParsingException.class,
+                () -> RawRepository.checkContent(
+                        steps("One\n<new_page>\n" + "line of text\n\n".repeat(400)), "tags/steps.md"));
+        assertTrue(tooLong.getMessage().contains("step 2"));
     }
 }

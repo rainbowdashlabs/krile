@@ -199,13 +199,14 @@ public class RawRepository {
      * @param location the file of the tag, with the line for a tag in documentation
      * @throws ParsingException if the content breaks a rule
      */
-    static void checkContent(RawTag tag, String location) throws ParsingException {
+    public static void checkContent(RawTag tag, String location) throws ParsingException {
         try {
             switch (tag.meta().type()) {
                 case COMPONENTS ->
                     ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
                 case EMBED -> EmbedContent.parse(tag.text());
                 case TEXT -> {
+                    if (tag.meta().card().steps()) RawTag.checkSteps(tag.text(), tag.meta());
                     if (tag.meta().card().isCard())
                         TagCard.check(tag.splitText(), tag.meta().card());
                 }

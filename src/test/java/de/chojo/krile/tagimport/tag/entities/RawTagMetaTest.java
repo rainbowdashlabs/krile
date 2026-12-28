@@ -142,4 +142,18 @@ class RawTagMetaTest {
         assertThrows(ParsingException.class, () -> parse("type: EMBED\nimages: [https://example.com/one.png]"));
         assertThrows(ParsingException.class, () -> parse("thumbnail: logo.png"));
     }
+
+    @Test
+    void stepsAskForACard() throws ParsingException {
+        assertEquals(
+                new CardMeta(TagLayout.CARD, null, List.of(), null, true),
+                parse("steps: true").card());
+        assertEquals(CardMeta.PLAIN, parse("steps: false").card());
+    }
+
+    @Test
+    void refusesStepsThatCanNotBeShown() {
+        assertThrows(ParsingException.class, () -> parse("layout: plain\nsteps: true"));
+        assertThrows(ParsingException.class, () -> parse("type: EMBED\nsteps: true"));
+    }
 }

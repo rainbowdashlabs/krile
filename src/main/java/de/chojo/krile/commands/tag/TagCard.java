@@ -24,6 +24,9 @@ import net.dv8tion.jda.api.entities.Message;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Builds the card of a text tag: one page of text in a container with the tag's accent colour, a small footer with
@@ -43,6 +46,10 @@ public final class TagCard {
      * of related tags.
      */
     static final int BELOW_CARD = 6;
+
+    private static final int PROGRESS_SEGMENTS = 10;
+    private static final int MAX_TITLE = 80;
+    private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*)$");
 
     private static final List<Button> CHECK_BUTTONS =
             List.of(Button.secondary("delete:0", "delete"), Button.secondary("tag_info:0", "info"));
@@ -85,6 +92,61 @@ public final class TagCard {
      */
     public static String footer(String repository) {
         return repository.isBlank() ? "" : "-# " + repository;
+    }
+
+    /**
+     * The footer of a step of a tutorial: a progress bar, the step as the reader counts it and the title of the step,
+     * then the repository of the tag.
+     *
+     * @param step       the step shown, counted from 0
+     * @param count      how many steps there are
+     * @param label      the step and the count as the reader's language writes them, such as "Step 2 of 5"
+     * @param page       the text of the step, whose first heading is its title
+     * @param repository the identifier of the repository, or blank for a tag of no repository
+     * @return the footer as small text
+     */
+    public static String stepFooter(int step, int count, String label, String page, String repository) {
+        String progress = "-# " + progressBar(step, count) + " " + label
+                + title(page).map(title -> " · " + title).orElse("");
+        String below = footer(repository);
+        return below.isBlank() ? progress : progress + "\n" + below;
+    }
+
+    /**
+     * A bar of at most {@value #PROGRESS_SEGMENTS} segments, filled up to the step shown.
+     *
+     * @param step  the step shown, counted from 0
+     * @param count how many steps there are
+     * @return the bar
+     */
+    static String progressBar(int step, int count) {
+        int segments = Math.min(count, PROGRESS_SEGMENTS);
+        int filled = (int) Math.ceil((double) segments * (step + 1) / count);
+        return "▰".repeat(filled) + "▱".repeat(segments - filled);
+    }
+
+    /**
+     * The title of a step: its first heading outside code blocks, without the heading marks, so a shell comment in
+     * a code block is never taken for one.
+     *
+     * @param page the text of the step
+     * @return the title, cut to {@value #MAX_TITLE} characters, or empty when the step has no heading
+     */
+    static Optional<String> title(String page) {
+        boolean code = false;
+        for (String line : page.lines().toList()) {
+            if (line.strip().startsWith("```")) {
+                code = !code;
+                continue;
+            }
+            if (code) continue;
+            Matcher heading = HEADING.matcher(line);
+            if (!heading.matches()) continue;
+            String title = heading.group(1).strip();
+            if (title.isEmpty()) continue;
+            return Optional.of(title.length() <= MAX_TITLE ? title : title.substring(0, MAX_TITLE - 1) + "…");
+        }
+        return Optional.empty();
     }
 
     /**

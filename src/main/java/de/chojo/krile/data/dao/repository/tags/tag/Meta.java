@@ -74,8 +74,8 @@ public class Meta extends BaseMeta {
         @Language("postgresql")
         var insert = """
                 INSERT INTO tag_meta(tag_id, file_name, image, created, created_by, modified, modified_by, type, layout,
-                                     accent, images, thumbnail)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::JSONB, ?)
+                                     accent, images, thumbnail, steps)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::JSONB, ?, ?)
                 ON CONFLICT (tag_id)
                     DO UPDATE
                     SET image       = excluded.image,
@@ -88,7 +88,8 @@ public class Meta extends BaseMeta {
                         layout      = excluded.layout,
                         accent      = excluded.accent,
                         images      = excluded.images,
-                        thumbnail   = excluded.thumbnail
+                        thumbnail   = excluded.thumbnail,
+                        steps       = excluded.steps
                 """;
         var fileMeta = raw.fileMeta();
         OffsetDateTime created = fileMeta.created().when().atOffset(ZoneOffset.UTC);
@@ -108,7 +109,8 @@ public class Meta extends BaseMeta {
                         .bind(raw.meta().card().layout())
                         .bind(raw.meta().card().accent())
                         .bind(GalleryImage.toJson(raw.meta().card().images()))
-                        .bind(raw.meta().card().thumbnail()))
+                        .bind(raw.meta().card().thumbnail())
+                        .bind(raw.meta().card().steps()))
                 .insert();
         this.fileMeta = null;
         tagMeta = null;
@@ -172,7 +174,8 @@ public class Meta extends BaseMeta {
                         layout,
                         accent,
                         images::TEXT AS images,
-                        thumbnail
+                        thumbnail,
+                        steps
                     FROM
                         tag_meta
                     WHERE tag_id = ?""";
@@ -185,7 +188,8 @@ public class Meta extends BaseMeta {
                                     row.getEnum("layout", TagLayout.class),
                                     row.getObject("accent", Integer.class),
                                     GalleryImage.fromJson(row.getString("images")),
-                                    row.getString("thumbnail"))))
+                                    row.getString("thumbnail"),
+                                    row.getBoolean("steps"))))
                     .first()
                     .orElseGet(() -> new TagMeta(null, TagType.TEXT));
         }

@@ -9,6 +9,7 @@ package de.chojo.krile.commands.tag;
 import de.chojo.krile.commands.Replies;
 import de.chojo.krile.commands.pagination.Pages;
 import de.chojo.krile.commands.pagination.Pagination;
+import de.chojo.krile.commands.pagination.Steps;
 import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
@@ -171,8 +172,8 @@ public final class TagMessages {
     }
 
     /**
-     * Shows a text tag as a card, paged when it has more than one page. The tag's buttons go inside the card; the
-     * paging buttons and the menu of related tags follow below it.
+     * Shows a text tag as a card, paged when it has more than one page, or step by step when its pages are steps.
+     * The tag's buttons go inside the card; the paging or step buttons and the menu of related tags follow below it.
      */
     private static void showCard(
             ReplyableEvent<?> event,
@@ -184,10 +185,34 @@ public final class TagMessages {
         String repository =
                 tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
         List<String> pages = tag.paged();
+        if (look.steps() && pages.size() > 1) {
+            Pages steps = Pages.of(
+                            pages.size(),
+                            (page, builder, texts) -> builder.useComponentsV2()
+                                    .setAllowedMentions(Collections.emptyList())
+                                    .setComponents(TagCard.card(
+                                            pages.get(page),
+                                            look,
+                                            page,
+                                            TagCard.stepFooter(
+                                                    page,
+                                                    pages.size(),
+                                                    texts.get(
+                                                            "command-tag-step",
+                                                            entry("step", page + 1),
+                                                            entry("count", pages.size())),
+                                                    pages.get(page),
+                                                    repository),
+                                            buttons)))
+                    .ownedBy(event.getUser().getIdLong());
+            Steps.reply(event, steps, ephemeral, menu);
+            return;
+        }
         if (pages.size() > 1) {
             Pages paged = Pages.of(
                             pages.size(),
                             (page, builder, texts) -> builder.useComponentsV2()
+                                    .setAllowedMentions(Collections.emptyList())
                                     .setComponents(TagCard.card(
                                             pages.get(page), look, page, TagCard.footer(repository), buttons)))
                     .ownedBy(event.getUser().getIdLong());

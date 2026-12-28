@@ -2787,6 +2787,7 @@ export interface components {
             layout: components["schemas"]["TagLayout"] | null;
             name: string;
             related: string[];
+            steps: boolean | null;
             thumbnail: string | null;
             type: components["schemas"]["TagType"];
         };

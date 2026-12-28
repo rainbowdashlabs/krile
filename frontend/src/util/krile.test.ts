@@ -120,11 +120,14 @@ describe('krile', () => {
         const patch = tagPatch(null, tag)
         expect(patch).toContain('+images: https://example.com/one.png, https://example.com/two.png (Two)')
         expect(patch).toContain('+thumbnail: https://example.com/logo.png')
+        expect(patch).toContain('+steps: false')
     })
 
     it('names the images and the thumbnail and explains an image next to images', () => {
         expect(fieldLabelKey('images.2.url')).toBe('krile.tag.images')
         expect(fieldLabelKey('thumbnail')).toBe('krile.tag.thumbnail')
         expect(fieldRuleKey('not-with-image')).toBe('krile.field.notWithImage')
+        expect(fieldRuleKey('steps')).toBe('krile.field.steps')
+        expect(fieldLabelKey('steps')).toBe('krile.tag.steps')
     })
 })

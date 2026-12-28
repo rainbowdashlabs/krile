@@ -1,0 +1,2 @@
+ALTER TABLE krile.tag_meta
+    ADD steps BOOLEAN NOT NULL DEFAULT FALSE;

@@ -56,10 +56,38 @@ public record RawTag(RawTagMeta meta, FileMeta fileMeta, String text) {
     }
 
     public static List<String> splitText(String text, RawTagMeta meta) {
+        return sections(text, meta, 0).stream().flatMap(Collection::stream).toList();
+    }
+
+    /**
+     * Checks that the pages of a tutorial are its steps: at least two sections between {@code <new_page>} markers,
+     * none of them empty, a trailing one included, and each short enough for one page, so every page is one step.
+     *
+     * @param text the content of the tag
+     * @param meta the meta of the tag
+     * @throws IllegalArgumentException if there are fewer than two steps, or a step is empty or does not fit one page
+     */
+    public static void checkSteps(String text, RawTagMeta meta) {
+        List<List<String>> steps = sections(text, meta, -1);
+        if (steps.size() < 2) {
+            throw new IllegalArgumentException("steps need at least two pages, separated by <new_page>");
+        }
+        for (int step = 0; step < steps.size(); step++) {
+            if (steps.get(step).stream().allMatch(String::isBlank)) {
+                throw new IllegalArgumentException("step %d is empty".formatted(step + 1));
+            }
+            if (steps.get(step).size() > 1) {
+                throw new IllegalArgumentException(
+                        "step %d does not fit one page of %d characters; split it with <new_page>"
+                                .formatted(step + 1, CARD_PAGE));
+            }
+        }
+    }
+
+    private static List<List<String>> sections(String text, RawTagMeta meta, int limit) {
         int length = meta.card().isCard() ? CARD_PAGE : PLAIN_PAGE;
-        return Arrays.stream(text.split("<new_page>"))
+        return Arrays.stream(text.split("<new_page>", limit))
                 .map(t -> meta.enhanceMarkdown() ? toDiscordMarkdownAndSplit(t, length) : splitByLength(t, length))
-                .flatMap(Collection::stream)
                 .toList();
     }
 }
