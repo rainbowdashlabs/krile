@@ -1,0 +1,330 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+
+package de.chojo.krile.service.krile;
+
+import de.chojo.krile.data.DatabaseTest;
+import de.chojo.krile.data.access.TagRevisionData;
+import de.chojo.krile.data.access.TagRevisionData.Head;
+import de.chojo.krile.data.access.TagRevisionData.Revision;
+import de.chojo.krile.data.dao.Author;
+import de.chojo.krile.data.dao.Category;
+import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.tags.Tag;
+import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.service.InvalidFields;
+import de.chojo.krile.service.Refusal;
+import de.chojo.krile.service.RefusalCode;
+import de.chojo.krile.service.TagCommandService;
+import de.chojo.krile.service.krile.KrileTagService.Editor;
+import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static de.chojo.sadu.queries.converter.StandardValueConverter.INSTANT_TIMESTAMP;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+class KrileTagServiceTest extends DatabaseTest {
+    private static final Editor ALICE = new Editor(111111111111111111L, "Alice");
+    private static final Editor BOB = new Editor(222222222222222222L, "Bob");
+    private final TagRevisionData revisions = new TagRevisionData();
+    private TagCommandService tagCommands;
+    private KrileTagService service;
+    private Repository repository;
+
+    @BeforeEach
+    void setUp() {
+        tagCommands = mock(TagCommandService.class);
+        service = new KrileTagService(revisions, data().authors(), tagCommands);
+        repository = data().repositories()
+                .byId(insertKrileRepository("krile", "docs"))
+                .orElseThrow();
+    }
+
+    private static KrileTagInput tag(String id, String content, String... related) {
+        return new KrileTagInput(
+                id, "Name " + id, List.of(), List.of(), TagType.TEXT, null, true, List.of(related), content);
+    }
+
+    private Tag stored(String id) {
+        return repository.tags().byTagId(id).orElseThrow();
+    }
+
+    private static Map<String, String> fields(Runnable action) {
+        return assertThrows(InvalidFields.class, action::run).fields();
+    }
+
+    private static RefusalCode refused(Runnable action) {
+        return assertThrows(Refusal.class, action::run).code();
+    }
+
+    @Test
+    void createsATagWithItsFirstRevision() {
+        query("UPDATE repository_data SET updated = ? WHERE repository_id = ?")
+                .single(call().bind(Instant.EPOCH, INSTANT_TIMESTAMP).bind(repository.id()))
+                .update();
+        KrileTagInput input = new KrileTagInput(
+                "install",
+                "Install",
+                List.of("setup"),
+                List.of("Help"),
+                TagType.TEXT,
+                "https://krile.example/install.png",
+                true,
+                List.of(),
+                "Run **it**.");
+
+        KrileTagState state = service.create(repository, ALICE, input);
+
+        assertEquals(1, state.revision());
+        assertEquals(input, state.tag());
+        Tag tag = stored("install");
+        assertEquals("Install", tag.tag());
+        assertEquals(List.of("setup"), tag.meta().aliases().all());
+        assertEquals(
+                List.of("help"),
+                tag.meta().categories().all().stream().map(Category::name).toList());
+        assertEquals("https://krile.example/install.png", tag.meta().tagMeta().image());
+        assertEquals("Run **it**.", tag.paged().getFirst());
+        Author author = tag.meta().fileMeta().created().who();
+        assertEquals(ALICE.userId(), author.userId());
+        assertEquals("Alice", author.name());
+        assertNull(author.mail());
+        assertEquals(state, service.get(repository, "install"));
+        assertTrue(repository.data().get().updated().isAfter(Instant.EPOCH));
+        verify(tagCommands).repositoriesUpdated(List.of(repository.id()));
+    }
+
+    @Test
+    void aChangeStartsFromTheLatestRevision() {
+        service.create(repository, ALICE, tag("install", "First"));
+
+        KrileTagState changed = service.update(repository, BOB, "install", 1, tag("install", "Second"));
+
+        assertEquals(2, changed.revision());
+        Tag tag = stored("install");
+        assertEquals("Second", tag.paged().getFirst());
+        assertEquals(ALICE.userId(), tag.meta().fileMeta().created().who().userId());
+        assertEquals(BOB.userId(), tag.meta().fileMeta().modified().who().userId());
+        assertEquals(
+                List.of(ALICE.userId(), BOB.userId()),
+                tag.meta().tagAuthors().all().stream()
+                        .map(Author::userId)
+                        .sorted()
+                        .toList());
+        assertEquals(
+                RefusalCode.TAG_CHANGED,
+                refused(() -> service.update(repository, ALICE, "install", 1, tag("install", "Third"))));
+        assertEquals("Second", stored("install").paged().getFirst());
+        assertEquals(
+                List.of(2, 1),
+                service.revisions(repository, "install").stream()
+                        .map(Revision::revision)
+                        .toList());
+        assertEquals("First", service.revision(repository, "install", 1).tag().content());
+    }
+
+    @Test
+    void anIdIsTakenWhileItsTagExistsAndNeverChanges() {
+        service.create(repository, ALICE, tag("install", "First"));
+
+        assertEquals(Map.of("id", "taken"), fields(() -> service.create(repository, ALICE, tag("install", "Again"))));
+        assertEquals(
+                Map.of("id", "immutable"),
+                fields(() -> service.update(repository, ALICE, "install", 1, tag("setup", "Moved"))));
+        assertEquals(
+                RefusalCode.NOT_FOUND,
+                refused(() -> service.update(repository, ALICE, "missing", 1, tag("missing", "None"))));
+    }
+
+    @Test
+    void relatedTagsResolveWithinTheRepository() {
+        service.create(repository, ALICE, tag("install", "Install"));
+        service.create(repository, ALICE, tag("faq", "FAQ", "install"));
+
+        assertEquals(
+                List.of("install"),
+                stored("faq").meta().related().all().stream()
+                        .map(RelatedTag::tagId)
+                        .toList());
+        assertEquals(
+                Map.of("related.0", "self", "related.1", "unknown-tag", "related.3", "duplicate"),
+                fields(() -> service.create(
+                        repository, ALICE, tag("guide", "Guide", "guide", "gone", "install", "install"))));
+        assertTrue(repository.tags().byTagId("guide").isEmpty());
+    }
+
+    @Test
+    void checksTheFieldsAsTheImportDoes() {
+        KrileTagInput input = new KrileTagInput(
+                "Not An Id",
+                " ",
+                Collections.nCopies(26, "alias"),
+                List.of(),
+                TagType.TEXT,
+                "http://krile.example/image.png",
+                true,
+                Collections.nCopies(26, "install"),
+                "");
+
+        Map<String, String> fields = fields(() -> service.create(repository, ALICE, input));
+
+        assertEquals("invalid-format", fields.get("id"));
+        assertEquals("required", fields.get("name"));
+        assertEquals("too-many", fields.get("aliases"));
+        assertEquals("duplicate", fields.get("aliases.1"));
+        assertEquals("not-https", fields.get("image"));
+        assertEquals("too-many", fields.get("related"));
+        assertEquals("required", fields.get("content"));
+    }
+
+    @Test
+    void anAliasMustDifferFromTheName() {
+        KrileTagInput input = new KrileTagInput(
+                "install", "Install", List.of("install"), List.of(), TagType.TEXT, null, true, List.of(), "Text");
+
+        assertEquals(Map.of("aliases.0", "duplicate"), fields(() -> service.create(repository, ALICE, input)));
+    }
+
+    @Test
+    void textSplitsIntoAtMost25Pages() {
+        String pages = String.join(
+                "<new_page>", IntStream.range(0, 26).mapToObj(i -> "Page " + i).toList());
+
+        assertEquals(
+                Map.of("content", "too-long"), fields(() -> service.create(repository, ALICE, tag("long", pages))));
+        service.create(repository, ALICE, tag("short", pages.substring(0, pages.lastIndexOf("<new_page>"))));
+        assertEquals(25, stored("short").paged().size());
+    }
+
+    @Test
+    void anEmbedMustBeAMessageDiscordAccepts() {
+        assertEquals(
+                Map.of("content", "invalid-embed"), fields(() -> service.create(repository, ALICE, embed("not json"))));
+        assertEquals(Map.of("content", "invalid-embed"), fields(() -> service.create(repository, ALICE, embed("{}"))));
+        String eleven = "{\"embeds\": [" + String.join(",", Collections.nCopies(11, "{\"title\": \"T\"}")) + "]}";
+        assertEquals(Map.of("content", "too-many"), fields(() -> service.create(repository, ALICE, embed(eleven))));
+
+        service.create(repository, ALICE, embed("{\"content\": \"Hi\", \"embeds\": [{\"title\": \"Install\"}]}"));
+        Tag tag = stored("card");
+        assertEquals("Hi", tag.text());
+        assertEquals("Install", tag.embeds().getFirst().getTitle());
+    }
+
+    private static KrileTagInput embed(String json) {
+        return new KrileTagInput("card", "Card", List.of(), List.of(), TagType.EMBED, null, true, List.of(), json);
+    }
+
+    @Test
+    void aDeletedTagKeepsItsRevisionsAndCanBeRestored() {
+        service.create(repository, ALICE, tag("install", "First"));
+        service.update(repository, ALICE, "install", 1, tag("install", "Second"));
+
+        service.delete(repository, BOB, "install");
+
+        assertTrue(repository.tags().byTagId("install").isEmpty());
+        assertEquals(RefusalCode.NOT_FOUND, refused(() -> service.get(repository, "install")));
+        assertEquals(RefusalCode.NOT_FOUND, refused(() -> service.delete(repository, BOB, "install")));
+        Revision deletion = service.revisions(repository, "install").getFirst();
+        assertEquals(3, deletion.revision());
+        assertTrue(deletion.deleted());
+        assertEquals("Bob", deletion.authorName());
+        assertEquals(
+                List.of(true),
+                service.list(repository).stream().map(Head::deleted).toList());
+
+        KrileTagState restored = service.restore(repository, ALICE, "install", 1);
+
+        assertEquals(4, restored.revision());
+        assertEquals("First", stored("install").paged().getFirst());
+        assertEquals(
+                List.of(false),
+                service.list(repository).stream().map(Head::deleted).toList());
+        verify(tagCommands, times(4)).repositoriesUpdated(List.of(repository.id()));
+    }
+
+    @Test
+    void aRestoreLeavesOutRelatedTagsThatAreGone() {
+        service.create(repository, ALICE, tag("install", "Install"));
+        service.create(repository, ALICE, tag("setup", "Setup"));
+        service.create(repository, ALICE, tag("faq", "FAQ", "install", "setup"));
+        service.delete(repository, ALICE, "install");
+
+        KrileTagState restored = service.restore(repository, ALICE, "faq", 1);
+
+        assertEquals(List.of("setup"), restored.tag().related());
+        assertEquals(List.of("setup"), service.get(repository, "faq").tag().related());
+        assertEquals(RefusalCode.NOT_FOUND, refused(() -> service.restore(repository, ALICE, "faq", 9)));
+    }
+
+    @Test
+    void aTagShowsTheRelatedTagsItHasNow() {
+        service.create(repository, ALICE, tag("install", "Install"));
+        service.create(repository, ALICE, tag("faq", "FAQ", "install"));
+
+        service.delete(repository, ALICE, "install");
+        assertEquals(List.of(), service.get(repository, "faq").tag().related());
+        service.update(
+                repository, ALICE, "faq", 1, service.get(repository, "faq").tag());
+
+        service.restore(repository, ALICE, "install", 1);
+        assertEquals(List.of(), service.get(repository, "faq").tag().related());
+        assertEquals(
+                List.of("install"), service.revision(repository, "faq", 1).tag().related());
+    }
+
+    @Test
+    void tooManyRelatedTagsAreAFieldError() {
+        String[] related = new String[RawTagMeta.MAX_RELATED + 1];
+        for (int i = 0; i < related.length; i++) {
+            related[i] = "tag-" + i;
+            service.create(repository, ALICE, tag(related[i], "Text " + i));
+        }
+
+        Map<String, String> fields = fields(() -> service.create(repository, ALICE, tag("faq", "FAQ", related)));
+
+        assertEquals(Map.of("related", "too-many"), fields);
+    }
+
+    @Test
+    void aMissingEnhanceMarkdownIsTrueAsInTheImport() {
+        KrileTagInput input = new KrileTagInput("install", "Install", null, null, null, null, null, null, "Install it");
+
+        assertTrue(input.enhanceMarkdown());
+        assertEquals(List.of(), input.aliases());
+    }
+
+    @Test
+    void listsEveryTagAtItsLatestRevision() {
+        service.create(repository, ALICE, tag("install", "Install"));
+        service.create(repository, ALICE, tag("faq", "FAQ"));
+        service.update(repository, ALICE, "faq", 1, tag("faq", "More"));
+
+        List<Head> heads = service.list(repository);
+
+        assertEquals(List.of("faq", "install"), heads.stream().map(Head::tagKey).toList());
+        assertEquals(List.of(2, 1), heads.stream().map(Head::revision).toList());
+        assertEquals("Name faq", heads.getFirst().name());
+        assertEquals("TEXT", heads.getFirst().type());
+        assertFalse(heads.getFirst().deleted());
+    }
+}

@@ -49,6 +49,8 @@ public abstract class DatabaseTest {
                   schema: krile
                   user: %s
                   password: %s
+                api:
+                  url: https://krile.example
                 """.formatted(
                         postgres.getHost(),
                         postgres.getFirstMappedPort(),
@@ -61,7 +63,7 @@ public abstract class DatabaseTest {
 
     @BeforeEach
     void removeRepositories() {
-        query("TRUNCATE repository, guild_settings CASCADE").single().delete();
+        query("TRUNCATE repository, guild_settings, author CASCADE").single().delete();
     }
 
     protected static Data data() {
@@ -87,5 +89,27 @@ public abstract class DatabaseTest {
                 .map(row -> row.getInt("id"))
                 .first()
                 .orElseThrow();
+    }
+
+    /**
+     * Inserts a repository that lives on Krile with its update data, as Krile creates one, without meta.
+     *
+     * @param namespace namespace of the repository
+     * @param name      name of the repository within the namespace
+     * @return id of the new repository
+     */
+    protected static int insertKrileRepository(String namespace, String name) {
+        int id = query("""
+                        INSERT INTO repository(url, platform, name, repo, source)
+                        VALUES ('https://krile.example/repositories/krile/' || ? || '/' || ?, 'krile', ?, ?, 'KRILE')
+                        RETURNING id""")
+                .single(call().bind(namespace).bind(name).bind(namespace).bind(name))
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+        query("""
+                        INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
+                        VALUES (?, (now() AT TIME ZONE 'UTC'), (now() AT TIME ZONE 'UTC'), '', '')""").single(call().bind(id)).insert();
+        return id;
     }
 }

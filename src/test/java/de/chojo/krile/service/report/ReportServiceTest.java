@@ -13,6 +13,7 @@ import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Data;
 import de.chojo.krile.data.dao.repository.Meta;
 import de.chojo.krile.data.dao.repository.RepositoryMeta;
+import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import dev.goldmensch.fluava.Bundle;
 import net.dv8tion.jda.api.Permission;
@@ -86,7 +87,7 @@ class ReportServiceTest {
         when(repository.link()).thenReturn("https://github.com/krile/tags");
         when(repository.meta()).thenReturn(meta);
         when(repository.data()).thenReturn(data);
-        when(meta.get()).thenReturn(new RepositoryMeta("Tags", null, false, false, null, GUILD, null));
+        when(meta.get()).thenReturn(new RepositoryMeta("Tags", null, Visibility.UNLISTED, false, null, GUILD, null));
         when(data.get()).thenReturn(new Data.RepositoryData(Instant.now(), Instant.now(), "0123456789abcdef", "main"));
 
         service = new ReportService(bot, guilds, texts);
@@ -190,7 +191,8 @@ class ReportServiceTest {
 
     @Test
     void skipsRepositoriesWithoutGuild() {
-        when(repository.meta().get()).thenReturn(new RepositoryMeta("Tags", null, false, false, null, null, null));
+        when(repository.meta().get())
+                .thenReturn(new RepositoryMeta("Tags", null, Visibility.UNLISTED, false, null, null, null));
 
         service.report(repository, new StatusChange("broken"));
 

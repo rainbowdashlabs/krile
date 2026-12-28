@@ -116,10 +116,12 @@ public class Meta extends BaseMeta {
                            ca.id AS created_id,
                            ca.mail AS created_mail,
                            ca.name AS created_name,
+                           ca.user_id AS created_user,
                            modified,
                            ma.id AS modified_id,
                            ma.mail AS modified_mail,
-                           ca.name AS modified_name
+                           ma.name AS modified_name,
+                           ma.user_id AS modified_user
                     FROM tag_meta
                     LEFT JOIN author ma ON tag_meta.modified_by = ma.id
                     LEFT JOIN author ca ON tag_meta.created_by = ca.id
@@ -129,9 +131,9 @@ public class Meta extends BaseMeta {
                     .map(row -> new FileMeta(
                             row.getString("file_name"),
                             row.get("created", INSTANT_TIMESTAMP),
-                            Author.build(row, "created_id", "created_name", "created_mail"),
+                            Author.build(row, "created_id", "created_name", "created_mail", "created_user"),
                             row.get("modified", INSTANT_TIMESTAMP),
-                            Author.build(row, "modified_id", "modified_name", "modified_mail")))
+                            Author.build(row, "modified_id", "modified_name", "modified_mail", "modified_user")))
                     .first()
                     .orElseGet(() -> new FileMeta("none", Instant.EPOCH, Author.NONE, Instant.EPOCH, Author.NONE));
         }

@@ -42,6 +42,7 @@ const tags = {
     install: {
         ...tagEntry,
         listed: true,
+        proposable: false,
         type: 'TEXT',
         pages: ['Run **krile** to install.', 'Then add a repository.'],
         image: null,
@@ -52,6 +53,7 @@ const tags = {
     welcome: {
         ...embedEntry,
         listed: true,
+        proposable: false,
         type: 'EMBED',
         pages: [JSON.stringify({content: 'Hello', embeds: [{title: 'Welcome aboard', description: 'Glad you are here.'}]})],
         image: null,
@@ -64,12 +66,17 @@ const tags = {
 const secretEntry = {...tagEntry, id: 13, tagId: 'hidden', tag: 'Hidden', identifier: unlisted.identifier, repositoryName: null}
 const secretTag = {...tags.install, ...secretEntry, listed: false, related: []}
 
+const onKrile = {...repository, id: 9, identifier: 'krile:krile/handbook', name: 'Handbook', tags: 1}
+const onKrileEntry = {...tagEntry, id: 14, identifier: onKrile.identifier, repositoryId: 9, repositoryName: onKrile.name}
+const onKrileTag = {...tags.install, ...onKrileEntry, proposable: true, related: [], link: 'https://krile.example/repositories/krile/krile/handbook/tags/install'}
+
 function detail(entry, listed) {
     return {
         repository: entry,
         platform: 'github',
         link: `https://github.com/${entry.identifier.split(':')[1]}`,
         listed,
+        proposable: entry.identifier.startsWith('krile:'),
         owners: [{id: '42', name: 'Nora', avatarUrl: 'https://cdn.example.com/avatar.png'}],
         invite: listed ? 'https://discord.gg/krile' : null,
     }
@@ -92,16 +99,19 @@ function route(url) {
     if (path === '/api/v1/repository') {
         if (identifier === repository.identifier) return [200, detail(repository, true)]
         if (identifier === unlisted.identifier) return [200, detail(unlisted, false)]
+        if (identifier === onKrile.identifier) return [200, detail(onKrile, true)]
         if (identifier === 'github:krile/broken') return [500, {code: 'internal'}]
         return [404, {code: 'not-found'}]
     }
     if (path === '/api/v1/repository/tags') {
         if (identifier === unlisted.identifier) return [200, [secretEntry]]
+        if (identifier === onKrile.identifier) return [200, [onKrileEntry]]
         const search = params.get('search')?.toLowerCase()
         return [200, [tagEntry, embedEntry].filter(tag => !search || tag.tag.toLowerCase().includes(search))]
     }
     if (path === '/api/v1/repository/tag') {
         if (identifier === unlisted.identifier && params.get('tag') === 'hidden') return [200, secretTag]
+        if (identifier === onKrile.identifier) return params.get('tag') === 'install' ? [200, onKrileTag] : [404, {code: 'not-found'}]
         const tag = identifier === repository.identifier ? tags[params.get('tag') ?? ''] : undefined
         return tag ? [200, tag] : [404, {code: 'not-found'}]
     }

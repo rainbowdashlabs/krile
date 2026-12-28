@@ -10,6 +10,7 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.util.Numbers;
+import de.chojo.sadu.queries.api.transaction.Transaction;
 import org.intellij.lang.annotations.Language;
 import org.jspecify.annotations.Nullable;
 
@@ -48,7 +49,7 @@ public class CategoryData {
     }
 
     private Category cache(Category category) {
-        categpryCache.put(category.id(), category);
+        Transaction.whenCommitted(() -> categpryCache.put(category.id(), category));
         return category;
     }
 

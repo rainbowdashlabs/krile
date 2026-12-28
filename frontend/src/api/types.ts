@@ -119,3 +119,83 @@ export type AdminRepository = components['schemas']['AdminRepository']
  * One page of the repositories of the instance.
  */
 export type AdminRepositoryPage = components['schemas']['AdminRepositoryPage']
+
+/**
+ * Who may find a Krile repository: everyone in the lists, everyone with its address, or only its owners.
+ */
+export type Visibility = components['schemas']['Visibility']
+
+/**
+ * Whether a tag is markdown text or an embed message.
+ */
+export type TagType = components['schemas']['TagType']
+
+/**
+ * A Discord user as Krile shows them, with name and avatar.
+ */
+export type DiscordUser = components['schemas']['Owner']
+
+/**
+ * The settings of a repository on Krile, as its owners edit them.
+ */
+export type KrileRepositorySettings = components['schemas']['KrileRepositorySettings']
+
+/**
+ * A repository on Krile with its settings.
+ */
+export type KrileRepository = components['schemas']['KrileRepository']
+
+/**
+ * A repository on Krile to create.
+ */
+export type NewKrileRepository = components['schemas']['NewKrileRepository']
+
+/**
+ * A tag on Krile as the editor edits it.
+ */
+export type KrileTagInput = components['schemas']['KrileTagInput']
+
+/**
+ * A tag on Krile at one of its revisions.
+ */
+export type KrileTagState = components['schemas']['KrileTagState']
+
+/**
+ * A tag on Krile in the list of its repository, at its latest revision.
+ */
+export type KrileTagEntry = components['schemas']['KrileTagEntry']
+
+/**
+ * A revision of a tag on Krile.
+ */
+export type KrileTagRevision = components['schemas']['KrileTagRevision']
+
+/**
+ * A checked tag as Discord would show it.
+ */
+export type KrileTagPreview = components['schemas']['KrileTagPreview']
+
+/**
+ * What a proposal does to its tag.
+ */
+export type ProposalKind = components['schemas']['ProposalKind']
+
+/**
+ * Where a proposal stands.
+ */
+export type ProposalStatus = components['schemas']['ProposalStatus']
+
+/**
+ * A proposed change to a tag of a repository on Krile, as its author sends it.
+ */
+export type ProposalInput = components['schemas']['ProposalInput']
+
+/**
+ * A proposal in a list.
+ */
+export type ProposalEntry = components['schemas']['ProposalEntry']
+
+/**
+ * A proposal with what its owners compare it against.
+ */
+export type ProposalReview = components['schemas']['ProposalReview']

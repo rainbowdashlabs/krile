@@ -55,6 +55,20 @@ public class Data {
     }
 
     /**
+     * Records that the content of a repository on Krile changed now, so guilds using it see the change at once. Writes
+     * the data row with an empty commit and branch if the repository has none yet.
+     */
+    public void changed() {
+        @Language("postgresql")
+        var upsert = """
+                INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
+                VALUES (?, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC', '', '')
+                ON CONFLICT(repository_id)
+                    DO UPDATE SET updated = excluded.updated""";
+        query(upsert).single(call().bind(repository.id())).insert();
+    }
+
+    /**
      * Retrieves the most recent information about the repository.
      *
      * @return the most recent repository data

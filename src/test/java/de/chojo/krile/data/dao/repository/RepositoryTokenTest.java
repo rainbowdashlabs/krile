@@ -103,7 +103,7 @@ class RepositoryTokenTest extends DatabaseTest {
         for (int id : new int[] {root.id(), sub}) {
             query("""
                             INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
-                            VALUES (?, now() - INTERVAL '2 hours', now() - INTERVAL '2 hours', 'abc', 'main')""").single(call().bind(id)).insert();
+                            VALUES (?, (now() AT TIME ZONE 'UTC') - INTERVAL '2 hours', (now() AT TIME ZONE 'UTC') - INTERVAL '2 hours', 'abc', 'main')""").single(call().bind(id)).insert();
         }
         assertEquals(List.of(URL), data().repositories().leastUpdated(60, 10, false));
 

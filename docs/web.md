@@ -16,8 +16,9 @@ Filter by category and language, and for repositories by platform and user.
 
 The page of a repository shows its description, owners, categories and tags.
 Its address contains the identifier, for example `/repositories/github/user/repo`.
-A repository that is not marked [public](repositories/meta.md#public) does not appear in Discover,
-but its page opens for anyone who knows the address.
+Only [public](repositories/meta.md#visibility) repositories appear in Discover.
+The page of an unlisted repository opens for anyone who knows its address.
+The page of a private repository opens only for its owners, after they log in.
 
 ## Logging in
 
@@ -60,8 +61,17 @@ the repository.
 Krile keeps only a hash of the token, so it shows the token once, right after creating it.
 Deleting a repository removes it with its tags from every server that uses it.
 The confirmation shows how many servers that are.
+The card of a [repository on Krile](repositories/krile.md) shows **Edit** in place of the update and token actions.
 
 This is the same as `/repo-owner` on Discord.
+
+## Repositories on Krile
+
+**New repository** under **My repositories** creates a repository that lives on Krile instead of in git.
+Its editor holds its settings, owners and tags, the proposals of other users and a download of its tags as git files.
+All of it is on [Repositories on Krile](repositories/krile.md).
+
+**My proposals** lists the changes you [proposed](repositories/krile.md#proposals) to repositories on Krile.
 
 ## Instance
 

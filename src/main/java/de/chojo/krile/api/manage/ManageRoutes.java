@@ -8,9 +8,11 @@ package de.chojo.krile.api.manage;
 
 import com.google.inject.Inject;
 import com.google.inject.Provider;
+import de.chojo.krile.api.ApiBodies;
 import de.chojo.krile.api.ApiError;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.ApiService;
+import de.chojo.krile.api.RequestTransaction;
 import de.chojo.krile.api.auth.AccessCheck;
 import de.chojo.krile.api.auth.GuildAccess;
 import de.chojo.krile.api.auth.GuildAccess.AdministratedGuild;
@@ -152,7 +154,7 @@ public class ManageRoutes implements ApiRoutes {
         routes.get(GUILDS, this::guilds, Role.USER);
         routes.get(GUILD, this::guild, Role.GUILD_ADMIN);
         routes.get(REPOSITORIES, this::repositories, Role.GUILD_ADMIN);
-        routes.post(REPOSITORIES, this::add, Role.GUILD_ADMIN);
+        routes.post(REPOSITORIES, this::add, Role.GUILD_ADMIN, RequestTransaction.SKIP);
         routes.put(ORDER, this::order, Role.GUILD_ADMIN);
         routes.delete(REPOSITORY, this::remove, Role.GUILD_ADMIN);
         routes.post(UPDATE, this::update, Role.GUILD_ADMIN);
@@ -229,7 +231,7 @@ public class ManageRoutes implements ApiRoutes {
             })
     private void add(Context ctx) throws IOException {
         Guild guild = botGuild(ctx);
-        AddRepository body = body(ctx, AddRepository.class);
+        AddRepository body = ApiBodies.read(ctx, AddRepository.class);
         Identifier identifier = identifierOf(body.source());
         TagGuild tagGuild = guilds.guild(guild);
         ctx.status(HttpStatus.OK).contentType(NDJSON);
@@ -261,7 +263,7 @@ public class ManageRoutes implements ApiRoutes {
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = RepositoryOrder.class), required = true),
             responses = {@OpenApiResponse(status = "204"), @OpenApiResponse(status = "400")})
     private void order(Context ctx) {
-        List<Integer> repositories = body(ctx, RepositoryOrder.class).repositories();
+        List<Integer> repositories = ApiBodies.read(ctx, RepositoryOrder.class).repositories();
         if (repositories == null || !manage.order(botGuild(ctx).getIdLong(), repositories)) {
             throw new Refusal(RefusalCode.BAD_REQUEST);
         }
@@ -298,6 +300,7 @@ public class ManageRoutes implements ApiRoutes {
             responses = {
                 @OpenApiResponse(status = "202"),
                 @OpenApiResponse(status = "404"),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ApiError.class)),
                 @OpenApiResponse(status = "429", content = @OpenApiContent(from = ApiError.class))
             })
     private void update(Context ctx) {
@@ -321,7 +324,7 @@ public class ManageRoutes implements ApiRoutes {
     private void setReportChannel(Context ctx) {
         Guild guild = botGuild(ctx);
         GuildMessageChannel channel =
-                channelOf(guild, body(ctx, ReportChannel.class).channelId());
+                channelOf(guild, ApiBodies.read(ctx, ReportChannel.class).channelId());
         settings.reportChannel(channel);
         ctx.status(HttpStatus.NO_CONTENT);
     }
@@ -413,12 +416,6 @@ public class ManageRoutes implements ApiRoutes {
      * @param <T>  the type of the body
      * @return the body
      */
-    private <T> T body(Context ctx, Class<T> type) {
-        T body = json.readValue(ctx.body(), type);
-        if (body == null) throw new Refusal(RefusalCode.BAD_REQUEST);
-        return body;
-    }
-
     private static long guildId(Context ctx) {
         return ctx.pathParamAsClass(AccessCheck.GUILD_PARAM, Long.class).get();
     }

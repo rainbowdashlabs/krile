@@ -8,6 +8,7 @@ package de.chojo.krile.api;
 
 import de.chojo.krile.api.owner.RefreshHandler;
 import de.chojo.krile.api.owner.RefreshRoutes;
+import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import io.javalin.Javalin;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class ApiServiceTest {
+class ApiServiceTest extends DatabaseTest {
     private Javalin server;
     private HttpClient client;
 

@@ -11,6 +11,7 @@ import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.sadu.mapper.wrapper.Row;
 import org.intellij.lang.annotations.Language;
 
@@ -30,10 +31,11 @@ public class GuildRepository extends Repository {
             String url,
             String identifier,
             String directory,
+            Source source,
             Configuration configuration,
             CategoryData categories,
             AuthorData authors) {
-        super(id, url, identifier, directory, configuration, categories, authors);
+        super(id, url, identifier, directory, source, configuration, categories, authors);
         this.guild = guild;
         this.priority = priority;
     }
@@ -48,6 +50,7 @@ public class GuildRepository extends Repository {
                 row.getString("url"),
                 row.getString("identifier"),
                 row.getString("directory"),
+                Source.valueOf(row.getString("source")),
                 configuration,
                 categories,
                 authors);

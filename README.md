@@ -1,7 +1,7 @@
 # Krile
 
 Krile is a Discord bot to manage publicly provided tags.
-Those tags are provided by git repositories.
+Those tags are provided by git repositories, or by repositories edited on Krile's web interface.
 
 Servers can import the repositories they need and make the tags inside them available to their community.
 
@@ -9,6 +9,8 @@ Documentation: https://docs.chojo.dev/krile
 
 - [Importing an existing repository](https://docs.chojo.dev/krile/repositories/add)
 - [Setting up a repository](https://docs.chojo.dev/krile/repositories/create)
+- [Repositories on Krile](https://docs.chojo.dev/krile/repositories/krile): create and edit tags on the web, take
+  proposals from users and move to git at any time
 - [Setting up a tag](https://docs.chojo.dev/krile/tags)
 
 ## Use it

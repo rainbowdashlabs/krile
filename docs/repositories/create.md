@@ -7,6 +7,8 @@ sidebar_label: Create
 
 Repositories contain tags. One git repository can contain multiple Krile repositories.
 
+To write tags on the web without git, create a [repository on Krile](krile.md) instead.
+
 ## Setting up a repository
 
 To enable krile for a repository you need to add a `krile.yml` or `krile.yaml` in your project.

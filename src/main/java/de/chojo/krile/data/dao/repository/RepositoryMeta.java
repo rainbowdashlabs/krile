@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param name        display name
  * @param description description
- * @param publicRepo  whether the repository asks to be public
+ * @param visibility  who finds and imports the repository
  * @param visible     whether the repository is public and complete enough to be listed
  * @param language    language of the tags
  * @param guild       id of the Discord guild responsible for the repository, or null
@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 public record RepositoryMeta(
         String name,
         String description,
-        boolean publicRepo,
+        Visibility visibility,
         boolean visible,
         String language,
         @Nullable Long guild,

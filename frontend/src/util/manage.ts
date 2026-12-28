@@ -113,11 +113,17 @@ const REFUSAL_TEXTS: Readonly<Record<string, string>> = {
     'repository-parsing': 'manage.refusal.repositoryParsing',
     'repository-import': 'manage.refusal.repositoryImport',
     'repository-not-added': 'manage.refusal.repositoryNotAdded',
+    'repository-current': 'manage.refusal.repositoryCurrent',
     'update-cooldown': 'manage.refusal.updateCooldown',
     'report-channel-permissions': 'manage.refusal.reportChannelPermissions',
     'not-found': 'manage.refusal.notFound',
     'api-disabled': 'manage.refusal.apiDisabled',
     'token-none': 'manage.refusal.tokenNone',
+    'invalid-fields': 'manage.refusal.invalidFields',
+    'tag-changed': 'manage.refusal.tagChanged',
+    'rate-limited': 'manage.refusal.rateLimited',
+    'proposal-limit': 'manage.refusal.proposalLimit',
+    'proposal-closed': 'manage.refusal.proposalClosed',
 }
 
 /**

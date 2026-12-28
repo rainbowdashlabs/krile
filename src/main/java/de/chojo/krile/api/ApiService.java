@@ -118,7 +118,7 @@ public class ApiService {
      * Creates the server with its routes, without starting it.
      *
      * @param areas  the route areas
-     * @param access the check that runs before every matched route
+     * @param access the check that runs before every matched route, before its transaction begins
      * @return the server
      */
     public static Javalin create(Set<ApiRoutes> areas, Handler access) {
@@ -126,6 +126,8 @@ public class ApiService {
             config.jsonMapper(new JavalinJackson3(JSON, false));
             ApiErrors.register(config.routes);
             config.routes.beforeMatched(access);
+            config.routes.beforeMatched(RequestTransaction::begin);
+            config.routes.after(RequestTransaction::end);
             config.routes.get(OPENAPI_PATH, ApiService::description, Role.ANYONE);
             areas.forEach(area -> area.register(config.routes));
         });

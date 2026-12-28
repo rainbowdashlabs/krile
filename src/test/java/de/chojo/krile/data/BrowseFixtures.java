@@ -7,6 +7,7 @@
 package de.chojo.krile.data;
 
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
@@ -45,7 +46,7 @@ public final class BrowseFixtures {
      * @return the repository
      */
     public static Repository listed(String repo, String name, String language, String... categories) {
-        return repository(repo, name, true, language, categories);
+        return repository(repo, name, Visibility.PUBLIC, language, categories);
     }
 
     /**
@@ -55,7 +56,17 @@ public final class BrowseFixtures {
      * @return the repository
      */
     public static Repository unlisted(String repo) {
-        return repository(repo, repo, false, "English");
+        return repository(repo, repo, Visibility.UNLISTED, "English");
+    }
+
+    /**
+     * Stores a repository whose page only its owners see.
+     *
+     * @param repo name of the repository on the platform
+     * @return the repository
+     */
+    public static Repository hidden(String repo) {
+        return repository(repo, repo, Visibility.PRIVATE, "English");
     }
 
     /**
@@ -130,12 +141,16 @@ public final class BrowseFixtures {
     }
 
     private static Repository repository(
-            String repo, String name, boolean publicRepo, String language, String... categories) {
+            String repo, String name, Visibility visibility, String language, String... categories) {
         int id = DatabaseTest.insertRepository(repo);
         query("""
-                        INSERT INTO repository_meta(repository_id, name, description, public_repo, language)
+                        INSERT INTO repository_meta(repository_id, name, description, visibility, language)
                         VALUES (?, ?, 'Tags about ' || ?, ?, ?)""")
-                .single(call().bind(id).bind(name).bind(name).bind(publicRepo).bind(language))
+                .single(call().bind(id)
+                        .bind(name)
+                        .bind(name)
+                        .bind(visibility.name())
+                        .bind(language))
                 .insert();
         query("""
                         INSERT INTO repository_data(repository_id, updated, checked, commit, branch)

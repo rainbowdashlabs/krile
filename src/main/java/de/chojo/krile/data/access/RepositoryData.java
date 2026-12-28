@@ -9,6 +9,7 @@ package de.chojo.krile.data.access;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.data.util.CompletedCategory;
 import de.chojo.krile.data.util.CompletedRepository;
@@ -57,7 +58,7 @@ public class RepositoryData {
     public Optional<Repository> byIdentifier(String identifier) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE identifier = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE identifier = ?""";
         return query(query)
                 .single(call().bind(identifier))
                 .map(this::buildRepository)
@@ -73,7 +74,7 @@ public class RepositoryData {
     public Optional<Repository> byId(int id) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE id = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE id = ?""";
         return query(query).single(call().bind(id)).map(this::buildRepository).first();
     }
 
@@ -126,7 +127,7 @@ public class RepositoryData {
     public List<Repository> byUrl(String url) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE url = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE url = ?""";
         return query(query).single(call().bind(url)).map(this::buildRepository).all();
     }
 
@@ -139,7 +140,7 @@ public class RepositoryData {
     public Optional<Repository> byIdentifier(Identifier identifier) {
         @Language("postgresql")
         var query = """
-                SELECT id, url, identifier, directory FROM repository WHERE identifier = ?""";
+                SELECT id, url, identifier, directory, source FROM repository WHERE identifier = ?""";
         return query(query)
                 .single(call().bind(identifier.toString()))
                 .map(this::buildRepository)
@@ -198,7 +199,7 @@ public class RepositoryData {
                 INSERT INTO repository(url, platform, name, repo, path, directory) VALUES(?, ?, ?, ?, ?, ?)
                     ON CONFLICT(platform, name, repo, coalesce(path, ''))
                     DO NOTHING
-                RETURNING id, url, identifier, directory;
+                RETURNING id, url, identifier, directory, source;
                 """;
         return query(query)
                 .single(call().bind(repository.url())
@@ -207,6 +208,59 @@ public class RepositoryData {
                         .bind(id.repo())
                         .bind(id.path())
                         .bind(conf.directory()))
+                .map(this::buildRepository)
+                .first();
+    }
+
+    /**
+     * Holds the namespace for the rest of the transaction, so the namespace is checked and claimed by one creation at
+     * a time.
+     *
+     * @param namespace the namespace
+     * @param userId    the user who wants to create a repository in it
+     * @return whether the user may create a repository in the namespace
+     */
+    public boolean claimNamespace(String namespace, long userId) {
+        query("SELECT 1 FROM pg_advisory_xact_lock(hashtext('krile-namespace:' || ?))")
+                .single(call().bind(namespace))
+                .map(row -> row.getInt(1))
+                .first();
+        @Language("postgresql")
+        var select = """
+                SELECT
+                    NOT exists(SELECT 1 FROM repository WHERE source = 'KRILE' AND name = ?)
+                        OR exists(SELECT 1
+                                  FROM repository r
+                                      JOIN repository_owner o ON o.repository_id = r.id
+                                  WHERE r.source = 'KRILE' AND r.name = ? AND o.user_id = ?) AS allowed""";
+        return query(select)
+                .single(call().bind(namespace).bind(namespace).bind(userId))
+                .map(row -> row.getBoolean("allowed"))
+                .first()
+                .orElse(false);
+    }
+
+    /**
+     * Creates a repository that lives on Krile, without its settings.
+     *
+     * @param namespace the namespace
+     * @param name      the name within the namespace
+     * @param url       the address of its page in the web interface
+     * @return the repository, or empty if the namespace already holds one with this name
+     */
+    public Optional<Repository> createKrile(String namespace, String name, String url) {
+        @Language("postgresql")
+        var query = """
+                INSERT INTO repository(url, platform, name, repo, source) VALUES(?, ?, ?, ?, 'KRILE')
+                    ON CONFLICT(platform, name, repo, coalesce(path, ''))
+                    DO NOTHING
+                RETURNING id, url, identifier, directory, source;
+                """;
+        return query(query)
+                .single(call().bind(url)
+                        .bind(Source.KRILE_PLATFORM)
+                        .bind(namespace)
+                        .bind(name))
                 .map(this::buildRepository)
                 .first();
     }
@@ -287,15 +341,17 @@ public class RepositoryData {
     }
 
     /**
-     * Returns a random repository from the database.
+     * Returns a random repository among those listed in discovery.
      *
-     * @return an Optional containing the randomly selected Repository, if available. If no repositories are found, an empty Optional is returned.
+     * @return the repository, empty when no repository is listed
      */
     public Optional<Repository> random() {
         @Language("postgresql")
         var select = """
-                SELECT id, url, identifier, directory
-                FROM repository
+                SELECT r.id, r.url, r.identifier, r.directory, r.source
+                FROM repository r
+                         JOIN repository_meta rm ON rm.repository_id = r.id
+                WHERE rm.public
                 ORDER BY random()
                 LIMIT 1""";
 
@@ -324,7 +380,7 @@ public class RepositoryData {
                              FROM repository_category
                              WHERE category_id = ?
                                 OR ? IS NULL)
-                SELECT r.id, url, identifier, directory
+                SELECT r.id, url, identifier, directory, source
                 FROM categories c
                          LEFT JOIN repository r ON c.repository_id = r.id
                          LEFT JOIN repository_meta rm ON r.id = rm.repository_id

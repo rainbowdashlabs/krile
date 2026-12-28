@@ -9,12 +9,11 @@ package de.chojo.krile.api.auth;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import de.chojo.krile.data.dao.WebSession;
+import de.chojo.krile.service.Administrators;
 import dev.chojo.aether.discordoauth.pojo.DiscordGuild;
 import dev.chojo.aether.discordoauth.service.DiscordClient;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.sharding.ShardManager;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -102,7 +101,7 @@ public class GuildAccess {
         boolean listed = loginGuilds(session).stream()
                 .anyMatch(entry -> entry.id().equals(Long.toString(guildId)) && administrates(entry));
         if (!listed) return false;
-        return !write || isAdministrator(guild.get(), session.userId());
+        return !write || Administrators.isAdministrator(guild.get(), session.userId());
     }
 
     private List<DiscordGuild> loginGuilds(WebSession session) {
@@ -119,15 +118,6 @@ public class GuildAccess {
             return Optional.ofNullable(shardManager.get().getGuildById(id));
         } catch (NumberFormatException e) {
             return Optional.empty();
-        }
-    }
-
-    private static boolean isAdministrator(Guild guild, long userId) {
-        try {
-            Member member = guild.retrieveMemberById(userId).complete();
-            return member.hasPermission(Permission.ADMINISTRATOR);
-        } catch (ErrorResponseException e) {
-            return false;
         }
     }
 

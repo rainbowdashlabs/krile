@@ -9,6 +9,7 @@ package de.chojo.krile.api.publicapi;
 import com.google.inject.Inject;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.auth.Role;
+import de.chojo.krile.api.auth.Sessions;
 import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.BrowseData.RepositorySearch;
 import de.chojo.krile.data.access.BrowseData.Suggestion;
@@ -20,11 +21,14 @@ import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.RepositoryMeta;
+import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.service.Ownership;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
+import de.chojo.krile.service.krile.ProposalService;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -95,14 +99,23 @@ public class BrowseRoutes implements ApiRoutes {
     private final RepositoryData repositories;
     private final CategoryData categories;
     private final OwnerDirectory owners;
+    private final Sessions sessions;
+    private final Ownership ownership;
 
     @Inject
     public BrowseRoutes(
-            BrowseData browse, RepositoryData repositories, CategoryData categories, OwnerDirectory owners) {
+            BrowseData browse,
+            RepositoryData repositories,
+            CategoryData categories,
+            OwnerDirectory owners,
+            Sessions sessions,
+            Ownership ownership) {
         this.browse = browse;
         this.repositories = repositories;
         this.categories = categories;
         this.owners = owners;
+        this.sessions = sessions;
+        this.ownership = ownership;
     }
 
     @Override
@@ -178,7 +191,7 @@ public class BrowseRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void repository(Context ctx) {
-        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        Repository repository = viewable(ctx);
         BrowseData.RepositorySummary summary =
                 browse.repository(repository.id()).orElseThrow(BrowseRoutes::notFound);
         RepositoryMeta meta = repository.meta().get();
@@ -187,6 +200,7 @@ public class BrowseRoutes implements ApiRoutes {
                 repository.identifier().platform(),
                 repository.link(),
                 meta.visible(),
+                ProposalService.takesProposals(repository),
                 owners.owners(repository.meta().owners().all()),
                 meta.invite()));
     }
@@ -206,7 +220,7 @@ public class BrowseRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void repositoryTags(Context ctx) {
-        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        Repository repository = viewable(ctx);
         ctx.json(browse.repositoryTags(repository.id(), ctx.queryParam("search")).stream()
                 .map(TagEntry::of)
                 .toList());
@@ -255,7 +269,7 @@ public class BrowseRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void tag(Context ctx) {
-        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        Repository repository = viewable(ctx);
         String tagId = ctx.queryParam("tag");
         if (tagId == null || tagId.isBlank()) throw notFound();
         Tag tag = repository.tags().byTagId(tagId).orElseThrow(BrowseRoutes::notFound);
@@ -267,6 +281,7 @@ public class BrowseRoutes implements ApiRoutes {
                 repository.identifier().toString(),
                 repositoryMeta.name(),
                 repositoryMeta.visible(),
+                ProposalService.takesProposals(repository),
                 meta.tagMeta().type(),
                 tag.paged(),
                 meta.tagMeta().image(),
@@ -315,6 +330,20 @@ public class BrowseRoutes implements ApiRoutes {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The repository the request names, as long as its caller may see it: a private repository only shows to its
+     * owners and to the owners of this instance, and is not found for anyone else.
+     */
+    private Repository viewable(Context ctx) {
+        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        if (repository.meta().visibility() != Visibility.PRIVATE) return repository;
+        boolean owner = sessions.current(ctx)
+                .map(session -> ownership.mayManage(repository, session.userId()))
+                .orElse(false);
+        if (!owner) throw notFound();
+        return repository;
     }
 
     private Repository repository(@Nullable String identifier) {
@@ -410,6 +439,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param platform   name of the platform it is hosted on
      * @param link       its address on the platform
      * @param listed     whether searches list it
+     * @param proposable whether it takes proposed changes to its tags
      * @param owners     the owners Discord knows
      * @param invite     invite to its community server, null if it sets none
      */
@@ -418,6 +448,7 @@ public class BrowseRoutes implements ApiRoutes {
             String platform,
             String link,
             boolean listed,
+            boolean proposable,
             List<Owner> owners,
             @Nullable String invite) {}
 
@@ -490,6 +521,7 @@ public class BrowseRoutes implements ApiRoutes {
      * @param repositoryId   id of its repository
      * @param identifier     identifier of its repository
      * @param repositoryName display name of its repository, null if the repository sets none
+     * @param proposable     whether its repository takes proposed changes to its tags
      * @param type           {@code TEXT} for markdown, {@code EMBED} for an embed message as JSON
      * @param pages          the pages; a tag that is not paged has one
      * @param image          address of the image shown with the tag, null if it has none
@@ -506,6 +538,7 @@ public class BrowseRoutes implements ApiRoutes {
             String identifier,
             @Nullable String repositoryName,
             boolean listed,
+            boolean proposable,
             TagType type,
             List<String> pages,
             @Nullable String image,

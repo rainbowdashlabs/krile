@@ -155,7 +155,11 @@ public class AdminRoutes implements ApiRoutes {
             methods = HttpMethod.POST,
             tags = {"Admin"},
             pathParams = {@OpenApiParam(name = AccessCheck.REPOSITORY_PARAM, type = Integer.class, required = true)},
-            responses = {@OpenApiResponse(status = "202"), @OpenApiResponse(status = "404")})
+            responses = {
+                @OpenApiResponse(status = "202"),
+                @OpenApiResponse(status = "404"),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ApiError.class))
+            })
     private void update(Context ctx) {
         repositories.forceUpdate(repository(ctx));
         ctx.status(HttpStatus.ACCEPTED);

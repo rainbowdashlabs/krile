@@ -10,6 +10,7 @@ import de.chojo.krile.api.ApiService;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.Links;
 import de.chojo.krile.configuration.elements.WebTheme;
+import de.chojo.krile.data.DatabaseTest;
 import io.javalin.Javalin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class InstanceRoutesTest {
+class InstanceRoutesTest extends DatabaseTest {
     private final HttpClient client = HttpClient.newHttpClient();
     private Javalin server;
 

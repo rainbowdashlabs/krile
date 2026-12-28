@@ -17,6 +17,7 @@ import java.util.List;
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -55,6 +56,18 @@ class OwnerServiceTest extends DatabaseTest {
         assertTrue(owners.managed(OWNER, repository.id()).isPresent());
         assertTrue(owners.managed(STRANGER, repository.id()).isEmpty());
         assertTrue(owners.managed(OWNER, repository.id() + 1).isEmpty());
+    }
+
+    @Test
+    void aRepositoryOnKrileGetsNoToken() {
+        Repository repository = data().repositories()
+                .byId(insertKrileRepository("krile", "docs"))
+                .orElseThrow();
+
+        Refusal refusal = assertThrows(Refusal.class, () -> owners.createToken(repository));
+
+        assertEquals(RefusalCode.REPOSITORY_CURRENT, refusal.code());
+        assertFalse(data().repositories().tokenMatches(repository.id(), ""));
     }
 
     @Test

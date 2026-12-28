@@ -12,7 +12,7 @@ It also allows to control the import process to some extent.
 name: "My repository"
 description: "Cool repository"
 category: ["tips", "java", "discord"]
-public: true
+visibility: public
 language: en
 directory: tags
 include: ["included_tag"]
@@ -44,15 +44,24 @@ A meaningful description what people can expect to find in this repository.
 
 A list of categories of the tags this repository contains
 
-### public
+### visibility
 
-**type:** `boolean`
+**type:** `public`, `unlisted` or `private`
 
-Mark this repository as public.
-This will make it appear in the [discovery](../features/discovery.md).
-To appear in the discovery you also need to define a name, description and set a language.
+**default:** `unlisted`
 
-People can still import your repository via the identifier or url even if your repository is not marked as public.
+Who finds and imports your repository.
+
+- `public`: the repository appears in the [discovery](../features/discovery.md), and every server can import it.
+  To appear there it also needs a name, a description and a language.
+- `unlisted`: the repository does not appear in the discovery. Every server can still import it through its
+  identifier or URL.
+- `private`: the repository does not appear in the discovery, and its page on the web is shown only to its
+  [owners](#owners). Only a server where one of its owners is an administrator can import it. Krile refuses it for
+  any other server as if the repository did not exist.
+
+The older `public: true` still works and stands for `public`, and `public: false` for `unlisted`. When both keys are
+set, `visibility` is used.
 
 ### language
 

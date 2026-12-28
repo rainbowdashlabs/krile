@@ -131,6 +131,7 @@ public class OwnerRoutes implements ApiRoutes {
             responses = {
                 @OpenApiResponse(status = "202"),
                 @OpenApiResponse(status = "404"),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ApiError.class)),
                 @OpenApiResponse(status = "429", content = @OpenApiContent(from = ApiError.class))
             })
     private void update(Context ctx) {
@@ -148,7 +149,8 @@ public class OwnerRoutes implements ApiRoutes {
             pathParams = {@OpenApiParam(name = AccessCheck.REPOSITORY_PARAM, type = Integer.class, required = true)},
             responses = {
                 @OpenApiResponse(status = "201", content = @OpenApiContent(from = CreatedToken.class)),
-                @OpenApiResponse(status = "404")
+                @OpenApiResponse(status = "404"),
+                @OpenApiResponse(status = "409", content = @OpenApiContent(from = ApiError.class))
             })
     private void createToken(Context ctx) {
         OwnerService.CreatedToken token = owners.createToken(managed(ctx));

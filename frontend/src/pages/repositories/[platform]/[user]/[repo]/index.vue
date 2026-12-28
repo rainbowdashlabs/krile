@@ -7,11 +7,14 @@
 import {refDebounced} from '@vueuse/core'
 import type {RepositoryDetail, TagEntry} from '~/api/types'
 import {pageFailureStatus, plainText, previewText, repositoryTitle} from '~/util/browse'
+import {proposalRoute} from '~/util/krile'
 
 /**
  * A repository with its details, owners and tags. The page is addressed by the repository's identifier, listed in the
- * directory or not, so a link shared from Discord always opens while an unlisted repository cannot be found by
- * counting. "Use on your server" opens server management with the repository picked.
+ * directory or not, so a link shared from Discord opens while an unlisted repository cannot be found by counting. A
+ * private repository opens only for its owners; the backend treats it as unknown for everyone else. "Use on your
+ * server" opens server management with the repository picked. A repository on Krile that takes proposals offers
+ * to propose a new tag to its owners.
  */
 const {t} = useI18n()
 const identifier = useRepositoryAddress()
@@ -50,7 +53,10 @@ useSeoMeta({
     <div v-if="detail && repository" class="space-y-8">
       <BrowseRepositoryFacts :detail="detail"/>
       <section class="space-y-3">
-        <SectionHeader>{{ t('browse.tags') }}</SectionHeader>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <SectionHeader>{{ t('browse.tags') }}</SectionHeader>
+          <AppLink v-if="detail.proposable" :href="proposalRoute(repository.identifier, 'CREATE')" :icon="['fas', 'plus']" data-testid="repository-propose">{{ t('repository.proposeTag') }}</AppLink>
+        </div>
         <SearchInput v-model="search" :placeholder="t('repository.searchTags')" data-testid="repository-tag-search"/>
         <AsyncSection
             :loading="tagsPending && !tags.length"

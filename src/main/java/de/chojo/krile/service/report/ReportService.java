@@ -10,6 +10,7 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import de.chojo.krile.core.Bot;
 import de.chojo.krile.data.access.GuildData;
+import de.chojo.krile.data.access.ProposalData.ProposalKind;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.RelatedTagWarning;
 import de.chojo.krile.util.Texts;
@@ -75,6 +76,33 @@ public class ReportService {
         if (!post(repository, texts -> warnings(repository, warnings, texts))) {
             log.info("Left out related tags of {}: {}", repository.identifier(), warnings);
         }
+    }
+
+    /**
+     * Posts a new proposal for one of the repository's tags, so its owners can review it.
+     *
+     * @param repository the repository
+     * @param kind       what the proposal does
+     * @param tagKey     the id of the tag
+     * @param author     the name of the user who proposes it
+     * @param review     the address of its review page
+     */
+    public void proposed(Repository repository, ProposalKind kind, String tagKey, String author, String review) {
+        post(
+                repository,
+                texts -> new EmbedBuilder()
+                        .setAuthor(repository.identifier().toString(), repository.link())
+                        .setTitle(texts.get(
+                                switch (kind) {
+                                    case CREATE -> "embeds-report-proposal-create";
+                                    case UPDATE -> "embeds-report-proposal-update";
+                                    case DELETE -> "embeds-report-proposal-delete";
+                                },
+                                entry("tag", tagKey)))
+                        .setDescription(texts.get("embeds-report-proposal-by", entry("author", author)))
+                        .addField(texts.get("embeds-report-proposal-review"), review, false)
+                        .setColor(Colors.Pastel.BLUE)
+                        .build());
     }
 
     private boolean post(Repository repository, Function<Texts, MessageEmbed> embed) {

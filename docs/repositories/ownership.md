@@ -7,11 +7,13 @@ sidebar_label: Ownership
 
 The people listed under [`owners`](meta.md#owners) in your `krile.yml` own the repository.
 Whoever can change the `krile.yml` decides who the owners are, so there is nothing else to verify.
+The owners of a [repository on Krile](krile.md) are set in its editor instead.
 
 Owners use the `/repo-owner` commands.
 They work in servers and in direct messages with Krile, and only you see what they show.
 The repository option only offers repositories you own.
 Besides deleting a repository, owners create [API tokens](api.md) with `/repo-owner token`.
+A repository on Krile needs no token, as it is always current.
 
 The owners of a Krile instance can manage every repository on it.
 

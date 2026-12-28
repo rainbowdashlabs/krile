@@ -10,6 +10,7 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Data;
+import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.service.report.ReportService;
 import de.chojo.krile.service.report.StatusChange;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +48,19 @@ class RepoUpdateServiceTest {
         Repository repository = mock(Repository.class);
         when(repository.url()).thenReturn(URL);
         service.schedule(repository);
+    }
+
+    @Test
+    void neverQueuesARepositoryOnKrile() {
+        Repository krile = mock(Repository.class);
+        when(krile.url()).thenReturn("https://krile.example/repositories/krile/krile/docs");
+        when(krile.source()).thenReturn(Source.KRILE);
+
+        service.schedule(krile);
+        service.run();
+        service.run();
+
+        verify(repositories, never()).byUrl("https://krile.example/repositories/krile/krile/docs");
     }
 
     @Test
