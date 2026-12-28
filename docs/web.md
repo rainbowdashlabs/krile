@@ -20,6 +20,22 @@ Only [public](repositories/meta.md#visibility) repositories appear in Discover.
 The page of an unlisted repository opens for anyone who knows its address.
 The page of a private repository opens only for its owners, after they log in.
 
+## Tag editor
+
+**Editor** in the header opens the tag editor for tags kept in git.
+It needs no login and saves nothing.
+It has the editors and previews of [repositories on Krile](repositories/krile.md#tags): text with its pages, and
+[embed](tags/embed.md) and [components](tags/components.md) tags as blocks or JSON, checked against the rules of the
+import while you write.
+
+**Tag file** below shows the finished file, its [meta](tags/meta.md) followed by the content.
+**Copy file** copies it, to save under its id in the tag directory of your repository.
+The editor marks what the import would drop or refuse, such as a line of only `---` in the content.
+
+The page of a tag from git offers **Open in editor**, which opens that tag as Krile shows it.
+Krile keeps the finished pages of a text tag, not the file they came from, so such a tag opens with its markdown
+already enhanced and with `enhanceMarkdown: false`.
+
 ## Logging in
 
 **Log in with Discord** opens Discord's authorization page.

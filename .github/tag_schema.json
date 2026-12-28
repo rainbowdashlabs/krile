@@ -48,14 +48,23 @@
                     "description": "Type of the tag",
                     "type": "string",
                     "enum": [
+                        "TEXT",
                         "EMBED",
-                        "TEXT"
+                        "COMPONENTS"
                     ]
                 },
                 "enhanceMarkdown": {
                     "type": "boolean",
                     "default": true,
                     "description": "Convert GitHub markdown to a more compact Discord markdown representation.\nDefault is true"
+                },
+                "related": {
+                    "type": "array",
+                    "maxItems": 25,
+                    "description": "The ids of other tags of the same repository, offered in a menu below the tag. At most 25.",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "$schema": {
                     "type": "string",

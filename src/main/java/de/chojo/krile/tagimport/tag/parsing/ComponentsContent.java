@@ -9,6 +9,8 @@ package de.chojo.krile.tagimport.tag.parsing;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import net.dv8tion.jda.api.components.Component;
 import net.dv8tion.jda.api.components.MessageTopLevelComponentUnion;
+import net.dv8tion.jda.api.components.mediagallery.MediaGallery;
+import net.dv8tion.jda.api.components.section.Section;
 import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.tree.MessageComponentTree;
 import net.dv8tion.jda.api.components.utils.ComponentDeserializer;
@@ -30,7 +32,8 @@ import java.util.stream.Collectors;
  * media galleries, separators and action rows of link buttons. Interactive buttons and select menus are refused, as
  * Krile cannot answer them, and files, as Krile hosts none. A message holds {@value #MAX_COMPONENTS} components and
  * {@value #MAX_TEXT} characters of text; Krile's own row of info and delete buttons takes {@value #OWN_ROW} of the
- * components, and the menu of related tags another {@value #RELATED_ROW}.
+ * components, and the menu of related tags another {@value #RELATED_ROW}. A section holds at most three texts, an
+ * action row five buttons and a media gallery ten items, as Discord takes no more.
  */
 public final class ComponentsContent {
     /**
@@ -51,6 +54,7 @@ public final class ComponentsContent {
     public static final int RELATED_ROW = 2;
 
     private static final int LINK_STYLE = 5;
+    private static final int ROW_BUTTONS = 5;
     private static final Map<Integer, String> ALLOWED = Map.of(
             Component.Type.ACTION_ROW.getKey(), "action row",
             Component.Type.BUTTON.getKey(), "button",
@@ -200,6 +204,17 @@ public final class ComponentsContent {
         return array.getObject(index);
     }
 
+    private static void limit(DataObject component, String key, int max, String path, String what)
+            throws InvalidComponents {
+        int count =
+                component.isType(key, DataType.ARRAY) ? component.getArray(key).length() : 0;
+        if (count == 0) throw new InvalidComponents(Problem.INVALID, "%s holds no %s.".formatted(path, what));
+        if (count > max) {
+            throw new InvalidComponents(
+                    Problem.TOO_MANY, "%s holds %d %s, but at most %d fit.".formatted(path, count, what, max));
+        }
+    }
+
     private static void check(DataObject component, String path) throws InvalidComponents {
         int type = component.getInt("type", -1);
         if (!ALLOWED.containsKey(type)) {
@@ -213,6 +228,11 @@ public final class ComponentsContent {
                     Problem.INVALID,
                     "%s is a button that is not a link. Krile allows link buttons only.".formatted(path));
         }
+        if (type == Component.Type.SECTION.getKey())
+            limit(component, "components", Section.MAX_COMPONENTS, path, "texts");
+        if (type == Component.Type.ACTION_ROW.getKey()) limit(component, "components", ROW_BUTTONS, path, "buttons");
+        if (type == Component.Type.MEDIA_GALLERY.getKey())
+            limit(component, "items", MediaGallery.MAX_ITEMS, path, "items");
         if (component.isType("components", DataType.ARRAY)) {
             DataArray children = component.getArray("components");
             for (int i = 0; i < children.length(); i++) {

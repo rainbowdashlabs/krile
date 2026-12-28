@@ -13,7 +13,8 @@ type: EMBED
 }
 ```
 
-After that you just paste the output of an embed generator like [this one](https://glitchii.github.io/embedbuilder/).
+The easiest way to write one is the [tag editor](https://docs.chojo.dev/krile/web#tag-editor) of the web interface.
+It builds the embeds as blocks, shows them as Discord does, and copies the finished tag file.
 
 [Example](https://github.com/rainbowdashlabs/krile/blob/main/tags/embed_tag.md)
 

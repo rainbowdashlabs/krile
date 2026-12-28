@@ -48,7 +48,8 @@ She has **[paginated tags](tags/paginated.md)**, allowing you to create tags whi
 This will happen automatically if your tag gets to long, but surely you can set your own page markers.
 
 Additionally, Krile supports **[embedded tags](tags/embed.md)**, allowing you to use embeds represented as json to post
-a tag.
+a tag, and **[components tags](tags/components.md)**, which use Discord's Components V2 for messages with containers,
+sections, images and link buttons.
 
 ## The Name
 

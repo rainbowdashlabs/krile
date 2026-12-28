@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -70,6 +71,32 @@ class ComponentsContentTest {
         assertEquals(Problem.INVALID, problem(select, false));
         assertEquals(Problem.INVALID, problem(file, false));
         assertEquals(Problem.INVALID, problem(nestedButton, false));
+    }
+
+    @Test
+    void sectionsRowsAndGalleriesHoldNoMoreThanDiscordTakes() {
+        String button = "{\"type\": 2, \"style\": 5, \"label\": \"A\", \"url\": \"https://a.example\"}";
+        String image = "{\"media\": {\"url\": \"https://a.example/a.png\"}}";
+        String thumbnail = "{\"type\": 11, \"media\": {\"url\": \"https://a.example/a.png\"}}";
+        String section = "[{\"type\": 9, \"components\": [%s], \"accessory\": %s}]";
+        String row = "[{\"type\": 1, \"components\": [%s]}]";
+        String gallery = "[{\"type\": 12, \"items\": [%s]}]";
+
+        assertEquals(
+                Problem.TOO_MANY,
+                problem(
+                        section.formatted(String.join(",", Collections.nCopies(4, TEXT.formatted("A"))), thumbnail),
+                        false));
+        assertEquals(Problem.TOO_MANY, problem(row.formatted(String.join(",", Collections.nCopies(6, button))), false));
+        assertEquals(
+                Problem.TOO_MANY, problem(gallery.formatted(String.join(",", Collections.nCopies(11, image))), false));
+        assertEquals(Problem.INVALID, problem(row.formatted(""), false));
+        assertDoesNotThrow(() -> ComponentsContent.parse(
+                section.formatted(String.join(",", Collections.nCopies(3, TEXT.formatted("A"))), thumbnail), false));
+        assertDoesNotThrow(() ->
+                ComponentsContent.parse(row.formatted(String.join(",", Collections.nCopies(5, button))), false));
+        assertDoesNotThrow(() ->
+                ComponentsContent.parse(gallery.formatted(String.join(",", Collections.nCopies(10, image))), false));
     }
 
     @Test

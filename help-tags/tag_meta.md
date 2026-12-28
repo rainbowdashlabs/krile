@@ -65,15 +65,17 @@ This populates the search for tags and is also used in the discovery feature.
 **type:** `text`
 
 An image url which should be displayed for the tag.
-This will have no effect on embed tags, you need to set your image in the embed in that case.
+This has no effect on embed and components tags.
+Set the image in the embed, or use a thumbnail or gallery of a components tag.
 
 ### type
 
-**type:** `EMBED, TEXT`  
+**type:** `TEXT, EMBED, COMPONENTS`  
 **default:** `TEXT`
 
-The embed type, this type describes the content type of the embed.
-Paginated and markdown are both of type text which is the default value.
+The type of the tag's content.
+Markdown and paginated tags are both of type `TEXT`, which is the default value.
+Embed tags hold embeds as JSON, and components tags hold Components V2 as JSON.
 
 ## JSON
 
