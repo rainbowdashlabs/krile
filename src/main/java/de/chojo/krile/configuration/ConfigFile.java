@@ -29,8 +29,13 @@ public class ConfigFile {
         return database;
     }
 
+    /**
+     * The repository settings, with the location of the fixture repositories added in demo mode.
+     *
+     * @return the settings
+     */
     public Repositories repositories() {
-        return repositories;
+        return demo.enabled() ? repositories.with(demo.location()) : repositories;
     }
 
     public Links links() {

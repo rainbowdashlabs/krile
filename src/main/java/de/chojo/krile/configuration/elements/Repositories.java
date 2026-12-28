@@ -10,6 +10,7 @@ import de.chojo.krile.data.dao.Identifier;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "CanBeFinal"})
 public class Repositories {
@@ -34,6 +35,21 @@ public class Repositories {
      * Minutes after which a repository can be scheduled to be checked again.
      */
     private int minCheck = 5;
+
+    /**
+     * The same settings with one more location.
+     *
+     * @param location the location
+     * @return the settings
+     */
+    public Repositories with(RepositoryLocation location) {
+        Repositories copy = new Repositories();
+        copy.repositories =
+                Stream.concat(repositories.stream(), Stream.of(location)).toList();
+        copy.check = check;
+        copy.minCheck = minCheck;
+        return copy;
+    }
 
     public List<RepositoryLocation> repositories() {
         return repositories;

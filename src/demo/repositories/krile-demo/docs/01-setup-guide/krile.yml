@@ -1,0 +1,7 @@
+name: Krile Docs Demo
+description: Tags marked inside documentation files.
+category: ["demo", "docs"]
+visibility: public
+language: en
+docs: ["docs"]
+owners: ${owners}

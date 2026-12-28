@@ -34,6 +34,11 @@ import java.sql.SQLException;
 import static org.slf4j.LoggerFactory.getLogger;
 
 public class Data {
+    /**
+     * The table that records which migrations ran.
+     */
+    public static final String VERSION_TABLE = "krile_version";
+
     private static final Logger log = getLogger(Data.class);
     private final Threading threading;
     private final Configuration configuration;
@@ -148,7 +153,7 @@ public class Data {
         var schema = configuration.main().database().schema();
         SqlUpdater.builder(dataSource, PostgreSql.get())
                 .setReplacements(new QueryReplacement("krile", schema))
-                .setVersionTable(schema + ".krile_version")
+                .setVersionTable(schema + "." + VERSION_TABLE)
                 .setSchemas(schema)
                 .execute();
     }

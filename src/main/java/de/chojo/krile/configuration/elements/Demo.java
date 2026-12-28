@@ -6,6 +6,7 @@
 
 package de.chojo.krile.configuration.elements;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +19,17 @@ import java.util.List;
  */
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "CanBeFinal", "MismatchedQueryAndUpdateOfCollection"})
 public class Demo {
+    /**
+     * The platform name of the repositories built from the fixtures.
+     */
+    public static final String PLATFORM = "Demo";
+
+    private static final String FIXTURE_LINK =
+            "https://github.com/rainbowdashlabs/krile/tree/main/src/demo/repositories/{user}/{repo}";
+
     private boolean enabled = false;
+    private String fixtures = "src/demo/repositories";
+    private String gitDirectory = "build/demo/git";
     private List<Long> guilds = new ArrayList<>();
     private List<Long> owners = new ArrayList<>();
     private List<Long> members = new ArrayList<>();
@@ -73,5 +84,38 @@ public class Demo {
      */
     public List<Long> members() {
         return List.copyOf(members);
+    }
+
+    /**
+     * The folder of the fixture repositories, one folder per owner and repository, each holding its commits.
+     *
+     * @return the folder
+     */
+    public Path fixtures() {
+        return Path.of(fixtures).toAbsolutePath().normalize();
+    }
+
+    /**
+     * The folder the git repositories are built in from the fixtures.
+     *
+     * @return the folder
+     */
+    public Path gitDirectory() {
+        return Path.of(gitDirectory).toAbsolutePath().normalize();
+    }
+
+    /**
+     * The location of the repositories built from the fixtures. They are cloned through {@code file://} addresses,
+     * and their file and directory links lead to the fixture folder in the Krile repository.
+     *
+     * @return the location
+     */
+    public RepositoryLocation location() {
+        return new RepositoryLocation(
+                PLATFORM,
+                "file://%s/{user}/{repo}.git".formatted(gitDirectory()),
+                "file:///",
+                FIXTURE_LINK,
+                FIXTURE_LINK);
     }
 }

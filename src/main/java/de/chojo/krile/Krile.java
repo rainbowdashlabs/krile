@@ -15,6 +15,7 @@ import de.chojo.krile.core.Bot;
 import de.chojo.krile.core.Data;
 import de.chojo.krile.core.KrileModule;
 import de.chojo.krile.core.Threading;
+import de.chojo.krile.demo.DemoService;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -27,6 +28,8 @@ public class Krile {
         Data data = Data.create(threading, configuration);
         Injector injector = Guice.createInjector(Stage.PRODUCTION, new KrileModule(configuration, threading, data));
         injector.getInstance(Bot.class).start();
+        if (configuration.main().demo().enabled())
+            injector.getInstance(DemoService.class).seed();
         injector.getInstance(ApiService.class).start();
     }
 }
