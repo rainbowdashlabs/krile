@@ -131,4 +131,15 @@ class RepoConfigTest {
         assertThrows(JacksonException.class, () -> parse("docs: [\" \"]\n"));
         assertThrows(JacksonException.class, () -> parse("docs:\n  -\n  - docs\n"));
     }
+
+    @Test
+    void readsTheDefaultAccentOfCards() {
+        assertEquals(0x7f5af0, parse("accent: \"#7f5af0\"\n").accent());
+        assertNull(parse("name: Tags\n").accent());
+    }
+
+    @Test
+    void refusesAnInvalidDefaultAccent() {
+        assertThrows(RuntimeException.class, () -> parse("accent: purple\n"));
+    }
 }

@@ -8,6 +8,8 @@ package de.chojo.krile.tagimport.repo;
 
 import de.chojo.krile.configuration.elements.Repositories;
 import de.chojo.krile.data.dao.Identifier;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
@@ -234,5 +236,31 @@ class DocTagsTest {
         commit(ALICE);
 
         assertImportError("tags/card.md: ");
+    }
+
+    @Test
+    void theRepositoryAccentReachesCardsInFilesAndDocsButNoPlainTags() throws Exception {
+        Files.writeString(repository.resolve("krile.yml"), "directory: tags\ndocs: [docs]\naccent: \"#123456\"\n");
+        Files.writeString(repository.resolve("tags/card.md"), "---\nlayout: card\n---\nA card");
+        Files.writeString(repository.resolve("tags/own.md"), "---\naccent: \"#7f5af0\"\n---\nIts own colour");
+        Files.writeString(repository.resolve("docs/setup/guide.md"), """
+                <!-- tag-start
+                tag: block
+                layout: card
+                -->
+                A card in the docs.
+                <!-- tag-end -->
+                """);
+        commit(ALICE);
+
+        Map<String, RawTag> tags = byId(open().tags());
+
+        assertEquals(
+                new CardMeta(TagLayout.CARD, 0x123456), tags.get("card").meta().card());
+        assertEquals(
+                new CardMeta(TagLayout.CARD, 0x7f5af0), tags.get("own").meta().card());
+        assertEquals(
+                new CardMeta(TagLayout.CARD, 0x123456), tags.get("block").meta().card());
+        assertEquals(CardMeta.PLAIN, tags.get("hello").meta().card());
     }
 }

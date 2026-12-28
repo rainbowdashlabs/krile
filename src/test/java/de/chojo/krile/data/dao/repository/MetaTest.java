@@ -59,7 +59,8 @@ class MetaTest extends DatabaseTest {
         RawRepository repository = mock(RawRepository.class);
         when(repository.configuration())
                 .thenReturn(RepoConfig.create(
-                        "Tags", null, null, null, null, null, null, null, null, null, owners, guild, invite, null));
+                        "Tags", null, null, null, null, null, null, null, null, null, owners, guild, invite, null,
+                        null));
         return repository;
     }
 

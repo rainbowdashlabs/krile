@@ -24,6 +24,7 @@ import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.components.MessageTopLevelComponent;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
@@ -116,6 +117,11 @@ public final class TagMessages {
             showComponents(event, tag, buttons, ephemeral, menu);
             return;
         }
+        if (tag.meta().tagMeta().type() == TagType.TEXT
+                && tag.meta().tagMeta().card().isCard()) {
+            showCard(event, tag, buttons, ephemeral, menu);
+            return;
+        }
         if (tag.isPaged()) {
             Pages pages = Pages.ofElements(tag.paged(), (text, builder, texts) -> page(tag, text, builder))
                     .ownedBy(event.getUser().getIdLong());
@@ -159,6 +165,39 @@ public final class TagMessages {
                 .ephemeral(ephemeral)
                 .allowedMentions(Collections.emptyList())
                 .builder(message -> message.useComponentsV2().setComponents(components));
+        if (menu.isPresent()) reply = reply.components(menu.get());
+        reply.reply();
+    }
+
+    /**
+     * Shows a text tag as a card, paged when it has more than one page. The tag's buttons go inside the card; the
+     * paging buttons and the menu of related tags follow below it.
+     */
+    private static void showCard(
+            ReplyableEvent<?> event,
+            BaseTag<?> tag,
+            List<Button> buttons,
+            boolean ephemeral,
+            Optional<Component<?, ?, ?, ?>> menu) {
+        Integer accent = tag.meta().tagMeta().card().accent();
+        String repository =
+                tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
+        List<String> pages = tag.paged();
+        if (pages.size() > 1) {
+            Pages paged = Pages.of(
+                            pages.size(),
+                            (page, builder, texts) -> builder.useComponentsV2()
+                                    .setComponents(
+                                            TagCard.card(pages.get(page), accent, TagCard.footer(repository), buttons)))
+                    .ownedBy(event.getUser().getIdLong());
+            Pagination.reply(event, paged, ephemeral, List.of(), menu);
+            return;
+        }
+        Container card = TagCard.card(pages.get(0), accent, TagCard.footer(repository), buttons);
+        SendableReply reply = Replies.newMessage(event)
+                .ephemeral(ephemeral)
+                .allowedMentions(Collections.emptyList())
+                .builder(message -> message.useComponentsV2().setComponents(card));
         if (menu.isPresent()) reply = reply.components(menu.get());
         reply.reply();
     }

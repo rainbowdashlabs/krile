@@ -11,7 +11,9 @@ import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.base.BaseMeta;
 import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.repository.tags.Tag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.FileMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.tag.RawTag;
@@ -70,8 +72,9 @@ public class Meta extends BaseMeta {
         aliases.update(raw);
         @Language("postgresql")
         var insert = """
-                INSERT INTO tag_meta(tag_id, file_name, image, created, created_by, modified, modified_by, type)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO tag_meta(tag_id, file_name, image, created, created_by, modified, modified_by, type, layout,
+                                     accent)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (tag_id)
                     DO UPDATE
                     SET image       = excluded.image,
@@ -80,7 +83,9 @@ public class Meta extends BaseMeta {
                         created_by  = excluded.created_by,
                         modified    = excluded.modified,
                         modified_by = excluded.modified_by,
-                        type        = excluded.type
+                        type        = excluded.type,
+                        layout      = excluded.layout,
+                        accent      = excluded.accent
                 """;
         var fileMeta = raw.fileMeta();
         OffsetDateTime created = fileMeta.created().when().atOffset(ZoneOffset.UTC);
@@ -96,7 +101,9 @@ public class Meta extends BaseMeta {
                         .bind(createdBy.id())
                         .bind(modified.toInstant(), INSTANT_TIMESTAMP)
                         .bind(modifiedBy.id())
-                        .bind(raw.meta().type()))
+                        .bind(raw.meta().type())
+                        .bind(raw.meta().card().layout())
+                        .bind(raw.meta().card().accent()))
                 .insert();
         this.fileMeta = null;
         tagMeta = null;
@@ -156,13 +163,19 @@ public class Meta extends BaseMeta {
             var select = """
                     SELECT
                         image,
-                        type
+                        type,
+                        layout,
+                        accent
                     FROM
                         tag_meta
                     WHERE tag_id = ?""";
             tagMeta = query(select)
                     .single(call().bind(tag().id()))
-                    .map(row -> new TagMeta(row.getString("image"), row.getEnum("type", TagType.class)))
+                    .map(row -> new TagMeta(
+                            row.getString("image"),
+                            row.getEnum("type", TagType.class),
+                            new CardMeta(
+                                    row.getEnum("layout", TagLayout.class), row.getObject("accent", Integer.class))))
                     .first()
                     .orElseGet(() -> new TagMeta(null, TagType.TEXT));
         }

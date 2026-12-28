@@ -6,6 +6,7 @@
 
 package de.chojo.krile.service.krile;
 
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.util.Lists;
 import org.jspecify.annotations.Nullable;
@@ -25,6 +26,9 @@ import java.util.List;
  * @param enhanceMarkdown whether markdown beyond Discord's own is converted, true when left out, as in the import
  * @param related         the ids of related tags in the same repository, at most 25
  * @param content         the markdown, or the JSON of the embed message or the components
+ * @param layout          {@code CARD} to show a text tag as a card, {@code PLAIN} or null for a plain message; an
+ *                        accent colour alone asks for a card as well
+ * @param accent          the accent colour of a card as {@code #rrggbb}, or null
  */
 public record KrileTagInput(
         String id,
@@ -35,7 +39,9 @@ public record KrileTagInput(
         @Nullable String image,
         @Nullable Boolean enhanceMarkdown,
         List<String> related,
-        String content) {
+        String content,
+        @Nullable TagLayout layout,
+        @Nullable String accent) {
     public KrileTagInput {
         aliases = Lists.copyKeepingNulls(aliases);
         categories = Lists.copyKeepingNulls(categories);
@@ -45,12 +51,39 @@ public record KrileTagInput(
     }
 
     /**
+     * A plain tag.
+     *
+     * @param id              the id within the repository
+     * @param name            the name the tag is found by
+     * @param aliases         other names the tag is found by
+     * @param categories      the names of its categories
+     * @param type            the type of the tag
+     * @param image           the address of an image, or null
+     * @param enhanceMarkdown whether markdown beyond Discord's own is converted
+     * @param related         the ids of related tags in the same repository
+     * @param content         the content
+     */
+    public KrileTagInput(
+            String id,
+            String name,
+            List<String> aliases,
+            List<String> categories,
+            TagType type,
+            @Nullable String image,
+            @Nullable Boolean enhanceMarkdown,
+            List<String> related,
+            String content) {
+        this(id, name, aliases, categories, type, image, enhanceMarkdown, related, content, null, null);
+    }
+
+    /**
      * The same tag with other related tags.
      *
      * @param related the ids of the related tags
      * @return the tag
      */
     public KrileTagInput withRelated(List<String> related) {
-        return new KrileTagInput(id, name, aliases, categories, type, image, enhanceMarkdown, related, content);
+        return new KrileTagInput(
+                id, name, aliases, categories, type, image, enhanceMarkdown, related, content, layout, accent);
     }
 }

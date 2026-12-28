@@ -23,6 +23,8 @@ const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
     'invalid-embed': 'krile.field.invalidEmbed',
     'invalid-components': 'krile.field.invalidComponents',
     'immutable': 'krile.field.immutable',
+    'needs-card': 'krile.field.needsCard',
+    'text-only': 'krile.field.textOnly',
     'meta-line': 'krile.field.metaLine',
 }
 
@@ -61,7 +63,7 @@ export function newSettings(): KrileRepositorySettings {
 export function newTag(): KrileTagInput {
     return {
         id: '', name: '', aliases: [], categories: [], type: 'TEXT', image: null, enhanceMarkdown: true, related: [],
-        content: '',
+        content: '', layout: null, accent: null,
     }
 }
 
@@ -174,6 +176,8 @@ export function formFailure(
 const FIELD_LABELS: Readonly<Record<string, string>> = {
     image: 'krile.tag.image',
     enhanceMarkdown: 'krile.tag.enhanceMarkdown',
+    layout: 'krile.tag.layout',
+    accent: 'krile.tag.accent',
     owners: 'krile.owners.title',
 }
 
@@ -237,6 +241,8 @@ export function tagText(tag: KrileTagInput): string {
         'type: ' + tag.type,
         'image: ' + (tag.image ?? '-'),
         'enhanceMarkdown: ' + String(tag.enhanceMarkdown ?? true),
+        'layout: ' + (tag.layout ?? '-'),
+        'accent: ' + (tag.accent ?? '-'),
         '',
         tag.content,
         '',

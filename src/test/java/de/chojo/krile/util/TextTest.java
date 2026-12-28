@@ -14,7 +14,19 @@ import java.util.List;
 class TextTest {
 
     @Test
-    void splitByLength() {}
+    void splitByLength() {
+        List<String> pages = Text.splitByLength("line of text\n".repeat(400), 1990);
+
+        Assertions.assertEquals(3, pages.size());
+        Assertions.assertTrue(pages.stream().allMatch(page -> page.length() <= 1990));
+        Assertions.assertEquals("line of text\n".repeat(400).strip(), String.join("\n", pages));
+    }
+
+    @Test
+    void aChunkLongerThanThePartStaysOnItsOwnWithoutAnEmptyPartBefore() {
+        Assertions.assertEquals(
+                List.of("x".repeat(30), "y"), Text.compressChunks(List.of("x".repeat(30), "y"), 10, "\n"));
+    }
 
     @Test
     void toDiscordMarkdownAndSplit() {
@@ -68,7 +80,8 @@ class TextTest {
         Assertions.assertEquals(expected, result);
 
         result = Text.toDiscordMarkdownAndSplit(text, 100);
-        Assertions.assertEquals(4, result.size());
+        Assertions.assertEquals(5, result.size());
+        Assertions.assertTrue(result.stream().allMatch(part -> part.length() <= 100));
 
         expected = List.of("""
                 ```java
@@ -89,7 +102,8 @@ class TextTest {
                 ```no gap after code block
                 ```java
                 test
-                ```
+                ```""", """
+
 
                 Very wide gap between code block and text""");
         Assertions.assertEquals(expected, result);
@@ -196,7 +210,7 @@ class TextTest {
         Assertions.assertEquals(expected, result);
         result = Text.compressChunks(chunks, 11, "\n");
         Assertions.assertEquals(2, result.size());
-        expected = List.of("\ntest\ntest2\n", "test");
+        expected = List.of("\ntest\ntest2", "\ntest");
         Assertions.assertEquals(expected, result);
     }
 }

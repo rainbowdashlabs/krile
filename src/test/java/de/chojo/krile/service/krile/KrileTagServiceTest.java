@@ -15,6 +15,8 @@ import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.InvalidFields;
 import de.chojo.krile.service.Refusal;
@@ -22,6 +24,7 @@ import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.krile.KrileTagService.Editor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -344,5 +347,66 @@ class KrileTagServiceTest extends DatabaseTest {
         assertEquals("Name faq", heads.getFirst().name());
         assertEquals("TEXT", heads.getFirst().type());
         assertFalse(heads.getFirst().deleted());
+    }
+
+    private static KrileTagInput card(TagType type, @Nullable TagLayout layout, @Nullable String accent) {
+        return new KrileTagInput(
+                "card", "Card", List.of(), List.of(), type, null, true, List.of(), "Hello", layout, accent);
+    }
+
+    @Test
+    void aCardIsStoredWithItsAccentColour() {
+        service.create(repository, ALICE, card(TagType.TEXT, TagLayout.CARD, "#7F5AF0"));
+
+        CardMeta stored = stored("card").meta().tagMeta().card();
+        assertEquals(new CardMeta(TagLayout.CARD, 0x7f5af0), stored);
+        assertEquals("#7f5af0", service.get(repository, "card").tag().accent());
+    }
+
+    @Test
+    void anAccentColourAloneAsksForACard() {
+        service.create(repository, ALICE, card(TagType.TEXT, null, "#7f5af0"));
+
+        assertTrue(stored("card").meta().tagMeta().card().isCard());
+    }
+
+    @Test
+    void aCardNeedsAValidColourAndATextTag() {
+        assertEquals(
+                Map.of("accent", "invalid-format"),
+                fields(() -> service.create(repository, ALICE, card(TagType.TEXT, TagLayout.CARD, "purple"))));
+        assertEquals(
+                Map.of("accent", "needs-card"),
+                fields(() -> service.create(repository, ALICE, card(TagType.TEXT, TagLayout.PLAIN, "#7f5af0"))));
+        assertEquals(
+                "text-only",
+                fields(() -> service.create(repository, ALICE, card(TagType.EMBED, TagLayout.CARD, null)))
+                        .get("layout"));
+    }
+
+    @Test
+    void aPlainTagStaysWithoutLayout() {
+        service.create(repository, ALICE, card(TagType.TEXT, TagLayout.PLAIN, null));
+
+        assertEquals(CardMeta.PLAIN, stored("card").meta().tagMeta().card());
+        assertNull(service.get(repository, "card").tag().layout());
+    }
+
+    @Test
+    void aCardPageThatDoesNotFitIsTooLong() {
+        KrileTagInput card = new KrileTagInput(
+                "card",
+                "Card",
+                List.of(),
+                List.of(),
+                TagType.TEXT,
+                null,
+                false,
+                List.of(),
+                "x".repeat(4000),
+                TagLayout.CARD,
+                null);
+
+        assertEquals(Map.of("content", "too-long"), fields(() -> service.create(repository, ALICE, card)));
     }
 }

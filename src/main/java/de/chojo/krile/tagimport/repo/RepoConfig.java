@@ -9,6 +9,7 @@ package de.chojo.krile.tagimport.repo;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import de.chojo.krile.data.dao.repository.Visibility;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
@@ -34,7 +35,8 @@ public record RepoConfig(
         List<Long> owners,
         @Nullable Long guild,
         @Nullable String invite,
-        List<String> docs) {
+        List<String> docs,
+        @Nullable Integer accent) {
     /**
      * Most owners a repository may list, so they fit into one field of the repository info.
      */
@@ -82,7 +84,8 @@ public record RepoConfig(
             @JsonProperty("owners") List<Long> owners,
             @JsonProperty("guild") Long guild,
             @JsonProperty("invite") String invite,
-            @JsonProperty("docs") List<String> docs) {
+            @JsonProperty("docs") List<String> docs,
+            @JsonProperty("accent") String accent) {
         List<String> docDirectories = requireNonNullElse(docs, emptyList());
         if (docDirectories.stream().anyMatch(docDirectory -> docDirectory == null || docDirectory.isBlank())) {
             throw new IllegalArgumentException("docs must only contain directories");
@@ -114,7 +117,8 @@ public record RepoConfig(
                 List.copyOf(ownerIds),
                 guild,
                 invite,
-                List.copyOf(docDirectories));
+                List.copyOf(docDirectories),
+                accent == null ? null : CardMeta.colour(accent));
     }
 
     private static Visibility visibility(@Nullable String visibility, @Nullable Boolean publicRepo) {

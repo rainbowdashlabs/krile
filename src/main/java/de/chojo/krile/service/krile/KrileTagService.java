@@ -15,6 +15,8 @@ import de.chojo.krile.data.access.TagRevisionData.Revision;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.FieldErrors;
 import de.chojo.krile.service.Refusal;
@@ -282,7 +284,7 @@ public class KrileTagService {
     public List<String> preview(Repository repository, KrileTagInput input) {
         KrileTagInput checked = check(repository, input).input();
         if (checked.type() != TagType.TEXT) return List.of();
-        return TagContent.pages(checked.content(), !Boolean.FALSE.equals(checked.enhanceMarkdown()));
+        return TagContent.pages(checked.content(), !Boolean.FALSE.equals(checked.enhanceMarkdown()), isCard(checked));
     }
 
     /**
@@ -329,11 +331,59 @@ public class KrileTagService {
         List<String> related = related(input.related(), id, tags, errors);
         String content = input.content() == null ? "" : input.content();
         if (content.isBlank()) errors.add("content", FieldErrors.REQUIRED);
+        String accent = accent(input.accent(), errors);
+        TagLayout layout = layout(input, accent, errors);
         KrileTagInput clean = new KrileTagInput(
-                id, name, aliases, categories, input.type(), image, input.enhanceMarkdown(), related, content);
+                id,
+                name,
+                aliases,
+                categories,
+                input.type(),
+                image,
+                input.enhanceMarkdown(),
+                related,
+                content,
+                layout,
+                accent);
         if (!content.isBlank()) checkContent(clean, errors);
         errors.throwIfAny();
         return new Checked(clean, related.stream().map(tags::get).toList());
+    }
+
+    private static @Nullable String accent(@Nullable String accent, FieldErrors errors) {
+        if (accent == null || accent.isBlank()) return null;
+        try {
+            return CardMeta.hex(CardMeta.colour(accent));
+        } catch (IllegalArgumentException e) {
+            errors.add("accent", FieldErrors.INVALID_FORMAT);
+            return null;
+        }
+    }
+
+    /**
+     * The layout a tag is stored with: a card when it asks for one or sets an accent colour, otherwise none, so a
+     * plain tag is stored as before. A card is only possible for a text tag, and an accent colour needs one.
+     */
+    private static @Nullable TagLayout layout(KrileTagInput input, @Nullable String accent, FieldErrors errors) {
+        if (input.layout() == TagLayout.PLAIN && accent != null) {
+            errors.add("accent", FieldErrors.NEEDS_CARD);
+            return null;
+        }
+        boolean card = input.layout() == TagLayout.CARD || accent != null;
+        if (!card) return null;
+        if (input.type() != TagType.TEXT) {
+            errors.add("layout", FieldErrors.TEXT_ONLY);
+            return null;
+        }
+        return TagLayout.CARD;
+    }
+
+    private static @Nullable String layoutName(@Nullable TagLayout layout) {
+        return layout == null ? null : layout.name();
+    }
+
+    private static boolean isCard(KrileTagInput input) {
+        return input.layout() == TagLayout.CARD;
     }
 
     private static List<String> related(
@@ -364,7 +414,8 @@ public class KrileTagService {
                 input.type(),
                 input.content(),
                 !Boolean.FALSE.equals(input.enhanceMarkdown()),
-                !input.related().isEmpty());
+                !input.related().isEmpty(),
+                isCard(input));
         checked.errors().forEach(errors::add);
         if (input.type() == TagType.TEXT && checked.pages().size() > MAX_PAGES) {
             errors.add("content", FieldErrors.TOO_LONG);
@@ -380,7 +431,9 @@ public class KrileTagService {
                 input.image(),
                 input.type(),
                 input.enhanceMarkdown(),
-                input.related());
+                input.related(),
+                layoutName(input.layout()),
+                input.accent());
     }
 
     /**

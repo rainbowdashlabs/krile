@@ -35,6 +35,8 @@ public final class FieldErrors {
     public static final String INVALID_EMBED = "invalid-embed";
     public static final String INVALID_COMPONENTS = "invalid-components";
     public static final String IMMUTABLE = "immutable";
+    public static final String NEEDS_CARD = "needs-card";
+    public static final String TEXT_ONLY = "text-only";
 
     private final Map<String, String> errors = new LinkedHashMap<>();
 

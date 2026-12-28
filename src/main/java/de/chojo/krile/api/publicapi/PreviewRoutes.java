@@ -66,7 +66,11 @@ public class PreviewRoutes implements ApiRoutes {
             return;
         }
         TagContent.Checked checked = TagContent.check(
-                type, content, !Boolean.FALSE.equals(input.enhanceMarkdown()), Boolean.TRUE.equals(input.related()));
+                type,
+                content,
+                !Boolean.FALSE.equals(input.enhanceMarkdown()),
+                Boolean.TRUE.equals(input.related()),
+                false);
         ctx.json(new TagPreview(checked.pages(), checked.message(), checked.errors(), checked.detail()));
     }
 

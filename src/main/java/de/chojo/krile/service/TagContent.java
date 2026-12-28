@@ -6,6 +6,9 @@
 
 package de.chojo.krile.service;
 
+import de.chojo.krile.commands.tag.TagCard;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
@@ -68,12 +71,13 @@ public final class TagContent {
      * @param content         its content
      * @param enhanceMarkdown whether the markdown of a text tag is enhanced
      * @param related         whether the tag shows a menu of related tags, which takes room of a components tag
+     * @param card            whether a text tag is shown as a card, whose pages hold more
      * @return the checked content
      */
-    public static Checked check(TagType type, String content, boolean enhanceMarkdown, boolean related) {
+    public static Checked check(TagType type, String content, boolean enhanceMarkdown, boolean related, boolean card) {
         if (content.isBlank()) return Checked.refused(FieldErrors.REQUIRED, null);
         return switch (type) {
-            case TEXT -> new Checked(pages(content, enhanceMarkdown), null, Map.of(), null);
+            case TEXT -> text(content, enhanceMarkdown, card);
             case EMBED -> embed(content);
             case COMPONENTS -> components(content, related);
         };
@@ -84,12 +88,34 @@ public final class TagContent {
      *
      * @param content         the markdown
      * @param enhanceMarkdown whether the markdown is enhanced
+     * @param card            whether the tag is shown as a card
      * @return the pages Discord shows
      */
-    public static List<String> pages(String content, boolean enhanceMarkdown) {
+    public static List<String> pages(String content, boolean enhanceMarkdown, boolean card) {
         return RawTag.splitText(
                 content,
-                RawTagMeta.create("preview", "preview", null, null, null, TagType.TEXT, enhanceMarkdown, null));
+                new RawTagMeta(
+                        "preview",
+                        "preview",
+                        List.of(),
+                        List.of(),
+                        null,
+                        TagType.TEXT,
+                        enhanceMarkdown,
+                        List.of(),
+                        card ? new CardMeta(TagLayout.CARD, null) : CardMeta.PLAIN));
+    }
+
+    private static Checked text(String content, boolean enhanceMarkdown, boolean card) {
+        List<String> pages = pages(content, enhanceMarkdown, card);
+        if (card) {
+            try {
+                pages.forEach(TagCard::check);
+            } catch (IllegalArgumentException e) {
+                return Checked.refused(FieldErrors.TOO_LONG, e.getMessage());
+            }
+        }
+        return new Checked(pages, null, Map.of(), null);
     }
 
     private static Checked embed(String content) {

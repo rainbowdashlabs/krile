@@ -6,6 +6,7 @@
 
 package de.chojo.krile.tagimport.repo;
 
+import de.chojo.krile.commands.tag.TagCard;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.dao.Identifier;
@@ -172,17 +173,20 @@ public class RawRepository {
         Map<String, String> ids = new HashMap<>();
         Map<String, String> names = new HashMap<>();
         List<RawTag> tags = new ArrayList<>();
-        for (RawTag tag : fileTags()) {
+        Integer accent = configuration().accent();
+        for (RawTag file : fileTags()) {
+            RawTag tag = file.withDefaultAccent(accent);
             String location = tag.fileMeta().fileName();
             checkContent(tag, location);
             claim(ids, names, tag, location);
             tags.add(tag);
         }
         for (DocTagParser.DocTag docTag : docTags()) {
-            String location = "%s:%d".formatted(docTag.tag().fileMeta().fileName(), docTag.line());
-            checkContent(docTag.tag(), location);
-            claim(ids, names, docTag.tag(), location);
-            tags.add(docTag.tag());
+            RawTag tag = docTag.tag().withDefaultAccent(accent);
+            String location = "%s:%d".formatted(tag.fileMeta().fileName(), docTag.line());
+            checkContent(tag, location);
+            claim(ids, names, tag, location);
+            tags.add(tag);
         }
         return tags;
     }
@@ -201,9 +205,11 @@ public class RawRepository {
                 case COMPONENTS ->
                     ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
                 case EMBED -> EmbedContent.parse(tag.text());
-                case TEXT -> {}
+                case TEXT -> {
+                    if (tag.meta().card().isCard()) tag.splitText().forEach(TagCard::check);
+                }
             }
-        } catch (ComponentsContent.InvalidComponents | EmbedContent.InvalidEmbeds e) {
+        } catch (ComponentsContent.InvalidComponents | EmbedContent.InvalidEmbeds | IllegalArgumentException e) {
             throw new ParsingException("%s: %s".formatted(location, e.getMessage()), e);
         }
     }

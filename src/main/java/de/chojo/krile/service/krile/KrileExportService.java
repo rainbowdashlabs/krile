@@ -9,6 +9,7 @@ package de.chojo.krile.service.krile;
 import com.google.inject.Inject;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import org.jspecify.annotations.Nullable;
@@ -141,6 +142,8 @@ public class KrileExportService {
         meta.put("type", tag.type().name());
         if (Boolean.FALSE.equals(tag.enhanceMarkdown())) meta.put("enhanceMarkdown", false);
         if (!tag.related().isEmpty()) meta.put("related", tag.related());
+        if (tag.layout() == TagLayout.CARD) meta.put("layout", "card");
+        putIfPresent(meta, "accent", tag.accent());
         return "---\n" + YAML.writeValueAsString(meta) + "---\n" + tag.content() + "\n";
     }
 

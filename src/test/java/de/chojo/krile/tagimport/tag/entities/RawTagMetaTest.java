@@ -6,6 +6,8 @@
 
 package de.chojo.krile.tagimport.tag.entities;
 
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.parsing.TagFile;
 import org.junit.jupiter.api.Test;
@@ -47,5 +49,57 @@ class RawTagMetaTest {
     @Test
     void rejectsEmptyEntries() {
         assertThrows(ParsingException.class, () -> parse("related:\n  -\n  - setup\n"));
+    }
+
+    @Test
+    void tagsArePlainUnlessTheyAskForACard() throws ParsingException {
+        assertEquals(CardMeta.PLAIN, parse("alias: [i]\n").card());
+        assertEquals(CardMeta.PLAIN, RawTagMeta.createDefault("install").card());
+    }
+
+    @Test
+    void readsTheCardLayoutAndItsAccent() throws ParsingException {
+        RawTagMeta meta = parse("layout: card\naccent: \"#7F5AF0\"\n");
+
+        assertEquals(TagLayout.CARD, meta.card().layout());
+        assertEquals(0x7f5af0, meta.card().accent());
+    }
+
+    @Test
+    void anAccentAloneAsksForACard() throws ParsingException {
+        assertTrue(parse("accent: \"#7f5af0\"\n").card().isCard());
+    }
+
+    @Test
+    void refusesAnAccentOnAPlainTag() {
+        assertThrows(ParsingException.class, () -> parse("layout: plain\naccent: \"#7f5af0\"\n"));
+    }
+
+    @Test
+    void refusesACardForATagThatIsNotText() {
+        assertThrows(ParsingException.class, () -> parse("type: EMBED\nlayout: card\n"));
+        assertThrows(ParsingException.class, () -> parse("type: COMPONENTS\naccent: \"#7f5af0\"\n"));
+    }
+
+    @Test
+    void refusesAnInvalidLayoutOrColour() {
+        assertThrows(ParsingException.class, () -> parse("layout: banner\n"));
+        assertThrows(ParsingException.class, () -> parse("accent: purple\n"));
+    }
+
+    @Test
+    void theRepositoryAccentOnlyReachesCardsWithoutTheirOwn() throws ParsingException {
+        assertEquals(
+                0x123456,
+                parse("layout: card\n").withDefaultAccent(0x123456).card().accent());
+        assertEquals(
+                0x7f5af0,
+                parse("accent: \"#7f5af0\"\n")
+                        .withDefaultAccent(0x123456)
+                        .card()
+                        .accent());
+        assertEquals(
+                CardMeta.PLAIN,
+                parse("alias: [i]\n").withDefaultAccent(0x123456).card());
     }
 }

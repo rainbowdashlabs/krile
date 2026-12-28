@@ -10,6 +10,8 @@ import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.data.access.TagRevisionData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Visibility;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
@@ -134,13 +136,28 @@ class KrileExportServiceTest extends DatabaseTest {
         tags.create(
                 repository,
                 OWNER,
+                new KrileTagInput(
+                        "card",
+                        "Card",
+                        List.of(),
+                        List.of(),
+                        TagType.TEXT,
+                        null,
+                        true,
+                        List.of(),
+                        "A card",
+                        TagLayout.CARD,
+                        "#7f5af0"));
+        tags.create(
+                repository,
+                OWNER,
                 new KrileTagInput("old", "Old", List.of(), List.of(), TagType.TEXT, null, true, List.of(), "Gone"));
         tags.delete(repository, OWNER, "old");
 
         Map<String, String> files = unzip(exports.export(repository));
 
         assertEquals(
-                List.of("krile.yml", "tags/install.md", "tags/setup.md"),
+                List.of("krile.yml", "tags/card.md", "tags/install.md", "tags/setup.md"),
                 files.keySet().stream().sorted().toList());
         RepoConfig config = IMPORT.readValue(files.get("krile.yml"), RepoConfig.class);
         assertEquals("Docs", config.name());
@@ -158,6 +175,11 @@ class KrileExportServiceTest extends DatabaseTest {
         assertEquals("# Install\n\nRun it.\n<new_page>\nThen more.", file.content());
         assertTrue(RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/setup.md")), "setup", "setup")
                 .enhanceMarkdown());
+        assertEquals(
+                new CardMeta(TagLayout.CARD, 0x7f5af0),
+                RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/card.md")), "card", "card")
+                        .card());
+        assertEquals(CardMeta.PLAIN, meta.card());
     }
 
     @Test

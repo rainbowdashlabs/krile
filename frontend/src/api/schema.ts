@@ -2772,12 +2772,14 @@ export interface components {
             type: string;
         };
         KrileTagInput: {
+            accent: string | null;
             aliases: string[];
             categories: string[];
             content: string;
             enhanceMarkdown: boolean | null;
             id: string;
             image: string | null;
+            layout: components["schemas"]["TagLayout"] | null;
             name: string;
             related: string[];
             type: components["schemas"]["TagType"];
@@ -2974,6 +2976,8 @@ export interface components {
             /** Format: int64 */
             views: number;
         };
+        /** @enum {string} */
+        TagLayout: "PLAIN" | "CARD";
         TagPage: {
             entries: components["schemas"]["TagEntry"][];
             /** Format: int32 */
@@ -3065,6 +3069,7 @@ export type RepositoryOrder = components['schemas']['RepositoryOrder'];
 export type RepositoryPage = components['schemas']['RepositoryPage'];
 export type TagDetail = components['schemas']['TagDetail'];
 export type TagEntry = components['schemas']['TagEntry'];
+export type TagLayout = components['schemas']['TagLayout'];
 export type TagPage = components['schemas']['TagPage'];
 export type TagPreview = components['schemas']['TagPreview'];
 export type TagPreviewInput = components['schemas']['TagPreviewInput'];
@@ -3093,6 +3098,11 @@ export const ProposalStatus = {
     OPEN: "OPEN",
     REJECTED: "REJECTED",
     WITHDRAWN: "WITHDRAWN",
+} as const;
+
+export const TagLayout = {
+    CARD: "CARD",
+    PLAIN: "PLAIN",
 } as const;
 
 export const TagType = {

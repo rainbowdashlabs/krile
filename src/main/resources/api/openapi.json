@@ -2519,9 +2519,19 @@
           },
           "content" : {
             "type" : "string"
+          },
+          "layout" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TagLayout"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accent" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content" ]
+        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content", "layout", "accent" ]
       },
       "KrileTagPreview" : {
         "type" : "object",
@@ -3138,6 +3148,10 @@
           }
         },
         "required" : [ "id", "tagId", "tag", "repositoryId", "identifier", "repositoryName", "aliases", "categories", "views" ]
+      },
+      "TagLayout" : {
+        "type" : "string",
+        "enum" : [ "PLAIN", "CARD" ]
       },
       "TagPage" : {
         "type" : "object",

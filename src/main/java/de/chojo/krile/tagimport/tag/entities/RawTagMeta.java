@@ -8,9 +8,11 @@ package de.chojo.krile.tagimport.tag.entities;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.parsing.TagFile;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 
 import java.util.Collections;
@@ -27,6 +29,7 @@ import static java.util.Objects.requireNonNullElse;
  * @param alias    list of alias of the tag
  * @param category list of categories of the tag
  * @param related  ids of related tags of the same repository, in the order they are offered
+ * @param card     how a text tag looks
  */
 public record RawTagMeta(
         String id,
@@ -36,15 +39,48 @@ public record RawTagMeta(
         String image,
         TagType type,
         boolean enhanceMarkdown,
-        List<String> related) {
+        List<String> related,
+        CardMeta card) {
     /**
      * Most related tags a tag may list, the number of options a Discord select menu holds.
      */
     public static final int MAX_RELATED = 25;
 
+    /**
+     * The meta of a plain tag.
+     *
+     * @param id              unique id of the tag
+     * @param tag             tag name
+     * @param alias           alias of the tag
+     * @param category        categories of the tag
+     * @param image           the image of the tag, or null
+     * @param type            the type of the tag
+     * @param enhanceMarkdown whether markdown beyond Discord's own is converted
+     * @param related         ids of related tags
+     */
+    public RawTagMeta(
+            String id,
+            String tag,
+            List<String> alias,
+            List<String> category,
+            String image,
+            TagType type,
+            boolean enhanceMarkdown,
+            List<String> related) {
+        this(id, tag, alias, category, image, type, enhanceMarkdown, related, CardMeta.PLAIN);
+    }
+
     public static RawTagMeta createDefault(String id) {
         return new RawTagMeta(
-                id, id, Collections.emptyList(), Collections.emptyList(), null, TagType.TEXT, true, List.of());
+                id,
+                id,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                null,
+                TagType.TEXT,
+                true,
+                List.of(),
+                CardMeta.PLAIN);
     }
 
     @JsonCreator
@@ -56,7 +92,9 @@ public record RawTagMeta(
             @JsonProperty("image") String image,
             @JsonProperty("type") TagType type,
             @JsonProperty("enhanceMarkdown") Boolean enhanceMarkdown,
-            @JsonProperty("related") List<String> related) {
+            @JsonProperty("related") List<String> related,
+            @JsonProperty("layout") String layout,
+            @JsonProperty("accent") String accent) {
         List<String> relatedIds = requireNonNullElse(related, Collections.emptyList());
         if (relatedIds.size() > MAX_RELATED) {
             throw new IllegalArgumentException("related may list at most %d tags".formatted(MAX_RELATED));
@@ -72,7 +110,8 @@ public record RawTagMeta(
                 image,
                 requireNonNullElse(type, TagType.TEXT),
                 requireNonNullElse(enhanceMarkdown, true),
-                List.copyOf(relatedIds));
+                List.copyOf(relatedIds),
+                CardMeta.resolve(requireNonNullElse(type, TagType.TEXT), layout, accent));
     }
 
     /**
@@ -91,7 +130,20 @@ public record RawTagMeta(
                 image,
                 type,
                 enhanceMarkdown,
-                related);
+                related,
+                card);
+    }
+
+    /**
+     * The same meta with the default accent colour of the repository, which only a card without its own accent
+     * takes.
+     *
+     * @param accent the default accent colour, or null for none
+     * @return the meta with the accent colour applied
+     */
+    public RawTagMeta withDefaultAccent(@Nullable Integer accent) {
+        return new RawTagMeta(
+                id, tag, alias, category, image, type, enhanceMarkdown, related, card.withDefaultAccent(accent));
     }
 
     public static RawTagMeta parse(TagFile file, String defaultId, String defaultTag) throws ParsingException {

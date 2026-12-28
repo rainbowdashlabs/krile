@@ -63,7 +63,15 @@ function convertTo(value: TagType) {
 function switchType(value: TagType) {
   const conversion = convertTo(value)
   pendingType.value = null
-  tag.value = {...tag.value, type: value, content: conversion.content, image: value === 'TEXT' ? conversion.image : null}
+  const text = value === 'TEXT'
+  tag.value = {
+    ...tag.value,
+    type: value,
+    content: conversion.content,
+    image: text ? conversion.image : null,
+    layout: text ? tag.value.layout : null,
+    accent: text ? tag.value.accent : null,
+  }
 }
 
 const type = computed(() => tag.value.type)
