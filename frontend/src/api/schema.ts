@@ -2935,7 +2935,7 @@ export interface components {
             total: number;
         };
         /** @enum {string} */
-        TagType: "TEXT" | "EMBED";
+        TagType: "TEXT" | "EMBED" | "COMPONENTS";
         Theme: {
             allowUserTheme: boolean;
             defaultTheme: string;
@@ -3031,6 +3031,7 @@ export const ProposalStatus = {
 } as const;
 
 export const TagType = {
+    COMPONENTS: "COMPONENTS",
     EMBED: "EMBED",
     TEXT: "TEXT",
 } as const;

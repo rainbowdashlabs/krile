@@ -10,9 +10,9 @@ import {type FieldErrors, fieldMessage, pageCountKey} from '~/util/krile'
 
 /**
  * The fields of a tag on Krile with a preview of it as Discord shows it. The backend checks the tag for the preview as
- * a save would, so a text tag shows the very pages Discord gets, and no preview while a rule is broken; an embed tag
- * shows the message its JSON describes. Only the answer to the latest preview request is shown. An embed tag has no
- * image, so switching to it drops the image address.
+ * a save would, so a text tag shows the very pages Discord gets, and no preview while a rule is broken; an embed or
+ * components tag shows what its JSON describes. Only the answer to the latest preview request is shown. Only a text
+ * tag has an image, so switching to another type drops the image address.
  */
 const props = defineProps<{
   /** Where the preview of the tag is requested, which checks it for the repository it belongs to. */
@@ -47,7 +47,7 @@ const related = field('related')
 const type = computed({
   get: () => tag.value.type,
   set: (value: TagType) => {
-    tag.value = value === 'EMBED' ? {...tag.value, type: value, image: null} : {...tag.value, type: value}
+    tag.value = value === 'TEXT' ? {...tag.value, type: value} : {...tag.value, type: value, image: null}
   },
 })
 const content = field('content')
@@ -68,7 +68,11 @@ const relatedOptions = computed(() => props.tags
     .filter(entry => !entry.deleted && entry.id !== tag.value.id)
     .map(entry => ({value: entry.id, label: entry.name === entry.id ? entry.id : `${entry.name} (${entry.id})`})))
 
-const TYPES: Readonly<Record<TagType, string>> = {TEXT: 'krile.tag.text', EMBED: 'krile.tag.embed'}
+const TYPES: Readonly<Record<TagType, string>> = {
+  TEXT: 'krile.tag.text',
+  EMBED: 'krile.tag.embed',
+  COMPONENTS: 'krile.tag.components',
+}
 
 function error(path: string): string | undefined {
   return fieldMessage(t, props.errors, path)
@@ -79,7 +83,7 @@ let latestPreview = 0
 
 const refreshPreview = useDebounceFn(async (input: KrileTagInput) => {
   const request = ++latestPreview
-  if (input.type === 'EMBED') {
+  if (input.type !== 'TEXT') {
     pages.value = input.content.trim() ? [input.content] : null
     return
   }

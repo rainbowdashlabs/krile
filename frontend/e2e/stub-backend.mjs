@@ -37,6 +37,7 @@ const tagEntry = {
     views: 40,
 }
 const embedEntry = {...tagEntry, id: 12, tagId: 'welcome', tag: 'Welcome', aliases: [], views: 2}
+const cardEntry = {...tagEntry, id: 14, tagId: 'card', tag: 'Card', aliases: [], views: 1}
 
 const tags = {
     install: {
@@ -60,6 +61,17 @@ const tags = {
         authors: [],
         related: [],
         link: 'https://github.com/krile/docs/blob/main/welcome.md',
+    },
+    card: {
+        ...cardEntry,
+        listed: false,
+        proposable: false,
+        type: 'COMPONENTS',
+        pages: [JSON.stringify([{type: 17, components: [{type: 10, content: '## Getting started'}, {type: 1, components: [{type: 2, style: 5, label: 'Read the docs', url: 'https://docs.example'}]}]}])],
+        image: null,
+        authors: [],
+        related: [],
+        link: 'https://github.com/krile/docs/blob/main/card.md',
     },
 }
 

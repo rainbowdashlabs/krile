@@ -26,6 +26,7 @@ import de.chojo.krile.tagimport.tag.entities.FileEvent;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jspecify.annotations.Nullable;
@@ -278,7 +279,7 @@ public class KrileTagService {
      *
      * @param repository the repository
      * @param input      the tag
-     * @return the pages of a text tag; empty for an embed
+     * @return the pages of a text tag; empty for an embed or components tag
      * @throws de.chojo.krile.service.InvalidFields if a field breaks a rule
      */
     public List<String> preview(Repository repository, KrileTagInput input) {
@@ -367,6 +368,20 @@ public class KrileTagService {
                             .size()
                     > MAX_PAGES) {
                 errors.add("content", FieldErrors.TOO_LONG);
+            }
+            return;
+        }
+        if (input.type() == TagType.COMPONENTS) {
+            try {
+                ComponentsContent.parse(input.content(), !input.related().isEmpty());
+            } catch (ComponentsContent.InvalidComponents e) {
+                errors.add(
+                        "content",
+                        switch (e.problem()) {
+                            case INVALID -> FieldErrors.INVALID_COMPONENTS;
+                            case TOO_MANY -> FieldErrors.TOO_MANY;
+                            case TOO_LONG -> FieldErrors.TOO_LONG;
+                        });
             }
             return;
         }

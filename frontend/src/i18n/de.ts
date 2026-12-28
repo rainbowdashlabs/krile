@@ -239,6 +239,7 @@ export default {
             type: 'Art',
             text: 'Text',
             embed: 'Embed-Nachricht',
+            components: 'Components V2',
             image: 'Bildadresse',
             imageHelp: 'Eine https-Adresse. Krile speichert nur die Adresse.',
             enhanceMarkdown: 'Markdown erweitern',
@@ -284,6 +285,7 @@ export default {
             self: 'Ein Tag kann nicht mit sich selbst verwandt sein.',
             notHttps: 'Das braucht eine https-Adresse.',
             invalidEmbed: 'Discord würde diese Nachricht ablehnen.',
+            invalidComponents: 'Discord würde diese Komponenten ablehnen, oder Krile kann sie nicht anzeigen.',
             immutable: 'Das lässt sich nicht ändern.',
             invalid: 'Das verletzt eine Regel.',
             entry: 'Eintrag {entry}: {message}',
@@ -335,6 +337,7 @@ export default {
     tag: {
         fallbackDescription: 'Der Tag {tag} aus {repository}, bereitgestellt von Krile',
         invalidEmbed: 'Das Embed dieses Tags ist kein gültiges JSON.',
+        invalidComponents: 'Discord kann die Komponenten dieses Tags nicht anzeigen.',
         pages: 'Seiten des Tags',
         repository: 'Repository',
         id: 'Tag-ID',

@@ -465,7 +465,7 @@ public class KrileRoutes implements ApiRoutes {
      *
      * @param id       the id of the tag
      * @param name     its name
-     * @param type     {@code TEXT} or {@code EMBED}
+     * @param type     {@code TEXT}, {@code EMBED} or {@code COMPONENTS}
      * @param revision the number of the revision
      * @param modified when the revision was saved
      * @param deleted  whether the revision deleted the tag

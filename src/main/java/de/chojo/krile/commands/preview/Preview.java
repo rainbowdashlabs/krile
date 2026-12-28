@@ -10,6 +10,7 @@ import de.chojo.krile.commands.tag.TagMessages;
 import de.chojo.krile.data.base.BaseMeta;
 import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
@@ -93,10 +94,9 @@ public class Preview {
             event.with().ephemeral(true).reply("error-repository-parsing", entry("error", e.getMessage()));
             return;
         }
-        BaseTag<BaseMeta> tag = new BaseTag<>(
-                "preview",
-                RawTag.splitText(tagFile.content(), meta),
-                new BaseMeta(new TagMeta(meta.image(), meta.type())));
+        List<String> pages =
+                meta.type() == TagType.TEXT ? RawTag.splitText(tagFile.content(), meta) : List.of(tagFile.content());
+        BaseTag<BaseMeta> tag = new BaseTag<>("preview", pages, new BaseMeta(new TagMeta(meta.image(), meta.type())));
         TagMessages.show(event, tag, List.of(), true);
     }
 }

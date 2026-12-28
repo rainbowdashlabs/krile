@@ -522,7 +522,8 @@ public class BrowseRoutes implements ApiRoutes {
      * @param identifier     identifier of its repository
      * @param repositoryName display name of its repository, null if the repository sets none
      * @param proposable     whether its repository takes proposed changes to its tags
-     * @param type           {@code TEXT} for markdown, {@code EMBED} for an embed message as JSON
+     * @param type           {@code TEXT} for markdown, {@code EMBED} for an embed message as JSON, {@code COMPONENTS}
+     *                       for Components V2 as JSON
      * @param pages          the pages; a tag that is not paged has one
      * @param image          address of the image shown with the tag, null if it has none
      * @param aliases        aliases of the tag

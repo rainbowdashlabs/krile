@@ -3127,7 +3127,7 @@
       },
       "TagType" : {
         "type" : "string",
-        "enum" : [ "TEXT", "EMBED" ]
+        "enum" : [ "TEXT", "EMBED", "COMPONENTS" ]
       },
       "Theme" : {
         "type" : "object",

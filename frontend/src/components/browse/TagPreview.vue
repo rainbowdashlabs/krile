@@ -4,16 +4,17 @@
   -     Copyright (C) RainbowDashLabs and Contributor
   -->
 <script lang="ts" setup>
-import {type Embed, parseEmbedMessage} from '@rainbowdashlabs/rainbow-ui/discord'
+import {DiscordComponents, type Embed, parseComponents, parseEmbedMessage} from '@rainbowdashlabs/rainbow-ui/discord'
 import type {TagType} from '~/api/types'
 
 /**
  * A tag as Krile posts it on Discord. A text tag shows its current page, with the pages to switch between when it
- * has several, and its image in an embed as the bot sends it. An embed tag shows the message its JSON describes.
+ * has several, and its image in an embed as the bot sends it. An embed tag shows the message its JSON describes, and a
+ * components tag the Components V2 its JSON describes.
  */
 const props = defineProps<{
   type: TagType
-  /** The pages of a text tag, or the JSON of an embed tag as its only entry. */
+  /** The pages of a text tag, or the JSON of an embed or components tag as its only entry. */
   pages: readonly string[]
   image?: string | null
 }>()
@@ -24,13 +25,17 @@ const author = computed(() => ({id: 'krile', name: t('app.name'), bot: true}))
 
 const embedMessage = computed(() => props.type === 'EMBED' ? parseEmbedMessage(props.pages[0] ?? '') : null)
 
+const componentsMessage = computed(() => props.type === 'COMPONENTS' ? parseComponents(props.pages[0] ?? '') : null)
+
 const content = computed(() => {
+  if (props.type === 'COMPONENTS') return ''
   if (props.type === 'EMBED') return embedMessage.value?.ok ? embedMessage.value.value.content ?? '' : ''
   return props.pages[page.value - 1] ?? ''
 })
 
 const embeds = computed<Embed[]>(() => {
   if (props.type === 'EMBED') return embedMessage.value?.ok ? embedMessage.value.value.embeds : []
+  if (props.type === 'COMPONENTS') return []
   return props.image ? [{image: {url: props.image}}] : []
 })
 
@@ -46,6 +51,8 @@ watch(() => props.pages, pages => {
         <DiscordMarkdown v-if="content" :content="content"/>
         <DiscordEmbed v-for="(embed, index) in embeds" :key="index" :embed="embed"/>
         <ErrorContainer v-if="embedMessage && !embedMessage.ok">{{ t('tag.invalidEmbed') }}</ErrorContainer>
+        <DiscordComponents v-if="componentsMessage?.ok" :components="componentsMessage.value"/>
+        <ErrorContainer v-else-if="componentsMessage">{{ t('tag.invalidComponents') }}</ErrorContainer>
       </DiscordMessage>
     </DiscordSurface>
     <Pagination

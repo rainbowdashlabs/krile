@@ -239,6 +239,7 @@ export default {
             type: 'Type',
             text: 'Text',
             embed: 'Embed message',
+            components: 'Components V2',
             image: 'Image address',
             imageHelp: 'An https address. Krile stores only the address.',
             enhanceMarkdown: 'Enhance markdown',
@@ -284,6 +285,7 @@ export default {
             self: 'A tag can not relate to itself.',
             notHttps: 'This needs an https address.',
             invalidEmbed: 'Discord would refuse this message.',
+            invalidComponents: 'Discord would refuse these components, or Krile can not show them.',
             immutable: 'This can not be changed.',
             invalid: 'This breaks a rule.',
             entry: 'Entry {entry}: {message}',
@@ -335,6 +337,7 @@ export default {
     tag: {
         fallbackDescription: 'The tag {tag} from {repository}, served by Krile',
         invalidEmbed: 'The embed of this tag is not valid JSON.',
+        invalidComponents: 'Discord can not show the components of this tag.',
         pages: 'Pages of the tag',
         repository: 'Repository',
         id: 'Tag ID',

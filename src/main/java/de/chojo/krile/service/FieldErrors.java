@@ -33,6 +33,7 @@ public final class FieldErrors {
     public static final String SELF = "self";
     public static final String NOT_HTTPS = "not-https";
     public static final String INVALID_EMBED = "invalid-embed";
+    public static final String INVALID_COMPONENTS = "invalid-components";
     public static final String IMMUTABLE = "immutable";
 
     private final Map<String, String> errors = new LinkedHashMap<>();
