@@ -14,7 +14,7 @@ import java.util.List;
  */
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "CanBeFinal"})
 public class WebTheme {
-    private String defaultTheme = "ember";
+    private String defaultTheme = "krile";
     private List<String> enabledThemes = new ArrayList<>();
     private boolean allowUserTheme = true;
 

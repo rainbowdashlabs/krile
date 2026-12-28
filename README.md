@@ -63,7 +63,7 @@ api:
     clientSecret: "<client secret>"
     redirectUri: https://krile.example.com/api/v1/auth/discord/callback
   theme:
-    defaultTheme: ember
+    defaultTheme: krile
     enabledThemes: []
     allowUserTheme: true
 ```

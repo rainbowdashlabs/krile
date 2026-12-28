@@ -41,7 +41,7 @@ export default {
     home: {
         title: 'Krile',
         subtitle: 'Tags für deinen Discord-Server, gepflegt in einem Git-Repository',
-        intro: 'Krile stellt Tags aus Git-Repositories auf deinem Discord-Server bereit. Stöbere in öffentlichen Repositories und verwalte die Repositories deiner Server und deine eigenen.',
+        intro: 'Krile stellt Tags auf deinem Discord-Server bereit, aus Git-Repositories oder direkt in Krile geschrieben. Stöbere in öffentlichen Repositories, verwalte die Repositories deiner Server und schreib deine eigenen Tags im Web.',
         loginFailed: 'Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es noch einmal.',
         invite: 'Krile zu deinem Server hinzufügen',
         search: 'Repositories durchsuchen',
@@ -182,7 +182,7 @@ export default {
             once: 'Kopiere das Token jetzt. Krile speichert nur einen Hash davon, es lässt sich also nicht noch einmal anzeigen.',
             token: 'Token',
             url: 'Update-Adresse',
-            howTo: 'Schick eine POST-Anfrage an diese Adresse mit dem Header Authorization: Bearer <token>, zum Beispiel aus einem Workflow nach jedem Push.',
+            howTo: 'Schick eine POST-Anfrage an diese Adresse mit dem Header Authorization: Bearer, gefolgt vom Token, zum Beispiel aus einem Workflow nach jedem Push.',
             done: 'Fertig',
         },
     },
