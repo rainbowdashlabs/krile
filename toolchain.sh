@@ -38,6 +38,27 @@ fe() {
     run "$@"
 }
 
+# Runs docker compose on the dev stack and creates the stack's config from its example on the first start.
+dev_compose() {
+    cd "$ROOT/docker"
+    [ -f config/config.yml ] || cp config/config.example.yml config/config.yml
+    docker compose -f compose.dev.yaml "$@"
+}
+
+# Starts the dev stack with the secrets of docker/dev.env resolved by 1Password when that file exists.
+dev_up() {
+    cd "$ROOT/docker"
+    if [ ! -f dev.env ]; then
+        dev_compose "$@"
+    elif command -v op >/dev/null 2>&1; then
+        [ -f config/config.yml ] || cp config/config.example.yml config/config.yml
+        op run --env-file dev.env -- docker compose -f compose.dev.yaml "$@"
+    else
+        echo "docker/dev.env holds 1Password references, but the 1Password CLI (op) is not installed." >&2
+        exit 1
+    fi
+}
+
 usage() {
     cat <<'EOF'
 Usage: ./toolchain.sh <command> [args...]
@@ -92,6 +113,15 @@ Frontend tests
 Docker
   docker-image [args]   Build the backend image, as CI does
   docker-web [args]     Build the frontend image, as CI does
+  docker-storage        Start the dev database alone, for a backend run from the IDE
+  docker-storage-down   Stop it again; arguments reach `compose down`, e.g. -v
+  docker-app            Start database, backend and frontend from the working tree, detached, with
+                        demo data; the frontend takes port 3000, the API 8080. Fills
+                        docker/config/config.yml from its example on the first start
+  docker-app-down       Stop the stack; the data survives, add -v to throw it away
+  docker-app-restart    Restart the containers, which is how a backend change is picked up;
+                        arguments name the services, e.g. `docker-app-restart krile`
+  docker-app-logs       Follow what the containers print
 EOF
 }
 
@@ -181,6 +211,12 @@ case "$cmd" in
 
     docker-image)     be docker build . -f docker/backend.Dockerfile "$@" ;;
     docker-web)       be docker build . -f docker/frontend.Dockerfile "$@" ;;
+    docker-storage)      dev_compose --profile storage up -d "$@" ;;
+    docker-storage-down) dev_compose --profile storage down "$@" ;;
+    docker-app)          dev_up --profile full up -d --build "$@" ;;
+    docker-app-down)     dev_compose --profile full down "$@" ;;
+    docker-app-restart)  dev_compose --profile full restart "$@" ;;
+    docker-app-logs)     dev_compose --profile full logs -f "$@" ;;
 
     help | -h | --help) usage ;;
     *)

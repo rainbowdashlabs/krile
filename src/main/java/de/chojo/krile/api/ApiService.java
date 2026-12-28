@@ -86,8 +86,7 @@ public class ApiService {
         if (login.enabled()) {
             login.start();
         } else {
-            log.info(
-                    "Discord login is off: it needs api.discord.clientId, clientSecret, redirectUri and an absolute api.url");
+            log.info("Discord login is off: it needs api.discord.clientSecret, redirectUri and an absolute api.url");
         }
     }
 

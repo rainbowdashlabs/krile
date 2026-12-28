@@ -9,6 +9,7 @@ package de.chojo.krile.configuration;
 import de.chojo.krile.configuration.elements.Api;
 import de.chojo.krile.configuration.elements.BaseSettings;
 import de.chojo.krile.configuration.elements.Database;
+import de.chojo.krile.configuration.elements.Demo;
 import de.chojo.krile.configuration.elements.Repositories;
 
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "CanBeFinal"})
@@ -18,6 +19,7 @@ public class ConfigFile {
     private Repositories repositories = new Repositories();
     private Links links = new Links();
     private Api api = new Api();
+    private Demo demo = new Demo();
 
     public BaseSettings baseSettings() {
         return baseSettings;
@@ -37,5 +39,14 @@ public class ConfigFile {
 
     public Api api() {
         return api;
+    }
+
+    /**
+     * Demo mode for local development.
+     *
+     * @return the demo settings
+     */
+    public Demo demo() {
+        return demo;
     }
 }

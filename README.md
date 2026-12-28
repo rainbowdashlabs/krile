@@ -60,7 +60,6 @@ api:
   enabled: true
   url: https://krile.example.com
   discord:
-    clientId: "123456789012345678"
     clientSecret: "<client secret>"
     redirectUri: https://krile.example.com/api/v1/auth/discord/callback
   theme:
@@ -69,11 +68,12 @@ api:
     allowUserTheme: true
 ```
 
-Keep the client secret in the deployed config only, never in a repository. `url` is the absolute address of the web
-interface. Without `clientId`, `clientSecret`, `redirectUri` and an absolute `url` the interface stays public:
-browsing works, logging in does not. An empty `enabledThemes` offers every theme of the kit. The user ids in
-`baseSettings.botOwner` see the administration of the instance. `links` in the config sets the invite, support,
-privacy and terms links shown in the footer.
+Keep the client secret in the deployed config only, never in a repository; `KRILE_OAUTH_SECRET` in the environment
+replaces it, as `KRILE_TOKEN` replaces the bot token. `clientId` may stay empty, and the bot's own application id is
+used. `url` is the absolute address of the web interface. Without `clientSecret`, `redirectUri` and an absolute `url`
+the interface stays public: browsing works, logging in does not. An empty `enabledThemes` offers every theme of the kit.
+The user ids in `baseSettings.botOwner` see the administration of the instance. `links` in the config sets the invite,
+support, privacy and terms links shown in the footer.
 
 The frontend serves the pages and forwards every `/api` request to the backend set in `NUXT_BACKEND_URL` (default
 `http://localhost:8080`). Once the frontend runs, point the reverse proxy at it instead of the API; the backend stays

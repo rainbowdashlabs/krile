@@ -22,6 +22,7 @@ import java.sql.SQLException;
 public class Krile {
     public static void main(String[] args) throws SQLException, IOException, InterruptedException {
         Configuration configuration = Configuration.create();
+        configuration.main().demo().requireTestMode(configuration.main().baseSettings());
         var threading = new Threading();
         Data data = Data.create(threading, configuration);
         Injector injector = Guice.createInjector(Stage.PRODUCTION, new KrileModule(configuration, threading, data));
