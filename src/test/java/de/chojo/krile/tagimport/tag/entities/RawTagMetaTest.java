@@ -156,4 +156,39 @@ class RawTagMetaTest {
         assertThrows(ParsingException.class, () -> parse("layout: plain\nsteps: true"));
         assertThrows(ParsingException.class, () -> parse("type: EMBED\nsteps: true"));
     }
+
+    private static final String VARIANTS =
+            "<variant name=\"A\">\nOne\n</variant>\n<variant name=\"B\">\nTwo\n</variant>";
+
+    private static RawTagMeta parse(String yaml, String content) throws ParsingException {
+        return RawTagMeta.parse(new TagFile(Optional.ofNullable(yaml), content), "os", "os");
+    }
+
+    @Test
+    void variantsAskForACardAndKeepTheirDefault() throws ParsingException {
+        assertEquals(
+                new CardMeta(TagLayout.CARD, null, List.of(), null, false, "B"),
+                parse("default: B", VARIANTS).card());
+        assertEquals(new CardMeta(TagLayout.CARD, null), parse(null, VARIANTS).card());
+    }
+
+    @Test
+    void refusesVariantsThatCanNotBeShown() {
+        assertThrows(ParsingException.class, () -> parse("layout: plain", VARIANTS));
+        assertThrows(ParsingException.class, () -> parse("steps: true", VARIANTS));
+        assertThrows(ParsingException.class, () -> parse("default: A", "No variants"));
+    }
+
+    @Test
+    void theMetaOfABlockKnowsTheVariantsOfItsContent() {
+        RawTagMeta meta = RawTagMeta.read("tag: OS\ndefault: B", VARIANTS);
+
+        assertEquals(new CardMeta(TagLayout.CARD, null, List.of(), null, false, "B"), meta.card());
+    }
+
+    @Test
+    void aWrittenVariantsKeyChangesNothing() throws ParsingException {
+        assertEquals(TagLayout.CARD, parse("variants: false", VARIANTS).card().layout());
+        assertEquals(CardMeta.PLAIN, parse("variants: true", "No variants").card());
+    }
 }

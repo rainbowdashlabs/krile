@@ -6,15 +6,19 @@
 
 package de.chojo.krile.tagimport.tag.entities;
 
+import com.fasterxml.jackson.annotation.JacksonInject;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.OptBoolean;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.parsing.TagFile;
+import de.chojo.krile.tagimport.tag.parsing.VariantText;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.InjectableValues;
 
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +50,8 @@ public record RawTagMeta(
      * Most related tags a tag may list, the number of options a Discord select menu holds.
      */
     public static final int MAX_RELATED = 25;
+
+    private static final String VARIANTS = "variants";
 
     /**
      * The meta of a plain tag.
@@ -98,7 +104,10 @@ public record RawTagMeta(
             @JsonProperty("accent") String accent,
             @JsonProperty("images") Object images,
             @JsonProperty("thumbnail") String thumbnail,
-            @JsonProperty("steps") Boolean steps) {
+            @JsonProperty("steps") Boolean steps,
+            @JsonProperty("default") String defaultVariant,
+            @JacksonInject(value = VARIANTS, optional = OptBoolean.TRUE, useInput = OptBoolean.FALSE)
+                    Boolean variants) {
         return of(
                 id,
                 tag,
@@ -112,7 +121,9 @@ public record RawTagMeta(
                 accent,
                 GalleryImage.read(images),
                 thumbnail,
-                Boolean.TRUE.equals(steps));
+                Boolean.TRUE.equals(steps),
+                Boolean.TRUE.equals(variants),
+                defaultVariant);
     }
 
     /**
@@ -132,6 +143,8 @@ public record RawTagMeta(
      * @param images          the gallery of a card
      * @param thumbnail       the thumbnail address of a card, or null
      * @param steps           whether the pages of a card are the steps of a tutorial
+     * @param variants        whether the text of the tag marks variants
+     * @param defaultVariant  the name of the variant shown first, or null
      * @return the meta
      * @throws IllegalArgumentException if a value breaks a rule
      */
@@ -148,10 +161,20 @@ public record RawTagMeta(
             String accent,
             List<GalleryImage> images,
             String thumbnail,
-            boolean steps) {
+            boolean steps,
+            boolean variants,
+            @Nullable String defaultVariant) {
         List<String> relatedIds = requireNonNullElse(related, Collections.emptyList());
         CardMeta card = CardMeta.resolve(
-                requireNonNullElse(type, TagType.TEXT), layout, accent, image, images, thumbnail, steps);
+                requireNonNullElse(type, TagType.TEXT),
+                layout,
+                accent,
+                image,
+                images,
+                thumbnail,
+                steps,
+                variants,
+                defaultVariant);
         if (relatedIds.size() > MAX_RELATED) {
             throw new IllegalArgumentException("related may list at most %d tags".formatted(MAX_RELATED));
         }
@@ -202,14 +225,33 @@ public record RawTagMeta(
                 id, tag, alias, category, image, type, enhanceMarkdown, related, card.withDefaultAccent(accent));
     }
 
+    /**
+     * Reads the meta of a tag, knowing whether its content marks variants, which a card needs to know.
+     *
+     * @param yaml    the meta as YAML
+     * @param content the content of the tag
+     * @return the meta, or null for an empty meta
+     * @throws JacksonException if the meta can not be read or breaks a rule
+     */
+    public static @Nullable RawTagMeta read(String yaml, String content) {
+        return MAPPER.readerFor(RawTagMeta.class)
+                .with(new InjectableValues.Std().addValue(VARIANTS, VariantText.has(content)))
+                .readValue(yaml);
+    }
+
     public static RawTagMeta parse(TagFile file, String defaultId, String defaultTag) throws ParsingException {
+        boolean variants = VariantText.has(file.content());
         if (file.meta().isPresent()) {
             try {
-                return MAPPER.readValue(file.meta().get(), RawTagMeta.class).inject(defaultId, defaultTag);
+                RawTagMeta meta = read(file.meta().get(), file.content());
+                if (meta != null) return meta.inject(defaultId, defaultTag);
             } catch (JacksonException e) {
                 throw new ParsingException("Failed to parse tag meta.%n%s".formatted(e.getMessage()), e);
             }
         }
-        return RawTagMeta.createDefault(defaultId);
+        if (!variants) return RawTagMeta.createDefault(defaultId);
+        return RawTagMeta.of(
+                defaultId, defaultId, null, null, null, null, null, null, null, null, List.of(), null, false, true,
+                null);
     }
 }

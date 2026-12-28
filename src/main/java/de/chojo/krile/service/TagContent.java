@@ -108,9 +108,14 @@ public final class TagContent {
                 return Checked.refused(FieldErrors.STEPS, e.getMessage());
             }
         }
+        try {
+            RawTag.checkVariants(content);
+        } catch (IllegalArgumentException e) {
+            return Checked.refused(FieldErrors.VARIANTS, e.getMessage());
+        }
         if (look.isCard()) {
             try {
-                TagCard.check(pages, look);
+                TagCard.check(pages, RawTag.variants(content, meta(enhanceMarkdown, look)), look);
             } catch (IllegalArgumentException e) {
                 return Checked.refused(FieldErrors.TOO_LONG, e.getMessage());
             }

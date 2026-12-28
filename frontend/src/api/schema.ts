@@ -2780,6 +2780,7 @@ export interface components {
             aliases: string[];
             categories: string[];
             content: string;
+            defaultVariant: string | null;
             enhanceMarkdown: boolean | null;
             id: string;
             image: string | null;

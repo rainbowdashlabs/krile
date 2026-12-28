@@ -10,6 +10,7 @@ import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.data.access.TagRevisionData;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.access.TagRevisionData.Revision;
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Repository;
@@ -494,7 +495,7 @@ class KrileTagServiceTest extends DatabaseTest {
     private static KrileTagInput steps(TagType type, @Nullable TagLayout layout, String content) {
         return new KrileTagInput(
                 "steps", "Steps", List.of(), List.of(), type, null, true, List.of(), content, layout, null, List.of(),
-                null, true);
+                null, true, null);
     }
 
     @Test
@@ -521,5 +522,76 @@ class KrileTagServiceTest extends DatabaseTest {
                 "text-only",
                 fields(() -> service.create(repository, ALICE, steps(TagType.EMBED, null, "One<new_page>Two")))
                         .get("steps"));
+    }
+
+    private static final String OS =
+            "Pick yours.\n<variant name=\"Windows\">\nRun the installer.\n</variant>\n<variant name=\"Linux\">\nRun the script.\n</variant>";
+
+    private static KrileTagInput variants(@Nullable TagLayout layout, boolean steps, @Nullable String shownFirst) {
+        return new KrileTagInput(
+                "os",
+                "OS",
+                List.of(),
+                List.of(),
+                TagType.TEXT,
+                null,
+                true,
+                List.of(),
+                OS,
+                layout,
+                null,
+                List.of(),
+                null,
+                steps,
+                shownFirst);
+    }
+
+    @Test
+    void variantsAreStoredOnACard() {
+        service.create(repository, ALICE, variants(null, false, "Linux"));
+
+        Tag tag = stored("os");
+        assertEquals(List.of("Pick yours."), tag.paged());
+        assertEquals(
+                List.of(new TagVariant("Windows", "Run the installer."), new TagVariant("Linux", "Run the script.")),
+                tag.variants());
+        assertEquals("Linux", tag.meta().tagMeta().card().defaultVariant());
+        assertEquals(OS, service.get(repository, "os").tag().content());
+        assertEquals("Linux", service.get(repository, "os").tag().defaultVariant());
+    }
+
+    @Test
+    void variantsNeedACardAndNameTheirDefault() {
+        assertEquals(
+                Map.of("defaultVariant", "unknown-variant"),
+                fields(() -> service.create(repository, ALICE, variants(null, false, "macOS"))));
+        assertEquals(
+                Map.of("content", "needs-card"),
+                fields(() -> service.create(repository, ALICE, variants(TagLayout.PLAIN, false, null))));
+        assertEquals(
+                "not-with-variants",
+                fields(() -> service.create(repository, ALICE, variants(null, true, null)))
+                        .get("steps"));
+        assertEquals(
+                Map.of("content", "variants"),
+                fields(() -> service.create(
+                        repository,
+                        ALICE,
+                        new KrileTagInput(
+                                "open",
+                                "Open",
+                                List.of(),
+                                List.of(),
+                                TagType.TEXT,
+                                null,
+                                true,
+                                List.of(),
+                                "<variant name=\"A\">\nOpen",
+                                null,
+                                null,
+                                List.of(),
+                                null,
+                                false,
+                                null))));
     }
 }

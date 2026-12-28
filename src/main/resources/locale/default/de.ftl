@@ -37,6 +37,7 @@ command-repository-update-message-scheduled = Repository ist für ein Update vor
 command-repository-update-message-current = Ein Krile-Repository ist immer aktuell, ein Update ist nicht nötig.
 command-tag-related-placeholder = Verwandte Tags
 command-tag-step = Schritt { $step } von { $count }
+command-tag-variant-placeholder = Variante wählen
 command-tag-step-back = Zurück
 command-tag-step-done = Fertig
 command-tag-step-next = Weiter

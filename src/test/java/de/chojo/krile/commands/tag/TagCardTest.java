@@ -6,6 +6,7 @@
 
 package de.chojo.krile.commands.tag;
 
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
@@ -160,5 +161,14 @@ class TagCardTest {
                 Optional.of("Install Java"),
                 TagCard.title("Run this:\n```sh\n# install java\napt install\n```\n## Install Java"));
         assertEquals(80, TagCard.title("# " + "x".repeat(200)).orElseThrow().length());
+    }
+
+    @Test
+    void eachVariantIsCheckedBelowTheIntroduction() {
+        List<TagVariant> variants =
+                List.of(new TagVariant("A", "short"), new TagVariant("B", "x".repeat(RawTag.CARD_PAGE)));
+
+        assertDoesNotThrow(() -> TagCard.check(List.of("Intro"), List.of(new TagVariant("A", "short")), CARD));
+        assertThrows(IllegalArgumentException.class, () -> TagCard.check(List.of("Intro"), variants, CARD));
     }
 }

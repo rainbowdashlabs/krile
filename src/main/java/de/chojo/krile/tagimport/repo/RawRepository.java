@@ -207,8 +207,14 @@ public class RawRepository {
                 case EMBED -> EmbedContent.parse(tag.text());
                 case TEXT -> {
                     if (tag.meta().card().steps()) RawTag.checkSteps(tag.text(), tag.meta());
+                    RawTag.checkVariants(tag.text());
+                    if (!RawTag.knowsDefaultVariant(tag.text(), tag.meta())) {
+                        throw new IllegalArgumentException("default is no variant of the tag: "
+                                + tag.meta().card().defaultVariant());
+                    }
                     if (tag.meta().card().isCard())
-                        TagCard.check(tag.splitText(), tag.meta().card());
+                        TagCard.check(
+                                tag.splitText(), tag.variants(), tag.meta().card());
                 }
             }
         } catch (ComponentsContent.InvalidComponents | EmbedContent.InvalidEmbeds | IllegalArgumentException e) {

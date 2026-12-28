@@ -14,20 +14,23 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * How a text tag looks: plain, or as a card with an accent colour, a gallery, a thumbnail and pages that are steps.
+ * How a text tag looks: plain, or as a card with an accent colour, a gallery, a thumbnail, pages that are steps and
+ * the variant shown first.
  *
  * @param layout    whether the tag is a card
  * @param accent    the accent colour of the card as RGB, or null for none
  * @param images    the gallery below the text of the card, on its first page
  * @param thumbnail the address of the image beside the text of the card, on every page, or null
  * @param steps     whether the pages of the card are the steps of a tutorial
+ * @param defaultVariant the name of the variant shown first, or null for the first variant
  */
 public record CardMeta(
         TagLayout layout,
         @Nullable Integer accent,
         List<GalleryImage> images,
         @Nullable String thumbnail,
-        boolean steps) {
+        boolean steps,
+        @Nullable String defaultVariant) {
     /**
      * A plain tag.
      */
@@ -62,10 +65,28 @@ public record CardMeta(
         this(layout, accent, images, thumbnail, false);
     }
 
+    /**
+     * A look that shows the first variant first.
+     *
+     * @param layout    whether the tag is a card
+     * @param accent    the accent colour as RGB, or null for none
+     * @param images    the gallery on the first page
+     * @param thumbnail the address of the thumbnail, or null
+     * @param steps     whether the pages are steps
+     */
+    public CardMeta(
+            TagLayout layout,
+            @Nullable Integer accent,
+            List<GalleryImage> images,
+            @Nullable String thumbnail,
+            boolean steps) {
+        this(layout, accent, images, thumbnail, steps, null);
+    }
+
     private static final Pattern COLOUR = Pattern.compile("^#?([0-9a-fA-F]{6})$");
 
     /**
-     * Resolves the look of a tag from what its file sets. A gallery, a thumbnail, an accent colour or steps ask for a card;
+     * Resolves the look of a tag from what its file sets. A gallery, a thumbnail, an accent colour, steps or variants ask for a card;
      * on a card the single {@code image} becomes a gallery of one.
      *
      * @param type      the type of the tag
@@ -75,6 +96,8 @@ public record CardMeta(
      * @param images    the written gallery
      * @param thumbnail the written thumbnail address, or null
      * @param steps     whether the pages are the steps of a tutorial
+     * @param variants  whether the text of the tag marks variants
+     * @param defaultVariant the written name of the variant shown first, or null
      * @return the look of the tag
      * @throws IllegalArgumentException if a colour or address is invalid, a card is asked for on a tag that is not
      *                                  text, a card feature is set on a tag that is plain on purpose, or a card sets
@@ -87,7 +110,9 @@ public record CardMeta(
             @Nullable String image,
             List<GalleryImage> images,
             @Nullable String thumbnail,
-            boolean steps) {
+            boolean steps,
+            boolean variants,
+            @Nullable String defaultVariant) {
         Integer colour = accent == null ? null : colour(accent);
         String thumb = thumbnail == null || thumbnail.isBlank() ? null : GalleryImage.address(thumbnail);
         TagLayout written = layout == null ? null : TagLayout.of(layout);
@@ -96,6 +121,12 @@ public record CardMeta(
         if (!images.isEmpty()) features.add("images");
         if (thumb != null) features.add("thumbnail");
         if (steps) features.add("steps");
+        if (variants) features.add("variants");
+        String shownFirst = defaultVariant == null || defaultVariant.isBlank() ? null : defaultVariant.strip();
+        if (shownFirst != null && !variants) {
+            throw new IllegalArgumentException("default is set, but the tag has no variants");
+        }
+        if (steps && variants) throw new IllegalArgumentException("a tag has either steps or variants, not both");
         if (written == TagLayout.PLAIN && !features.isEmpty()) {
             throw new IllegalArgumentException(
                     "%s need the card layout, but layout is plain".formatted(String.join(", ", features)));
@@ -112,7 +143,7 @@ public record CardMeta(
             }
             gallery = List.of(GalleryImage.of(image, null));
         }
-        return new CardMeta(TagLayout.CARD, colour, gallery, thumb, steps);
+        return new CardMeta(TagLayout.CARD, colour, gallery, thumb, steps, shownFirst);
     }
 
     /**
@@ -157,6 +188,6 @@ public record CardMeta(
      */
     public CardMeta withDefaultAccent(@Nullable Integer accent) {
         if (!isCard() || this.accent != null || accent == null) return this;
-        return new CardMeta(layout, accent, images, thumbnail, steps);
+        return new CardMeta(layout, accent, images, thumbnail, steps, defaultVariant);
     }
 }

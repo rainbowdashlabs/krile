@@ -114,6 +114,15 @@ class KrileExportServiceTest extends DatabaseTest {
         assertNull(config.guild());
     }
 
+    private static final String OS_CONTENT = """
+            Pick yours.
+            <variant name="Windows">
+            Run the installer.
+            </variant>
+            <variant name="Linux">
+            Run the script.
+            </variant>""";
+
     @Test
     void theImportReadsEveryTagBackAndSkipsDeletedOnes() throws Exception {
         tags.create(
@@ -153,7 +162,27 @@ class KrileExportServiceTest extends DatabaseTest {
                                 new GalleryImage("https://example.com/one.png", null),
                                 new GalleryImage("https://example.com/two.png", "Two")),
                         "https://example.com/logo.png",
-                        true));
+                        true,
+                        null));
+        tags.create(
+                repository,
+                OWNER,
+                new KrileTagInput(
+                        "os",
+                        "OS",
+                        List.of(),
+                        List.of(),
+                        TagType.TEXT,
+                        null,
+                        true,
+                        List.of(),
+                        OS_CONTENT,
+                        null,
+                        null,
+                        List.of(),
+                        null,
+                        false,
+                        "Linux"));
         tags.create(
                 repository,
                 OWNER,
@@ -163,7 +192,7 @@ class KrileExportServiceTest extends DatabaseTest {
         Map<String, String> files = unzip(exports.export(repository));
 
         assertEquals(
-                List.of("krile.yml", "tags/card.md", "tags/install.md", "tags/setup.md"),
+                List.of("krile.yml", "tags/card.md", "tags/install.md", "tags/os.md", "tags/setup.md"),
                 files.keySet().stream().sorted().toList());
         RepoConfig config = IMPORT.readValue(files.get("krile.yml"), RepoConfig.class);
         assertEquals("Docs", config.name());
@@ -193,6 +222,9 @@ class KrileExportServiceTest extends DatabaseTest {
                 RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/card.md")), "card", "card")
                         .card());
         assertEquals(CardMeta.PLAIN, meta.card());
+        TagFile os = TagParser.parseTagFile(files.get("tags/os.md"));
+        assertEquals(OS_CONTENT, os.content());
+        assertEquals("Linux", RawTagMeta.parse(os, "os", "os").card().defaultVariant());
     }
 
     @Test

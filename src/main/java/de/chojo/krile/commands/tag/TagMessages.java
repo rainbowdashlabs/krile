@@ -16,9 +16,11 @@ import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
+import io.github.kaktushose.jdac.dispatching.events.interactions.ComponentEvent;
 import io.github.kaktushose.jdac.dispatching.reply.Component;
 import io.github.kaktushose.jdac.dispatching.reply.SendableReply;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -185,6 +187,16 @@ public final class TagMessages {
         String repository =
                 tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
         List<String> pages = tag.paged();
+        if (!tag.variants().isEmpty()) {
+            int shown = RawTag.defaultVariant(tag.variants(), look);
+            SendableReply reply = Replies.newMessage(event)
+                    .ephemeral(ephemeral)
+                    .builder(message -> variantCard(message, tag, shown, buttons));
+            if (tag instanceof Tag stored) reply = reply.components(VariantMenu.menu(stored, shown));
+            if (menu.isPresent()) reply = reply.components(menu.get());
+            reply.reply();
+            return;
+        }
         if (look.steps() && pages.size() > 1) {
             Pages steps = Pages.of(
                             pages.size(),
@@ -244,6 +256,59 @@ public final class TagMessages {
                 new ArrayList<>(ComponentsContent.parse(tag.paged().get(0), related));
         if (!buttons.isEmpty()) components.add(ActionRow.of(buttons));
         return components;
+    }
+
+    /**
+     * Switches a message that shows a tag to another of its variants, keeping the buttons it has.
+     *
+     * @param event   the choice in the menu of the variants, made by the user who called the tag
+     * @param tag     the tag
+     * @param variant the position of the variant to show
+     */
+    static void switchVariant(ComponentEvent event, Tag tag, int variant) {
+        List<Button> buttons = event.jdaEvent().getMessage().getComponentTree().findAll(Button.class).stream()
+                .filter(button -> button.getCustomId() != null)
+                .filter(button -> button.getCustomId().startsWith("delete:")
+                        || button.getCustomId().startsWith("tag_info:"))
+                .toList();
+        SendableReply reply = event.with()
+                .keepComponents(false)
+                .builder(message -> variantCard(message, tag, variant, buttons))
+                .components(VariantMenu.menu(tag, variant));
+        Optional<Component<?, ?, ?, ?>> related = relatedMenu(tag);
+        if (related.isPresent()) reply = reply.components(related.get());
+        reply.reply();
+    }
+
+    /**
+     * Shows a variant of a tag only to the user who chose it, with the menu to switch further.
+     *
+     * @param event   the choice in the menu of the variants, made by someone who did not call the tag
+     * @param tag     the tag
+     * @param variant the position of the variant to show
+     */
+    static void showVariantPrivately(ComponentEvent event, Tag tag, int variant) {
+        SendableReply reply = Replies.newMessage(event)
+                .ephemeral(true)
+                .builder(message -> variantCard(message, tag, variant, List.of(infoButton(tag))))
+                .components(VariantMenu.menu(tag, variant));
+        Optional<Component<?, ?, ?, ?>> related = relatedMenu(tag);
+        if (related.isPresent()) reply = reply.components(related.get());
+        reply.reply();
+    }
+
+    private static void variantCard(MessageCreateBuilder message, BaseTag<?> tag, int variant, List<Button> buttons) {
+        String repository =
+                tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
+        String intro = tag.paged().isEmpty() ? "" : tag.paged().getFirst();
+        message.useComponentsV2()
+                .setAllowedMentions(Collections.emptyList())
+                .setComponents(TagCard.card(
+                        tag.variants().get(variant).shown(intro),
+                        tag.meta().tagMeta().card(),
+                        0,
+                        TagCard.footer(repository),
+                        buttons));
     }
 
     private static void page(BaseTag<?> tag, String text, MessageCreateBuilder builder) {

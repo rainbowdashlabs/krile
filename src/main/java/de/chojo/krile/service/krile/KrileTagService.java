@@ -29,6 +29,7 @@ import de.chojo.krile.tagimport.tag.entities.FileEvent;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import de.chojo.krile.tagimport.tag.parsing.VariantText;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -336,7 +337,10 @@ public class KrileTagService {
         List<GalleryImage> images = images(input.images(), errors);
         String thumbnail = errors.httpsUrl("thumbnail", input.thumbnail(), MAX_IMAGE);
         boolean steps = Boolean.TRUE.equals(input.steps());
-        TagLayout layout = layout(input, accent, images, thumbnail, steps, errors);
+        boolean variants = input.type() == TagType.TEXT && VariantText.has(content);
+        TagLayout layout = layout(input, accent, images, thumbnail, steps, variants, errors);
+        if (steps && variants) errors.add("steps", FieldErrors.NOT_WITH_VARIANTS);
+        String defaultVariant = defaultVariant(input.defaultVariant(), content, variants, errors);
         if (layout == TagLayout.CARD && image != null && !images.isEmpty()) {
             errors.add("images", FieldErrors.NOT_WITH_IMAGE);
         }
@@ -354,10 +358,30 @@ public class KrileTagService {
                 accent,
                 images,
                 thumbnail,
-                layout == TagLayout.CARD && steps);
+                layout == TagLayout.CARD && steps,
+                defaultVariant);
         if (!content.isBlank()) checkContent(clean, errors);
         errors.throwIfAny();
         return new Checked(clean, related.stream().map(tags::get).toList());
+    }
+
+    /**
+     * The variant a tag shows first, which must be one the content marks.
+     */
+    private static @Nullable String defaultVariant(
+            @Nullable String written, String content, boolean variants, FieldErrors errors) {
+        String name = errors.optional("defaultVariant", written, VariantText.MAX_NAME);
+        if (name == null) return null;
+        if (!variants || !marksVariant(content, name)) errors.add("defaultVariant", FieldErrors.UNKNOWN_VARIANT);
+        return name;
+    }
+
+    private static boolean marksVariant(String content, String name) {
+        try {
+            return VariantText.parse(content).indexOf(name) >= 0;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
     }
 
     private static @Nullable String accent(@Nullable String accent, FieldErrors errors) {
@@ -402,12 +426,14 @@ public class KrileTagService {
             List<GalleryImage> images,
             @Nullable String thumbnail,
             boolean steps,
+            boolean variants,
             FieldErrors errors) {
         List<String> features = new ArrayList<>();
         if (accent != null) features.add("accent");
         if (!images.isEmpty()) features.add("images");
         if (thumbnail != null) features.add("thumbnail");
         if (steps) features.add("steps");
+        if (variants) features.add("content");
         if (input.layout() == TagLayout.PLAIN) {
             features.forEach(field -> errors.add(field, FieldErrors.NEEDS_CARD));
             return null;
@@ -439,7 +465,9 @@ public class KrileTagService {
                     input.image(),
                     input.images(),
                     input.thumbnail(),
-                    Boolean.TRUE.equals(input.steps()));
+                    Boolean.TRUE.equals(input.steps()),
+                    input.type() == TagType.TEXT && VariantText.has(input.content()),
+                    input.defaultVariant());
         } catch (IllegalArgumentException e) {
             return input.layout() == TagLayout.CARD ? new CardMeta(TagLayout.CARD, null) : CardMeta.PLAIN;
         }
@@ -495,7 +523,9 @@ public class KrileTagService {
                 input.accent(),
                 input.images(),
                 input.thumbnail(),
-                Boolean.TRUE.equals(input.steps()));
+                Boolean.TRUE.equals(input.steps()),
+                input.type() == TagType.TEXT && VariantText.has(input.content()),
+                input.defaultVariant());
     }
 
     /**

@@ -151,6 +151,7 @@ public class KrileExportService {
                     tag.images().stream().map(KrileExportService::image).toList());
         putIfPresent(meta, "thumbnail", tag.thumbnail());
         if (Boolean.TRUE.equals(tag.steps())) meta.put("steps", true);
+        putIfPresent(meta, "default", tag.defaultVariant());
         return "---\n" + YAML.writeValueAsString(meta) + "---\n" + tag.content() + "\n";
     }
 

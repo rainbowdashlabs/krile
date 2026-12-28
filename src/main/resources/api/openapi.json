@@ -2553,9 +2553,12 @@
           },
           "steps" : {
             "type" : [ "boolean", "null" ]
+          },
+          "defaultVariant" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content", "layout", "accent", "images", "thumbnail", "steps" ]
+        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content", "layout", "accent", "images", "thumbnail", "steps", "defaultVariant" ]
       },
       "KrileTagPreview" : {
         "type" : "object",

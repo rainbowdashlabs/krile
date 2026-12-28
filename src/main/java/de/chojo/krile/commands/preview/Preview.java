@@ -100,8 +100,11 @@ public class Preview {
         }
         List<String> pages =
                 meta.type() == TagType.TEXT ? RawTag.splitText(tagFile.content(), meta) : List.of(tagFile.content());
-        BaseTag<BaseMeta> tag =
-                new BaseTag<>("preview", pages, new BaseMeta(new TagMeta(meta.image(), meta.type(), meta.card())));
+        BaseTag<BaseMeta> tag = new BaseTag<>(
+                "preview",
+                pages,
+                new BaseMeta(new TagMeta(meta.image(), meta.type(), meta.card())),
+                RawTag.variants(tagFile.content(), meta));
         TagMessages.show(event, tag, List.of(), true);
     }
 }

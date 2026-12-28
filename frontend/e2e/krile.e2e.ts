@@ -16,7 +16,7 @@ const OWNED = {
 }
 const INSTALL = {
     id: 'install', name: 'Install', aliases: [], categories: [], type: 'TEXT', image: null, enhanceMarkdown: true,
-    related: [], content: 'Run the installer', layout: null, accent: null, images: [], thumbnail: null, steps: false,
+    related: [], content: 'Run the installer', layout: null, accent: null, images: [], thumbnail: null, steps: false, defaultVariant: null,
 }
 const ENTRY = {id: 'install', name: 'Install', type: 'TEXT', revision: 2, modified: '2026-12-01T10:00:00Z', deleted: false}
 const REVISIONS = [

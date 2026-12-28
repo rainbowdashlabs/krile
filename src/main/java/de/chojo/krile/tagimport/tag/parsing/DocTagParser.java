@@ -69,7 +69,7 @@ public class DocTagParser {
     private RawTagMeta meta(AnnotationParser.Block block) throws ParsingException {
         RawTagMeta meta;
         try {
-            meta = TagParser.MAPPER.readValue(block.meta(), RawTagMeta.class);
+            meta = RawTagMeta.read(block.meta(), block.content());
         } catch (JacksonException e) {
             throw new ParsingException(
                     "%s:%d: invalid tag meta.%n%s".formatted(location(), block.startLine(), e.getOriginalMessage()), e);

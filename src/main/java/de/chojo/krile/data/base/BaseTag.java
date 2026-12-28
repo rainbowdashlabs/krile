@@ -19,6 +19,7 @@ public class BaseTag<M extends BaseMeta> {
     protected M meta;
     protected String tag;
     protected List<String> text;
+    private List<TagVariant> variants = List.of();
 
     public BaseTag(String tag, List<String> text) {
         this.tag = tag;
@@ -29,6 +30,28 @@ public class BaseTag<M extends BaseMeta> {
         this.tag = tag;
         this.text = text;
         this.meta = meta;
+    }
+
+    /**
+     * A tag with variants below its introduction.
+     *
+     * @param tag      the name of the tag
+     * @param text     the pages; for a tag with variants, its introduction
+     * @param meta     the meta of the tag
+     * @param variants the variants, empty for none
+     */
+    public BaseTag(String tag, List<String> text, M meta, List<TagVariant> variants) {
+        this(tag, text, meta);
+        this.variants = List.copyOf(variants);
+    }
+
+    /**
+     * The variants of the tag, shown one at a time below its introduction.
+     *
+     * @return the variants, empty for a tag without variants
+     */
+    public List<TagVariant> variants() {
+        return variants;
     }
 
     /**

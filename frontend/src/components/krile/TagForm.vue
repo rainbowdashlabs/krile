@@ -74,6 +74,7 @@ function switchType(value: TagType) {
     images: text ? tag.value.images : [],
     thumbnail: text ? tag.value.thumbnail : null,
     steps: text ? tag.value.steps : false,
+    defaultVariant: text ? tag.value.defaultVariant : null,
   }
 }
 

@@ -6,6 +6,7 @@
 
 package de.chojo.krile.commands.tag;
 
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.tagimport.tag.RawTag;
@@ -42,8 +43,8 @@ public final class TagCard {
     public static final int FOOTER_ROOM = Message.MAX_CONTENT_LENGTH_COMPONENT_V2 - RawTag.CARD_PAGE;
 
     /**
-     * Components Krile adds below a card at most: a row of paging buttons (back, page, next) and a row with the menu
-     * of related tags.
+     * Components Krile adds below a card at most: a row of paging or step buttons (at most three) and a row with the
+     * menu of related tags, or a row with the menu of variants and one with the menu of related tags.
      */
     static final int BELOW_CARD = 6;
 
@@ -159,22 +160,41 @@ public final class TagCard {
      * @throws IllegalArgumentException if a page would not fit a message
      */
     public static void check(List<String> pages, CardMeta meta) {
-        for (int page = 0; page < pages.size(); page++) {
-            String text = pages.get(page);
-            ComponentTree<?> tree =
-                    ComponentTree.of(List.of(card(text, meta, page, "x".repeat(FOOTER_ROOM), CHECK_BUTTONS)));
-            int characters = tree.findAll(TextDisplay.class).stream()
-                    .mapToInt(display -> display.getContent().length())
-                    .sum();
-            if (characters > Message.MAX_CONTENT_LENGTH_COMPONENT_V2) {
-                throw new IllegalArgumentException("A page of the card holds %d characters, but at most %d fit."
-                        .formatted(text.length(), RawTag.CARD_PAGE));
-            }
-            int components = tree.findAll(Component.class).size() + BELOW_CARD;
-            if (components > Message.MAX_COMPONENT_COUNT_IN_COMPONENT_TREE) {
-                throw new IllegalArgumentException("A page of the card needs %d components, but at most %d fit."
-                        .formatted(components, Message.MAX_COMPONENT_COUNT_IN_COMPONENT_TREE));
-            }
+        for (int page = 0; page < pages.size(); page++) checkPage(pages.get(page), meta, page);
+    }
+
+    /**
+     * Checks that a tag fits a message as a card: each variant below the introduction when the tag has variants, as
+     * the first and only page, otherwise every page.
+     *
+     * @param pages    the text of the pages; for a tag with variants, its introduction
+     * @param variants the variants of the tag, empty for none
+     * @param meta     the look of the tag
+     * @throws IllegalArgumentException if a page or a variant would not fit a message
+     */
+    public static void check(List<String> pages, List<TagVariant> variants, CardMeta meta) {
+        if (variants.isEmpty()) {
+            check(pages, meta);
+            return;
+        }
+        String intro = pages.isEmpty() ? "" : pages.getFirst();
+        for (TagVariant variant : variants) checkPage(variant.shown(intro), meta, 0);
+    }
+
+    private static void checkPage(String text, CardMeta meta, int page) {
+        ComponentTree<?> tree =
+                ComponentTree.of(List.of(card(text, meta, page, "x".repeat(FOOTER_ROOM), CHECK_BUTTONS)));
+        int characters = tree.findAll(TextDisplay.class).stream()
+                .mapToInt(display -> display.getContent().length())
+                .sum();
+        if (characters > Message.MAX_CONTENT_LENGTH_COMPONENT_V2) {
+            throw new IllegalArgumentException("A page of the card holds %d characters, but at most %d fit."
+                    .formatted(text.length(), RawTag.CARD_PAGE));
+        }
+        int components = tree.findAll(Component.class).size() + BELOW_CARD;
+        if (components > Message.MAX_COMPONENT_COUNT_IN_COMPONENT_TREE) {
+            throw new IllegalArgumentException("A page of the card needs %d components, but at most %d fit."
+                    .formatted(components, Message.MAX_COMPONENT_COUNT_IN_COMPONENT_TREE));
         }
     }
 

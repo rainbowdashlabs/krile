@@ -35,6 +35,8 @@ import java.util.List;
  * @param thumbnail       the {@code https} address of the image beside the text of a card, or null; asks for a card
  * @param steps           whether the pages of a card are the steps of a tutorial, false when left out; asks for a
  *                        card, and needs at least two pages split by {@code <new_page>}
+ * @param defaultVariant  the name of the variant shown first, or null for the first; only for a tag whose content
+ *                        marks variants with {@code <variant name="…">} and {@code </variant>}
  */
 public record KrileTagInput(
         String id,
@@ -50,7 +52,8 @@ public record KrileTagInput(
         @Nullable String accent,
         List<GalleryImage> images,
         @Nullable String thumbnail,
-        @Nullable Boolean steps) {
+        @Nullable Boolean steps,
+        @Nullable String defaultVariant) {
     public KrileTagInput {
         steps = Boolean.TRUE.equals(steps);
         images = images == null ? List.of() : Lists.copyKeepingNulls(images);
@@ -175,7 +178,8 @@ public record KrileTagInput(
                 accent,
                 images,
                 thumbnail,
-                false);
+                false,
+                null);
     }
 
     /**
@@ -199,6 +203,7 @@ public record KrileTagInput(
                 accent,
                 images,
                 thumbnail,
-                steps);
+                steps,
+                defaultVariant);
     }
 }

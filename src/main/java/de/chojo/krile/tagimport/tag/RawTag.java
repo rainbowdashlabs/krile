@@ -6,13 +6,17 @@
 
 package de.chojo.krile.tagimport.tag;
 
+import de.chojo.krile.data.base.TagVariant;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import de.chojo.krile.tagimport.tag.parsing.VariantText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import static de.chojo.krile.util.Text.splitByLength;
 import static de.chojo.krile.util.Text.toDiscordMarkdownAndSplit;
@@ -56,7 +60,90 @@ public record RawTag(RawTagMeta meta, FileMeta fileMeta, String text) {
     }
 
     public static List<String> splitText(String text, RawTagMeta meta) {
+        Optional<VariantText> variants = variantText(text);
+        if (variants.isPresent()) return List.of(page(variants.get().intro(), meta));
         return sections(text, meta, 0).stream().flatMap(Collection::stream).toList();
+    }
+
+    /**
+     * The variants of the tag as Discord shows them.
+     *
+     * @return the variants, empty for a tag without variants
+     */
+    public List<TagVariant> variants() {
+        return variants(text, meta);
+    }
+
+    /**
+     * The variants of a text as Discord shows them, each as one page below the introduction.
+     *
+     * @param text the content of the tag
+     * @param meta the meta of the tag
+     * @return the variants, empty for a text without variants or with markers that break a rule
+     */
+    public static List<TagVariant> variants(String text, RawTagMeta meta) {
+        return variantText(text)
+                .map(parsed -> parsed.variants().stream()
+                        .map(variant -> new TagVariant(variant.name(), page(variant.content(), meta)))
+                        .toList())
+                .orElse(List.of());
+    }
+
+    /**
+     * Checks the variants of a text: the markers, and that no page break splits them. Whether the introduction with
+     * each variant fits one card is left to {@link de.chojo.krile.commands.tag.TagCard#check(List, List, CardMeta)}.
+     *
+     * @param text the content of the tag
+     * @throws IllegalArgumentException if a variant rule is broken, with the line of the content for a marker
+     */
+    public static void checkVariants(String text) {
+        if (!VariantText.has(text)) return;
+        if (text.contains("<new_page>")) {
+            throw new IllegalArgumentException("a tag with variants can not be split with <new_page>");
+        }
+        VariantText.parse(text);
+    }
+
+    /**
+     * Whether the default variant of a tag is one of its variants.
+     *
+     * @param text the content of the tag
+     * @param meta the meta of the tag
+     * @return true when the tag sets no default variant or one it has
+     */
+    public static boolean knowsDefaultVariant(String text, RawTagMeta meta) {
+        String shownFirst = meta.card().defaultVariant();
+        if (shownFirst == null) return true;
+        return variantText(text).map(parsed -> parsed.indexOf(shownFirst) >= 0).orElse(false);
+    }
+
+    /**
+     * The position of the variant shown first.
+     *
+     * @param variants the variants of the tag
+     * @param meta     the meta of the tag
+     * @return the position of the default variant, or 0 when the tag sets none or it is none of them
+     */
+    public static int defaultVariant(List<TagVariant> variants, CardMeta meta) {
+        String shownFirst = meta.defaultVariant();
+        if (shownFirst == null) return 0;
+        return Math.max(
+                0, VariantText.indexOf(variants.stream().map(TagVariant::name).toList(), shownFirst));
+    }
+
+    private static Optional<VariantText> variantText(String text) {
+        if (!VariantText.has(text)) return Optional.empty();
+        try {
+            return Optional.of(VariantText.parse(text));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static String page(String text, RawTagMeta meta) {
+        return String.join(
+                "\n",
+                sections(text, meta, 0).stream().flatMap(Collection::stream).toList());
     }
 
     /**

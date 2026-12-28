@@ -6,6 +6,7 @@
 
 package de.chojo.krile.tagimport.repo;
 
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
@@ -24,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ContentCheckTest {
     private static RawTag tag(TagType type, String text) {
         return new RawTag(
-                RawTagMeta.create("big", "big", null, null, null, type, true, null, null, null, null, null, null),
+                RawTagMeta.create(
+                        "big", "big", null, null, null, type, true, null, null, null, null, null, null, null, null),
                 new FileMeta("tags/big.json", List.of(), null, null),
                 text);
     }
@@ -53,7 +55,21 @@ class ContentCheckTest {
     void cardPagesAreSplitToFitACard() throws ParsingException {
         RawTag card = new RawTag(
                 RawTagMeta.create(
-                        "big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null, null),
+                        "big",
+                        "big",
+                        null,
+                        null,
+                        null,
+                        TagType.TEXT,
+                        false,
+                        null,
+                        "card",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "line of text\n".repeat(400));
 
@@ -68,7 +84,21 @@ class ContentCheckTest {
     void plainPagesKeepTheirLength() {
         RawTag plain = new RawTag(
                 RawTagMeta.create(
-                        "big", "big", null, null, null, TagType.TEXT, false, null, null, null, null, null, null),
+                        "big",
+                        "big",
+                        null,
+                        null,
+                        null,
+                        TagType.TEXT,
+                        false,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "line of text\n".repeat(400));
 
@@ -81,7 +111,21 @@ class ContentCheckTest {
     void aCardPageThatDoesNotFitFailsTheImportWithItsFile() {
         RawTag card = new RawTag(
                 RawTagMeta.create(
-                        "big", "big", null, null, null, TagType.TEXT, false, null, "card", null, null, null, null),
+                        "big",
+                        "big",
+                        null,
+                        null,
+                        null,
+                        TagType.TEXT,
+                        false,
+                        null,
+                        "card",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null),
                 new FileMeta("tags/big.md", List.of(), null, null),
                 "x".repeat(RawTag.CARD_PAGE + 1));
 
@@ -98,7 +142,21 @@ class ContentCheckTest {
     private static RawTag steps(String text) {
         return new RawTag(
                 RawTagMeta.create(
-                        "steps", "steps", null, null, null, TagType.TEXT, true, null, null, null, null, null, true),
+                        "steps",
+                        "steps",
+                        null,
+                        null,
+                        null,
+                        TagType.TEXT,
+                        true,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        true,
+                        null,
+                        null),
                 new FileMeta("tags/steps.md", List.of(), null, null),
                 text);
     }
@@ -122,5 +180,51 @@ class ContentCheckTest {
                 () -> RawRepository.checkContent(
                         steps("One\n<new_page>\n" + "line of text\n\n".repeat(400)), "tags/steps.md"));
         assertTrue(tooLong.getMessage().contains("step 2"));
+    }
+
+    private static RawTag variants(String text, String shownFirst) {
+        return new RawTag(
+                RawTagMeta.create(
+                        "os",
+                        "os",
+                        null,
+                        null,
+                        null,
+                        TagType.TEXT,
+                        true,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        shownFirst,
+                        true),
+                new FileMeta("tags/os.md", List.of(), null, null),
+                text);
+    }
+
+    private static final String VARIANTS =
+            "Pick yours.\n<variant name=\"Windows\">\nRun the installer.\n</variant>\n<variant name=\"Linux\">\nRun the script.\n</variant>";
+
+    @Test
+    void aTagWithVariantsStoresItsIntroductionAsItsPage() throws ParsingException {
+        RawTag tag = variants(VARIANTS, "linux");
+
+        assertDoesNotThrow(() -> RawRepository.checkContent(tag, "tags/os.md"));
+        assertEquals(List.of("Pick yours."), tag.splitText());
+        assertEquals(
+                List.of(new TagVariant("Windows", "Run the installer."), new TagVariant("Linux", "Run the script.")),
+                tag.variants());
+        assertEquals(1, RawTag.defaultVariant(tag.variants(), tag.meta().card()));
+    }
+
+    @Test
+    void variantsThatBreakARuleFailTheImport() {
+        assertTrue(refusal(variants(VARIANTS, "macOS")).contains("default is no variant"));
+        assertTrue(refusal(variants(VARIANTS + "\n<new_page>\nMore", null)).contains("<new_page>"));
+        assertTrue(refusal(variants("<variant name=\"A\">\nText", null)).contains("line 1"));
+        String longIntro = "word ".repeat(700) + "\n" + "<variant name=\"A\">\n" + "word ".repeat(200) + "\n</variant>";
+        assertTrue(refusal(variants(longIntro, null)).contains("A page of the card holds"));
     }
 }
