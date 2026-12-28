@@ -81,9 +81,8 @@ inside the network, and the update API is reached through the frontend under the
 frontend image follows once [rainbow-ui](https://github.com/rainbowdashlabs/rainbow-ui) is released, and
 [`compose.yml`](compose.yml) holds the service for it, commented out until then.
 
-To run the frontend locally, check out rainbow-ui at `../../library/rainbow-ui` relative to Krile (the path in
-`frontend/package.json`; it has no build step). Start the backend as described under [Build](#build) with the API
-on, then the frontend:
+To run the frontend locally, start the backend as described under [Build](#build) with the API on, then the
+frontend:
 
 ```bash
 cd frontend
