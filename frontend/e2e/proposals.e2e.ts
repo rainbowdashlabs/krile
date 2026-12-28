@@ -116,16 +116,18 @@ test('a proposal from an old revision offers the latest one', async ({page}) => 
     await expect(page.getByTestId('proposal-changed')).toHaveCount(0)
 })
 
-test('the author withdraws an open proposal', async ({page}) => {
+test('the author withdraws an open proposal, which moves to the finished ones', async ({page}) => {
     const {changes} = await loggedIn(page)
     await page.goto('/owner/proposals')
 
-    await expect(page.getByTestId('proposal-status')).toHaveText('Open')
+    await expect(page.getByTestId('proposal-group-open').getByTestId('proposal-status')).toHaveText('Open')
+    await expect(page.getByTestId('proposal-group-finished')).toHaveCount(0)
     await page.getByTestId('proposal-withdraw').click()
     await page.getByTestId('proposal-withdraw-confirm').click()
 
     await expect.poll(() => changes.at(-1)).toContain('/api/v1/proposals/3/withdraw')
-    await expect(page.getByTestId('proposal-status')).toHaveText('Withdrawn')
+    await expect(page.getByTestId('proposal-group-finished').getByTestId('proposal-status')).toHaveText('Withdrawn')
+    await expect(page.getByTestId('proposal-group-open')).toHaveCount(0)
     await expect(page.getByTestId('proposal-withdraw')).toHaveCount(0)
 })
 

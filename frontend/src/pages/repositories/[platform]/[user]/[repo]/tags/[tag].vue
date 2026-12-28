@@ -51,33 +51,33 @@ useSeoMeta({
     <div v-if="tag" class="grid gap-8 lg:grid-cols-[2fr_1fr]">
       <BrowseTagPreview :key="tag.tagId" :type="tag.type" :pages="tag.pages" :image="tag.image"/>
       <aside class="space-y-5 text-sm">
-        <div>
+        <div class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.repository') }}</DetailLabel>
           <BaseLink :to="repositoryRoute(tag.identifier)" class="text-(--link) hover:underline" data-testid="tag-repository">{{ repository }}</BaseLink>
         </div>
-        <div>
+        <div class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.id') }}</DetailLabel>
           <code>{{ tag.tagId }}</code>
         </div>
-        <div v-if="tag.aliases.length">
+        <div v-if="tag.aliases.length" class="flex flex-col gap-1">
           <DetailLabel>{{ t('browse.aliases') }}</DetailLabel>
           <span data-testid="tag-aliases">{{ tag.aliases.join(', ') }}</span>
         </div>
-        <div v-if="tag.categories.length">
+        <div v-if="tag.categories.length" class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.categories') }}</DetailLabel>
           <div class="flex flex-wrap gap-2">
             <PillBadge v-for="category in tag.categories" :key="category">{{ category }}</PillBadge>
           </div>
         </div>
-        <div v-if="tag.authors.length">
+        <div v-if="tag.authors.length" class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.authors') }}</DetailLabel>
           <span>{{ tag.authors.join(', ') }}</span>
         </div>
-        <div>
+        <div class="flex flex-col gap-1">
           <DetailLabel>{{ t('browse.views') }}</DetailLabel>
-          <StatValue>{{ n(tag.views) }}</StatValue>
+          <span>{{ n(tag.views) }}</span>
         </div>
-        <div v-if="tag.related.length">
+        <div v-if="tag.related.length" class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.related') }}</DetailLabel>
           <ul class="space-y-1" data-testid="tag-related">
             <li v-for="related in tag.related" :key="related.tagId">

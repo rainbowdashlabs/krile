@@ -372,6 +372,8 @@ export default {
         title: 'My proposals',
         subtitle: 'Changes you proposed to repositories on Krile',
         empty: 'You have not proposed anything yet.',
+        open: 'Open',
+        finished: 'Finished',
         withdraw: 'Withdraw',
         withdrawn: 'The proposal was withdrawn.',
         reply: 'Reply of the owners: {message}',
