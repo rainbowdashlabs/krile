@@ -27,6 +27,9 @@ https://github.com/rainbowdashlabs/krile.git
 git@github.com:rainbowdashlabs/krile.git
 ```
 
+For a [repository on Krile](krile.md), the address of its page on the web interface works too.
+It ends in `/repositories/krile/<namespace>/<name>`.
+
 ## Identifier
 
 The identifier is probably the easiest way to import a repository.

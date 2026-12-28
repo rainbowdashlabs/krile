@@ -37,3 +37,7 @@ Krile reports changes, not every check:
 An update that fails with the same error as last time is not reported again.
 
 Krile also reports [related tags](../tags/meta.md#related) it had to leave out during an import or update.
+
+For a [repository on Krile](krile.md), whose server is set in its editor, the channel gets each new
+[proposal](krile.md#proposals) instead, with a link to its review.
+Such a repository has no updates that could fail.
