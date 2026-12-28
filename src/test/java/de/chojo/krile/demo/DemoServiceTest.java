@@ -32,17 +32,21 @@ import net.dv8tion.jda.api.sharding.ShardManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
 import java.util.Set;
 
 import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -209,6 +213,73 @@ class DemoServiceTest extends DatabaseTest {
         try (var raw = RawRepository.remote(configuration(), broken.identifier())) {
             assertThrows(ParsingException.class, () -> broken.update(raw));
         }
+    }
+
+    private static int firstRepositoryId() {
+        return query("SELECT min(id) AS id FROM repository")
+                .single()
+                .map(row -> row.getInt("id"))
+                .first()
+                .orElseThrow();
+    }
+
+    @Test
+    void seedsWhenNoSeedExists() throws Exception {
+        Files.deleteIfExists(configuration().main().demo().seedFingerprint());
+
+        demo.seedIfNeeded();
+
+        assertTrue(Files.isRegularFile(configuration().main().demo().seedFingerprint()));
+        repository(Demo.PLATFORM, "krile-demo", "basics");
+    }
+
+    @Test
+    void keepsTheSeedWhenNothingChanged() throws Exception {
+        demo.seed();
+        int before = firstRepositoryId();
+
+        demo.seedIfNeeded();
+
+        assertEquals(before, firstRepositoryId());
+    }
+
+    @Test
+    void seedsAgainWhenTheMigrationsChanged() throws Exception {
+        demo.seed();
+        int before = firstRepositoryId();
+        Files.writeString(configuration().main().demo().seedFingerprint(), "older migrations");
+
+        demo.seedIfNeeded();
+
+        assertNotEquals(before, firstRepositoryId());
+    }
+
+    @Test
+    void seedsAgainWhenTheDataIsGone() throws Exception {
+        demo.seed();
+        query("TRUNCATE repository CASCADE").single().delete();
+
+        demo.seedIfNeeded();
+
+        repository(Demo.PLATFORM, "krile-demo", "basics");
+    }
+
+    @Test
+    void seedsAgainAfterASeedThatFailedHalfway() throws Exception {
+        demo.seed();
+        doThrow(new IllegalStateException("Discord is gone"))
+                .when(tagCommands)
+                .sync(argThat(guild -> guild.getIdLong() == SERVER));
+        query("""
+                        INSERT INTO guild_tag_command(guild_id, tag_id, name)
+                        SELECT ?, id, 'old' FROM tag LIMIT 1""").single(call().bind(SERVER)).insert();
+        assertThrows(IllegalStateException.class, demo::seed);
+        int before = firstRepositoryId();
+        reset(tagCommands);
+
+        demo.seedIfNeeded();
+
+        assertNotEquals(before, firstRepositoryId());
     }
 
     @Test

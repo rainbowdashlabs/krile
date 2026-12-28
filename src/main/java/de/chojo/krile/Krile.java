@@ -29,7 +29,7 @@ public class Krile {
         Injector injector = Guice.createInjector(Stage.PRODUCTION, new KrileModule(configuration, threading, data));
         injector.getInstance(Bot.class).start();
         if (configuration.main().demo().enabled())
-            injector.getInstance(DemoService.class).seed();
+            injector.getInstance(DemoService.class).seedIfNeeded();
         injector.getInstance(ApiService.class).start();
     }
 }

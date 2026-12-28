@@ -13,6 +13,7 @@ import com.google.inject.multibindings.Multibinder;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.admin.AdminRoutes;
 import de.chojo.krile.api.auth.AuthRoutes;
+import de.chojo.krile.api.dev.DevRoutes;
 import de.chojo.krile.api.krile.KrileRoutes;
 import de.chojo.krile.api.krile.ProposalRoutes;
 import de.chojo.krile.api.manage.ManageRoutes;
@@ -41,6 +42,7 @@ import net.dv8tion.jda.api.sharding.ShardManager;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * Binds the configuration, the threading setup, the data access classes, the services and the web API areas of Krile.
@@ -63,6 +65,17 @@ public class KrileModule extends AbstractModule {
             KrileRoutes.class,
             ProposalRoutes.class,
             AdminRoutes.class);
+
+    /**
+     * The route areas of an instance: {@link #ROUTES}, and in demo mode also the routes for local development.
+     *
+     * @param demo whether demo mode is on
+     * @return the areas
+     */
+    public static List<Class<? extends ApiRoutes>> routes(boolean demo) {
+        if (!demo) return ROUTES;
+        return Stream.concat(ROUTES.stream(), Stream.of(DevRoutes.class)).toList();
+    }
 
     private final Configuration configuration;
     private final Threading threading;
@@ -90,7 +103,8 @@ public class KrileModule extends AbstractModule {
         bind(OwnerData.class).toInstance(data.owners());
         bind(AdminData.class).toInstance(data.admin());
         Multibinder<ApiRoutes> routes = Multibinder.newSetBinder(binder(), ApiRoutes.class);
-        ROUTES.forEach(area -> routes.addBinding().to(area));
+        routes(configuration.main().demo().enabled())
+                .forEach(area -> routes.addBinding().to(area));
     }
 
     /**

@@ -44,11 +44,15 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import static de.chojo.sadu.queries.api.call.Call.call;
 import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.slf4j.LoggerFactory.getLogger;
 
@@ -105,13 +109,36 @@ public class DemoService {
     }
 
     /**
+     * Seeds when the migrations or fixtures changed since the last seed, or when the database holds no seed yet, and
+     * keeps the data otherwise.
+     *
+     * @throws IOException if the fingerprint or the fixture repositories cannot be read or written
+     */
+    public synchronized void seedIfNeeded() throws IOException {
+        Demo demo = demo();
+        String fingerprint = SeedFingerprint.of(demo.migrations(), demo.fixtures());
+        Path stored = demo.seedFingerprint();
+        boolean current =
+                Files.isRegularFile(stored) && Files.readString(stored).equals(fingerprint);
+        if (current && hasSeed()) {
+            log.info("Demo mode: keeping the seeded data, the migrations and fixtures did not change");
+            return;
+        }
+        seed();
+    }
+
+    /**
      * Deletes all data in the schema, except the migration state and the login sessions, and seeds it again. The tag
-     * commands of servers that had some before are registered again afterwards, so Discord drops the removed ones.
+     * commands of servers that had some before are registered again afterwards, so Discord drops the removed ones. The
+     * fingerprint of the last seed is removed first and written only once the seed is complete, so a seed that fails
+     * halfway is made again on the next start. Seeds run one at a time.
      *
      * @throws IOException if the fixture repositories cannot be built
      */
-    public void seed() throws IOException {
+    public synchronized void seed() throws IOException {
         Demo demo = demo();
+        String fingerprint = SeedFingerprint.of(demo.migrations(), demo.fixtures());
+        Files.deleteIfExists(demo.seedFingerprint());
         log.warn("Demo mode: deleting all data in the schema and seeding it again");
         List<Long> commandGuilds = guilds.tagCommandGuilds();
         wipe();
@@ -145,7 +172,17 @@ public class DemoService {
                     .ifPresent(updates::schedule);
         }
         syncTagCommands(commandGuilds);
+        Files.createDirectories(demo.gitDirectory());
+        Files.writeString(demo.seedFingerprint(), fingerprint);
         log.info("Demo mode: seeded {} repositories into {} servers", identifiers.size(), servers.size());
+    }
+
+    private static boolean hasSeed() {
+        return query("SELECT EXISTS(SELECT 1 FROM repository WHERE platform = ?) AS seeded")
+                .single(call().bind(Demo.PLATFORM.toLowerCase(Locale.ROOT)))
+                .map(row -> row.getBoolean("seeded"))
+                .first()
+                .orElse(false);
     }
 
     private Demo demo() {

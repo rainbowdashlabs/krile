@@ -105,6 +105,26 @@ public class Demo {
     }
 
     /**
+     * The folder of the database migrations, whose changes lead to a new seed.
+     *
+     * @return the folder
+     */
+    public Path migrations() {
+        return Path.of("src/main/resources/database").toAbsolutePath().normalize();
+    }
+
+    /**
+     * The file holding the fingerprint of the migrations and fixtures the last seed was made from, next to the git
+     * repositories.
+     *
+     * @return the file
+     */
+    public Path seedFingerprint() {
+        Path parent = gitDirectory().getParent();
+        return (parent == null ? gitDirectory() : parent).resolve("seed.fingerprint");
+    }
+
+    /**
      * The location of the repositories built from the fixtures. They are cloned through {@code file://} addresses,
      * and their file and directory links lead to the fixture folder in the Krile repository.
      *

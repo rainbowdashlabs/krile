@@ -122,6 +122,9 @@ Docker
   docker-app-restart    Restart the containers, which is how a backend change is picked up;
                         arguments name the services, e.g. `docker-app-restart krile`
   docker-app-logs       Follow what the containers print
+  dev-reset             Delete the demo data and seed it again; needs KRILE_SESSION, the value of the
+                        krile_session cookie of a bot owner logged in at http://localhost:3000;
+                        KRILE_URL sets another address
 EOF
 }
 
@@ -217,6 +220,20 @@ case "$cmd" in
     docker-app-down)     dev_compose --profile full down "$@" ;;
     docker-app-restart)  dev_compose --profile full restart "$@" ;;
     docker-app-logs)     dev_compose --profile full logs -f "$@" ;;
+    dev-reset)
+        if [ -z "${KRILE_SESSION:-}" ]; then
+            echo "Set KRILE_SESSION to the krile_session cookie of a bot owner logged in at http://localhost:3000." >&2
+            exit 2
+        fi
+        status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "X-Krile-Client: web" \
+            -b "krile_session=$KRILE_SESSION" "${KRILE_URL:-http://localhost:3000}/api/v1/dev/reset")
+        case "$status" in
+            204) echo "The demo data is seeded again." ;;
+            401) echo "The session in KRILE_SESSION has expired; log in again and copy the new cookie." >&2; exit 1 ;;
+            404) echo "Not found: the session is no bot owner's, or demo mode is off." >&2; exit 1 ;;
+            *) echo "The reset failed with HTTP $status; the backend log shows why." >&2; exit 1 ;;
+        esac
+        ;;
 
     help | -h | --help) usage ;;
     *)
