@@ -1,0 +1,8 @@
+*
+!frontend
+frontend/node_modules
+frontend/.nuxt
+frontend/.output
+frontend/.data
+frontend/e2e/results
+frontend/e2e/report

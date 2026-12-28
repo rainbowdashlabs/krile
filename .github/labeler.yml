@@ -1,0 +1,73 @@
+"t:feature":
+  - head-branch: "^feature/"
+"t:fix":
+  - head-branch: "^fix/"
+"t:deps":
+  - head-branch: "^deps/"
+"t:docs":
+  - head-branch: "^docs/"
+"t:chore":
+  - head-branch: "^chore/"
+"t:other":
+  - head-branch: "^(?!feature/|fix/|deps/|docs/|chore/).*$"
+
+"a:backend":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/main/java/**"
+          - "src/main/resources/**"
+          - "build.gradle.kts"
+          - "settings.gradle.kts"
+          - "gradle.properties"
+          - "gradle/**"
+          - "spotbugs/**"
+"a:database":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/main/resources/database/**"
+"a:api":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/main/java/de/chojo/krile/api/**"
+          - "src/main/resources/api/**"
+          - "frontend/src/api/**"
+"a:frontend":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "frontend/src/**"
+          - "frontend/server/**"
+          - "frontend/package.json"
+          - "frontend/package-lock.json"
+          - "frontend/*.config.ts"
+          - "frontend/*.config.mjs"
+          - "frontend/tsconfig.json"
+"a:tests":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/test/**"
+          - "frontend/**/*.test.ts"
+          - "frontend/e2e/**"
+"a:i18n":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/main/resources/locale/**"
+          - "frontend/src/i18n/**"
+"a:docs":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "README.md"
+"a:tags":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tags/**"
+          - "sub-tags/**"
+          - "help-tags/**"
+"a:ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "docker/**"
+          - "toolchain.sh"
+          - "shell.nix"
+          - "compose.yml"

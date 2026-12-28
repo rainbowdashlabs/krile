@@ -77,9 +77,9 @@ privacy and terms links shown in the footer.
 
 The frontend serves the pages and forwards every `/api` request to the backend set in `NUXT_BACKEND_URL` (default
 `http://localhost:8080`). Once the frontend runs, point the reverse proxy at it instead of the API; the backend stays
-inside the network, and the update API is reached through the frontend under the same address. The
-frontend image follows once [rainbow-ui](https://github.com/rainbowdashlabs/rainbow-ui) is released, and
-[`compose.yml`](compose.yml) holds the service for it, commented out until then.
+inside the network, and the update API is reached through the frontend under the same address. The frontend image is
+`ghcr.io/rainbowdashlabs/krile-web`, and [`compose.yml`](compose.yml) holds the service for it. Its `latest` tag
+exists from the first release after the web image was added; until then `dev` is the newest one.
 
 To run the frontend locally, start the backend as described under [Build](#build) with the API on, then the
 frontend with `./toolchain.sh fe-dev`.
@@ -103,6 +103,26 @@ frontend types from it.
 The runnable jar is `build/libs/krile-<version>-all.jar`. Start it with `java -jar krile-<version>-all.jar`; it
 reads `config/config.yml` from the working directory. `BOT_CONFIG_BASE` and `BOT_CONFIG` (or `-Dbot.config.base` and
 `-Dbot.config`) change the folder and the file name.
+
+### CI
+
+Every pull request, the merge queue, and pushes to `main`, `renovate/` and `deps/` branches and version tags run the
+[Verify](.github/workflows/verify.yml) workflow through the toolchain. It checks the backend (build, formatting, null
+use, javadoc, tests), the frontend (lint, type check, build, unit tests and the browser tests against that build) and
+both images. On pull requests it also checks that no migration or setup script already on the target branch is
+changed, renamed or removed (a commit with `[modify patch]` sets that aside on purpose), and that at most one
+migration is added. Its `Verify` check sums all of them up and is required for a merge, together with `docs / verify`
+of the [Docs](.github/workflows/docs.yml) workflow. The jobs come from the
+[shared workflows](https://github.com/rainbowdashlabs/rainbowdashlabs/blob/master/WORKFLOWS.md) of RainbowDashLabs.
+
+After a green run on `main` or a version tag, the [Docker](.github/workflows/docker.yml) workflow publishes
+`ghcr.io/rainbowdashlabs/krile` (the bot) and `ghcr.io/rainbowdashlabs/krile-web` (the web interface) for amd64 and
+arm64: each build under its commit hash, `main` as `dev`, a release as `latest`, `vX.Y.Z`, `vX.Y` and `vX`, and a
+pre-release such as `v1.3.0-rc.1` only under its own version. Starting the workflow by hand on a branch publishes that
+branch under its name.
+
+Pull requests get labels from their branch prefix (`feature/`, `fix/`, `deps/`, `docs/`, `chore/`) and from the areas
+they change.
 
 ## Licence
 

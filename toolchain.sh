@@ -83,11 +83,15 @@ Frontend tests
   fe-test-watch         vitest in watch mode
   fe-e2e [args]         Build, then run the browser tests against that build and the stub backend
   fe-e2e1 <file> [args] One browser test file against a fresh build, e.g. `fe-e2e1 editor`
+  fe-e2e-run [args]     The browser tests against the last build, as CI runs them on the build it kept
+  fe-e2e-install [args] Download the Playwright chromium binary, outside the nix shell, as on CI;
+                        add --with-deps where the system libraries are missing
   fe-e2e-list           List every browser test without running anything
-  fe-e2e-report         Open the last browser test report
+  fe-e2e-report         Open the last browser test report, from e2e/report
 
 Docker
   docker-image [args]   Build the backend image, as CI does
+  docker-web [args]     Build the frontend image, as CI does
 EOF
 }
 
@@ -170,10 +174,13 @@ case "$cmd" in
         fe npm run build
         fe npx playwright test "$@"
         ;;
+    fe-e2e-run)       fe npx playwright test "$@" ;;
+    fe-e2e-install)   fe npx playwright install chromium "$@" ;;
     fe-e2e-list)      fe npx playwright test --list "$@" ;;
-    fe-e2e-report)    fe npx playwright show-report "$@" ;;
+    fe-e2e-report)    fe npx playwright show-report e2e/report "$@" ;;
 
-    docker-image)     be docker build . "$@" ;;
+    docker-image)     be docker build . -f docker/backend.Dockerfile "$@" ;;
+    docker-web)       be docker build . -f docker/frontend.Dockerfile "$@" ;;
 
     help | -h | --help) usage ;;
     *)
