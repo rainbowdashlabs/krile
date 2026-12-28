@@ -11,8 +11,9 @@ import {type FieldErrors, fieldMessage, pageCountKey} from '~/util/krile'
 /**
  * The fields of a tag on Krile with a preview of it as Discord shows it. The backend checks the tag for the preview as
  * a save would, so a text tag shows the very pages Discord gets, and no preview while a rule is broken; an embed or
- * components tag shows what its JSON describes. Only the answer to the latest preview request is shown. Only a text
- * tag has an image, so switching to another type drops the image address.
+ * components tag shows what its JSON describes at once, and the backend checks it while it is written. Only the answer
+ * to the latest preview request is shown. Only a text tag has an image, so switching to another type drops the image
+ * address.
  */
 const props = defineProps<{
   /** Where the preview of the tag is requested, which checks it for the repository it belongs to. */
@@ -98,6 +99,13 @@ const refreshPreview = useDebounceFn(async (input: KrileTagInput) => {
 watch(tag, input => {
   void refreshPreview(input)
 }, {immediate: true, deep: true})
+
+const {checked} = useTagCheck(() => tag.value.type === 'TEXT' || !tag.value.content.trim()
+    ? null
+    : {type: tag.value.type, content: tag.value.content, related: tag.value.related.length > 0})
+
+const contentError = computed(() => error('content') ?? (checked.value ? fieldMessage(t, checked.value.errors, 'content') : undefined))
+const contentDetail = computed(() => error('content') ? null : checked.value?.detail ?? null)
 </script>
 
 <template>
@@ -134,8 +142,9 @@ watch(tag, input => {
           <DiscordMarkdownField v-model="content" :rows="12" :label="t('krile.tag.content')" :invalid="Boolean(error('content'))" data-testid="krile-tag-content"/>
         </LabelledField>
       </template>
-      <LabelledField v-else :label="t('krile.tag.embedContent')" :error="error('content')">
+      <LabelledField v-else :label="t('krile.tag.embedContent')" :error="contentError">
         <TextAreaInput v-model="content" :rows="16" :disabled="disabled" class="font-mono" data-testid="krile-tag-content"/>
+        <MutedText v-if="contentDetail" size="sm" class="font-mono" data-testid="krile-tag-content-detail">{{ contentDetail }}</MutedText>
       </LabelledField>
     </div>
     <section class="space-y-3" :aria-label="t('krile.tag.preview')">

@@ -1989,6 +1989,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the content of a tag and show it as Krile sends it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TagPreviewInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagPreview"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/proposals": {
         parameters: {
             query?: never;
@@ -2934,6 +2983,20 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        TagPreview: {
+            detail: string | null;
+            errors: {
+                [key: string]: string;
+            };
+            message: string | null;
+            pages: string[];
+        };
+        TagPreviewInput: {
+            content?: string | null;
+            enhanceMarkdown?: boolean | null;
+            related?: boolean | null;
+            type?: components["schemas"]["TagType"] | null;
+        };
         /** @enum {string} */
         TagType: "TEXT" | "EMBED" | "COMPONENTS";
         Theme: {
@@ -3003,6 +3066,8 @@ export type RepositoryPage = components['schemas']['RepositoryPage'];
 export type TagDetail = components['schemas']['TagDetail'];
 export type TagEntry = components['schemas']['TagEntry'];
 export type TagPage = components['schemas']['TagPage'];
+export type TagPreview = components['schemas']['TagPreview'];
+export type TagPreviewInput = components['schemas']['TagPreviewInput'];
 export type TagType = components['schemas']['TagType'];
 export type Theme = components['schemas']['Theme'];
 export type UsedTagEntry = components['schemas']['UsedTagEntry'];

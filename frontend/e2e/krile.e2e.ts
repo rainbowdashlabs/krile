@@ -200,7 +200,26 @@ test('a new tag opens under its id once saved', async ({page}) => {
     expect(changes.at(-1)).toContain('POST /api/v1/krile/repositories/7/tags')
 })
 
-test('an embed is previewed without asking the backend', async ({page}) => {
+test('components the backend refuses show its reason while typing', async ({page}) => {
+    await asKrileOwner(page)
+    const checks: string[] = []
+    await page.route('**/api/v1/preview', route => {
+        checks.push(route.request().postData() ?? '')
+        return route.fulfill({json: {
+            pages: [], message: null, errors: {content: 'invalid-components'}, detail: 'components[0] has type 3',
+        }})
+    })
+    await page.goto('/owner/krile/7/tags/new')
+
+    await page.getByTestId('krile-tag-type').selectOption('COMPONENTS')
+    await page.getByTestId('krile-tag-content').fill('[{"type": 1, "components": [{"type": 3}]}]')
+
+    await expect(page.getByText('Discord would refuse these components, or Krile can not show them.')).toBeVisible()
+    await expect(page.getByTestId('krile-tag-content-detail')).toHaveText('components[0] has type 3')
+    expect(checks.at(-1)).toContain('"COMPONENTS"')
+})
+
+test('an embed is previewed at once, without the repository preview', async ({page}) => {
     const {previews} = await asKrileOwner(page)
     await page.goto('/owner/krile/7/tags/new')
 

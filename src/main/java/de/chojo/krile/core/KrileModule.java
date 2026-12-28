@@ -20,6 +20,7 @@ import de.chojo.krile.api.owner.OwnerRoutes;
 import de.chojo.krile.api.owner.RefreshRoutes;
 import de.chojo.krile.api.publicapi.BrowseRoutes;
 import de.chojo.krile.api.publicapi.InstanceRoutes;
+import de.chojo.krile.api.publicapi.PreviewRoutes;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.access.AdminData;
 import de.chojo.krile.data.access.AuthorData;
@@ -56,6 +57,7 @@ public class KrileModule extends AbstractModule {
             AuthRoutes.class,
             InstanceRoutes.class,
             BrowseRoutes.class,
+            PreviewRoutes.class,
             ManageRoutes.class,
             OwnerRoutes.class,
             KrileRoutes.class,

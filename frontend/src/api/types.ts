@@ -199,3 +199,13 @@ export type ProposalEntry = components['schemas']['ProposalEntry']
  * A proposal with what its owners compare it against.
  */
 export type ProposalReview = components['schemas']['ProposalReview']
+
+/**
+ * The content of a tag to check without saving it.
+ */
+export type TagPreviewInput = components['schemas']['TagPreviewInput']
+
+/**
+ * A tag's content as Krile sends it, with the rules it breaks.
+ */
+export type TagPreview = components['schemas']['TagPreview']
