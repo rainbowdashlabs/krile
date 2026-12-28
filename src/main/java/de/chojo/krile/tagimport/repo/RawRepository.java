@@ -9,12 +9,12 @@ package de.chojo.krile.tagimport.repo;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.dao.Identifier;
-import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import de.chojo.krile.tagimport.tag.parsing.DocTagParser;
+import de.chojo.krile.tagimport.tag.parsing.EmbedContent;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
@@ -196,10 +196,14 @@ public class RawRepository {
      * @throws ParsingException if the content breaks a rule
      */
     static void checkContent(RawTag tag, String location) throws ParsingException {
-        if (tag.meta().type() != TagType.COMPONENTS) return;
         try {
-            ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
-        } catch (ComponentsContent.InvalidComponents e) {
+            switch (tag.meta().type()) {
+                case COMPONENTS ->
+                    ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
+                case EMBED -> EmbedContent.parse(tag.text());
+                case TEXT -> {}
+            }
+        } catch (ComponentsContent.InvalidComponents | EmbedContent.InvalidEmbeds e) {
             throw new ParsingException("%s: %s".formatted(location, e.getMessage()), e);
         }
     }

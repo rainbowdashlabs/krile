@@ -122,6 +122,9 @@ Demo mode needs a real Discord bot and a test server, because login, server list
   `docker-app` resolves them with `op run`. The OAuth client id is read from the bot token.
 - **Discord application:** register `http://localhost:3000/api/v1/auth/discord/callback` as an OAuth redirect and
   invite the bot to the test server.
+- **From another device:** `./toolchain.sh docker-app-tunnel` starts the same stack behind a Cloudflare quick tunnel
+  and prints its address and the redirect to register. The address changes on every start, so the redirect has to be
+  added again each time.
 
 Demo mode only starts together with `testMode`, because it deletes everything in the schema except the migration state
 and the login sessions. It then seeds:

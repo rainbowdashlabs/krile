@@ -89,8 +89,8 @@ const unreadable = computed(() => props.type === 'EMBED' ? embeds.value === null
         <InfoContainer data-testid="krile-tag-content-unreadable">{{ t('krile.tag.contentUnreadable') }}</InfoContainer>
         <TextAreaInput v-model="content" :rows="16" class="font-mono" data-testid="krile-tag-content"/>
       </template>
-      <EmbedEditor v-else-if="embeds" :model-value="embeds" @update:model-value="edited"/>
-      <ComponentsEditor v-else-if="components" :model-value="components" :allowed="KINDS" :reserved="reserved" @update:model-value="edited"/>
+      <EmbedEditor v-else-if="embeds" :disabled="disabled" :model-value="embeds" @update:model-value="edited"/>
+      <ComponentsEditor v-else-if="components" :disabled="disabled" :model-value="components" :allowed="KINDS" :reserved="reserved" @update:model-value="edited"/>
     </fieldset>
     <MutedText v-if="detail" size="sm" class="font-mono" data-testid="krile-tag-content-detail">{{ detail }}</MutedText>
   </LabelledField>

@@ -39,4 +39,5 @@ export default defineNuxtConfig({
     },
     typescript: {strict: true},
     devtools: {enabled: false},
+    vite: {server: {allowedHosts: ['.trycloudflare.com']}},
 })

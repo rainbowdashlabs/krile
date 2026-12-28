@@ -6,14 +6,12 @@
 
 package de.chojo.krile.service;
 
-import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
+import de.chojo.krile.tagimport.tag.parsing.EmbedContent;
 import net.dv8tion.jda.api.components.utils.ComponentSerializer;
-import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.data.DataArray;
 import net.dv8tion.jda.api.utils.data.DataObject;
 import org.jspecify.annotations.Nullable;
@@ -95,23 +93,21 @@ public final class TagContent {
     }
 
     private static Checked embed(String content) {
-        List<MessageEmbed> embeds;
-        String text;
+        EmbedContent.Embeds embeds;
         try {
-            embeds = BaseTag.parseEmbeds(content);
-            text = BaseTag.embedContent(content);
-        } catch (RuntimeException e) {
-            return Checked.refused(FieldErrors.INVALID_EMBED, e.getMessage());
-        }
-        if (embeds.size() > Message.MAX_EMBED_COUNT) return Checked.refused(FieldErrors.TOO_MANY, null);
-        if (embeds.stream().mapToInt(MessageEmbed::getLength).sum() > MessageEmbed.EMBED_MAX_LENGTH_BOT
-                || text.length() > Message.MAX_CONTENT_LENGTH) {
-            return Checked.refused(FieldErrors.TOO_LONG, null);
+            embeds = EmbedContent.parse(content);
+        } catch (EmbedContent.InvalidEmbeds e) {
+            String code = switch (e.problem()) {
+                case INVALID -> FieldErrors.INVALID_EMBED;
+                case TOO_MANY -> FieldErrors.TOO_MANY;
+                case TOO_LONG -> FieldErrors.TOO_LONG;
+            };
+            return Checked.refused(code, e.problem() == EmbedContent.Problem.INVALID ? e.getMessage() : null);
         }
         DataArray data = DataArray.empty();
-        embeds.forEach(embed -> data.add(embed.toData()));
+        embeds.embeds().forEach(embed -> data.add(embed.toData()));
         DataObject message = DataObject.empty().put("embeds", data);
-        if (!text.isEmpty()) message.put("content", text);
+        if (!embeds.text().isEmpty()) message.put("content", embeds.text());
         return new Checked(List.of(), message.toString(), Map.of(), null);
     }
 
