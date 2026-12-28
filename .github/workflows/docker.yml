@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   images:
-    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/docker-images.yml@feature/ci-workflows
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/docker-images.yml@v1
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

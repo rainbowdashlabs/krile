@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   labels:
-    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/pr-labels.yml@feature/ci-workflows
+    uses: rainbowdashlabs/rainbowdashlabs/.github/workflows/pr-labels.yml@v1
     permissions:
       contents: read
       issues: write
