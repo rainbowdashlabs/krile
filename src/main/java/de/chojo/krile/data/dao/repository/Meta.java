@@ -95,6 +95,19 @@ public class Meta {
                 .get();
     }
 
+    /**
+     * Who finds and imports the repository, {@link Visibility#UNLISTED} while it has no metadata yet.
+     *
+     * @return the visibility
+     */
+    public Visibility visibility() {
+        return query("SELECT visibility FROM repository_meta WHERE repository_id = ?")
+                .single(call().bind(repository.id()))
+                .map(row -> Visibility.valueOf(row.getString("visibility")))
+                .first()
+                .orElse(Visibility.UNLISTED);
+    }
+
     public Repository repository() {
         return repository;
     }

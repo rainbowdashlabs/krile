@@ -7,8 +7,12 @@
 package de.chojo.krile.api.publicapi;
 
 import de.chojo.krile.api.ApiService;
+import de.chojo.krile.api.auth.Sessions;
+import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.WebSession;
+import de.chojo.krile.service.Ownership;
 import io.javalin.Javalin;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
@@ -28,17 +32,21 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.StreamSupport;
 
 import static de.chojo.krile.data.BrowseFixtures.TagFixture;
+import static de.chojo.krile.data.BrowseFixtures.hidden;
 import static de.chojo.krile.data.BrowseFixtures.listed;
+import static de.chojo.krile.data.BrowseFixtures.own;
 import static de.chojo.krile.data.BrowseFixtures.tags;
 import static de.chojo.krile.data.BrowseFixtures.unlisted;
 import static de.chojo.krile.data.BrowseFixtures.views;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -49,8 +57,11 @@ import static org.mockito.Mockito.when;
 class BrowseRoutesTest extends DatabaseTest {
     private static final long OWNER = 42L;
     private static final long GONE = 43L;
+    private static final long BOT_OWNER = 45L;
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final HttpClient client = HttpClient.newHttpClient();
+    private final WebSession session = mock(WebSession.class);
+    private final Sessions sessions = mock(Sessions.class);
     private Javalin server;
     private ShardManager shardManager;
 
@@ -69,8 +80,16 @@ class BrowseRoutesTest extends DatabaseTest {
         when(gone.complete()).thenThrow(unknown);
         when(shardManager.retrieveUserById(GONE)).thenReturn(gone);
         this.shardManager = shardManager;
+        when(sessions.current(any())).thenReturn(Optional.empty());
+        Configuration configuration = mock(Configuration.class, RETURNS_DEEP_STUBS);
+        when(configuration.main().baseSettings().isOwner(BOT_OWNER)).thenReturn(true);
         BrowseRoutes routes = new BrowseRoutes(
-                data().browse(), data().repositories(), data().categories(), new OwnerDirectory(() -> shardManager));
+                data().browse(),
+                data().repositories(),
+                data().categories(),
+                new OwnerDirectory(() -> shardManager),
+                sessions,
+                new Ownership(configuration));
         server = ApiService.create(Set.of(routes), ctx -> {}).start("127.0.0.1", 0);
     }
 
@@ -171,6 +190,52 @@ class BrowseRoutesTest extends DatabaseTest {
         assertFalse(detail.get("listed").asBoolean());
         assertEquals(List.of("Nora"), texts(detail.get("owners"), "name"));
         assertTrue(detail.get("invite").isNull());
+    }
+
+    private void loggedInAs(long userId) {
+        when(session.userId()).thenReturn(userId);
+        when(sessions.current(any())).thenReturn(Optional.of(session));
+    }
+
+    @Test
+    void aPrivateRepositoryIsNotFoundForOthers() throws IOException, InterruptedException {
+        Repository secret = hidden("secret");
+        own(secret, OWNER);
+        tags(secret, TagFixture.of("install", "Install"));
+        String tag = repository(secret).replace(BrowseRoutes.REPOSITORY, BrowseRoutes.TAG) + "&tag=install";
+        String tags = repository(secret).replace(BrowseRoutes.REPOSITORY, BrowseRoutes.REPOSITORY_TAGS);
+
+        assertEquals(404, send(repository(secret)).statusCode());
+        assertEquals(404, send(tag).statusCode());
+        assertEquals(404, send(tags).statusCode());
+        loggedInAs(GONE);
+        assertEquals(404, send(repository(secret)).statusCode());
+    }
+
+    @Test
+    void aPrivateRepositoryShowsToItsOwnersAndBotOwners() throws IOException, InterruptedException {
+        Repository secret = hidden("secret");
+        own(secret, OWNER);
+        tags(secret, TagFixture.of("install", "Install"));
+        String tag = repository(secret).replace(BrowseRoutes.REPOSITORY, BrowseRoutes.TAG) + "&tag=install";
+
+        loggedInAs(OWNER);
+        assertEquals(
+                "github:krile/secret",
+                get(repository(secret)).get("repository").get("identifier").asString());
+        assertEquals("install", get(tag).get("tagId").asString());
+        loggedInAs(BOT_OWNER);
+        assertEquals(200, send(repository(secret)).statusCode());
+    }
+
+    @Test
+    void searchesLeaveOutPrivateRepositories() throws IOException, InterruptedException {
+        hidden("secret");
+        listed("docs", "Docs", "English");
+
+        JsonNode found = get(BrowseRoutes.REPOSITORIES);
+
+        assertEquals(List.of("github:krile/docs"), texts(found.get("entries"), "identifier"));
     }
 
     @Test

@@ -187,7 +187,7 @@ export default {
             name: 'Display name',
             description: 'Description',
             visibility: 'Visibility',
-            visibilityHelp: 'Only public repositories with a description and a language appear in Discover.',
+            visibilityHelp: 'Only public repositories with a description and a language appear in Discover. A private repository can only be added to servers that one of its owners administrates.',
             public: 'Public',
             unlisted: 'Unlisted, found by its identifier',
             private: 'Private, only for its owners',

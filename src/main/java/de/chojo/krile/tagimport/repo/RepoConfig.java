@@ -8,10 +8,12 @@ package de.chojo.krile.tagimport.repo;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import de.chojo.krile.data.dao.repository.Visibility;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import static java.util.Collections.emptyList;
@@ -24,7 +26,7 @@ public record RepoConfig(
         @Nullable String description,
         String directory,
         List<String> category,
-        boolean publicRepo,
+        Visibility visibility,
         @Nullable String language,
         List<String> include,
         List<String> exclude,
@@ -47,7 +49,9 @@ public record RepoConfig(
      * @param name        the name of the repository
      * @param description the description of the repository
      * @param category    the category of the repository
-     * @param publicRepo  the visibility of the repository
+     * @param publicRepo  the old flag for the visibility: set stands for {@link Visibility#PUBLIC}, unset for
+     *                    {@link Visibility#UNLISTED}; {@code visibility} takes its place when both are given
+     * @param visibility  who finds and imports the repository: {@code public}, {@code unlisted} or {@code private}
      * @param language    the language of the repository
      * @param directory   the directory of the repository
      * @param include     the list of files to include in the repository
@@ -60,8 +64,8 @@ public record RepoConfig(
      *                    repository; scanned recursively, independent of {@code include}, {@code exclude} and
      *                    {@code deep}
      * @return a new {@code RepoConfig} object with the given parameters
-     * @throws IllegalArgumentException when the invite is no Discord invite link, an owner or the guild is no id, or
-     *                                  more than {@link #MAX_OWNERS} owners are listed
+     * @throws IllegalArgumentException when the invite is no Discord invite link, an owner or the guild is no id, more
+     *                                  than {@link #MAX_OWNERS} owners are listed, or the visibility is unknown
      */
     @JsonCreator
     public static RepoConfig create(
@@ -69,6 +73,7 @@ public record RepoConfig(
             @JsonProperty("description") String description,
             @JsonProperty("category") List<String> category,
             @JsonProperty("public") Boolean publicRepo,
+            @JsonProperty("visibility") String visibility,
             @JsonProperty("language") String language,
             @JsonProperty("directory") String directory,
             @JsonProperty("include") List<String> include,
@@ -101,7 +106,7 @@ public record RepoConfig(
                 description,
                 requireNonNullElse(directory, ""),
                 requireNonNullElse(category, emptyList()),
-                requireNonNullElse(publicRepo, false),
+                visibility(visibility, publicRepo),
                 language,
                 requireNonNullElse(include, emptyList()),
                 requireNonNullElse(exclude, emptyList()),
@@ -110,6 +115,15 @@ public record RepoConfig(
                 guild,
                 invite,
                 List.copyOf(docDirectories));
+    }
+
+    private static Visibility visibility(@Nullable String visibility, @Nullable Boolean publicRepo) {
+        if (visibility == null) return Visibility.ofPublicFlag(requireNonNullElse(publicRepo, false));
+        try {
+            return Visibility.valueOf(visibility.strip().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("visibility must be public, unlisted or private, not " + visibility, e);
+        }
     }
 
     /**

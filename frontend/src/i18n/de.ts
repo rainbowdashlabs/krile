@@ -187,7 +187,7 @@ export default {
             name: 'Anzeigename',
             description: 'Beschreibung',
             visibility: 'Sichtbarkeit',
-            visibilityHelp: 'Nur öffentliche Repositorys mit Beschreibung und Sprache erscheinen unter Entdecken.',
+            visibilityHelp: 'Nur öffentliche Repositorys mit Beschreibung und Sprache erscheinen unter Entdecken. Ein privates Repository lässt sich nur zu Servern hinzufügen, die einer seiner Besitzer verwaltet.',
             public: 'Öffentlich',
             unlisted: 'Nicht gelistet, über seine Kennung zu finden',
             private: 'Privat, nur für seine Besitzer',

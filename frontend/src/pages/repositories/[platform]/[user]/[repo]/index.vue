@@ -10,8 +10,9 @@ import {pageFailureStatus, plainText, previewText, repositoryTitle} from '~/util
 
 /**
  * A repository with its details, owners and tags. The page is addressed by the repository's identifier, listed in the
- * directory or not, so a link shared from Discord always opens while an unlisted repository cannot be found by
- * counting. "Use on your server" opens server management with the repository picked.
+ * directory or not, so a link shared from Discord opens while an unlisted repository cannot be found by counting. A
+ * private repository opens only for its owners; the backend treats it as unknown for everyone else. "Use on your
+ * server" opens server management with the repository picked.
  */
 const {t} = useI18n()
 const identifier = useRepositoryAddress()

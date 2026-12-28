@@ -9,6 +9,7 @@ package de.chojo.krile.api.publicapi;
 import com.google.inject.Inject;
 import de.chojo.krile.api.ApiRoutes;
 import de.chojo.krile.api.auth.Role;
+import de.chojo.krile.api.auth.Sessions;
 import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.BrowseData.RepositorySearch;
 import de.chojo.krile.data.access.BrowseData.Suggestion;
@@ -20,9 +21,11 @@ import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.RepositoryMeta;
+import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.service.Ownership;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import io.javalin.config.RoutesConfig;
@@ -95,14 +98,23 @@ public class BrowseRoutes implements ApiRoutes {
     private final RepositoryData repositories;
     private final CategoryData categories;
     private final OwnerDirectory owners;
+    private final Sessions sessions;
+    private final Ownership ownership;
 
     @Inject
     public BrowseRoutes(
-            BrowseData browse, RepositoryData repositories, CategoryData categories, OwnerDirectory owners) {
+            BrowseData browse,
+            RepositoryData repositories,
+            CategoryData categories,
+            OwnerDirectory owners,
+            Sessions sessions,
+            Ownership ownership) {
         this.browse = browse;
         this.repositories = repositories;
         this.categories = categories;
         this.owners = owners;
+        this.sessions = sessions;
+        this.ownership = ownership;
     }
 
     @Override
@@ -178,7 +190,7 @@ public class BrowseRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void repository(Context ctx) {
-        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        Repository repository = viewable(ctx);
         BrowseData.RepositorySummary summary =
                 browse.repository(repository.id()).orElseThrow(BrowseRoutes::notFound);
         RepositoryMeta meta = repository.meta().get();
@@ -206,7 +218,7 @@ public class BrowseRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void repositoryTags(Context ctx) {
-        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        Repository repository = viewable(ctx);
         ctx.json(browse.repositoryTags(repository.id(), ctx.queryParam("search")).stream()
                 .map(TagEntry::of)
                 .toList());
@@ -255,7 +267,7 @@ public class BrowseRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void tag(Context ctx) {
-        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        Repository repository = viewable(ctx);
         String tagId = ctx.queryParam("tag");
         if (tagId == null || tagId.isBlank()) throw notFound();
         Tag tag = repository.tags().byTagId(tagId).orElseThrow(BrowseRoutes::notFound);
@@ -315,6 +327,20 @@ public class BrowseRoutes implements ApiRoutes {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The repository the request names, as long as its caller may see it: a private repository only shows to its
+     * owners and to the owners of this instance, and is not found for anyone else.
+     */
+    private Repository viewable(Context ctx) {
+        Repository repository = repository(ctx.queryParam(IDENTIFIER));
+        if (repository.meta().visibility() != Visibility.PRIVATE) return repository;
+        boolean owner = sessions.current(ctx)
+                .map(session -> ownership.mayManage(repository, session.userId()))
+                .orElse(false);
+        if (!owner) throw notFound();
+        return repository;
     }
 
     private Repository repository(@Nullable String identifier) {

@@ -29,23 +29,18 @@ public class TagData {
     }
 
     /**
-     * Returns a random Tag from the database.
+     * Returns a random tag of a repository that is listed in discovery and used by at least one guild.
      *
-     * @return An Optional object representing a Tag. The optional value may be empty if no Tag is found.
+     * @return the tag, empty when no such repository has a tag
      */
     public Optional<Tag> random() {
         @Language("postgresql")
         var select = """
-                SELECT
-                    gr.repository_id,
-                    t.id,
-                    tag_id,
-                    tag,
-                    content
-                FROM
-                    guild_repository gr
-                        LEFT JOIN tag t
-                        ON gr.repository_id = t.repository_id
+                SELECT t.repository_id, t.id, t.tag_id, t.tag, t.content
+                FROM tag t
+                         JOIN repository_meta rm ON rm.repository_id = t.repository_id
+                WHERE rm.public
+                  AND EXISTS(SELECT 1 FROM guild_repository gr WHERE gr.repository_id = t.repository_id)
                 ORDER BY random()
                 LIMIT 1""";
         return query(select)

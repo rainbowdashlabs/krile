@@ -43,7 +43,7 @@ public record RepositorySettings(
         return new RepositorySettings(
                 configuration.name(),
                 configuration.description(),
-                Visibility.ofPublicFlag(configuration.publicRepo()),
+                configuration.visibility(),
                 configuration.language(),
                 configuration.guild(),
                 configuration.invite(),

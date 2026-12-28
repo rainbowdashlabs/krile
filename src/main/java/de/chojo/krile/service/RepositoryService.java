@@ -15,6 +15,7 @@ import de.chojo.krile.data.dao.Identifier;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.Source;
+import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.tagimport.ImportStep;
 import de.chojo.krile.tagimport.exception.ImportException;
@@ -119,7 +120,8 @@ public class RepositoryService {
      * @return the added repository
      * @throws Refusal {@link RefusalCode#REPOSITORY_PARSING} with the parser error,
      *                 {@link RefusalCode#REPOSITORY_IMPORT} when the import fails otherwise, or
-     *                 {@link RefusalCode#NOT_FOUND} for a repository on Krile that does not exist
+     *                 {@link RefusalCode#NOT_FOUND} for a repository on Krile that does not exist and for a private
+     *                 repository none of whose owners administrates the guild, so that one looks like it does not exist
      */
     public Repository add(TagGuild guild, Identifier identifier, Consumer<ImportStep> progress) {
         progress.accept(ImportStep.RESOLVING);
@@ -145,9 +147,17 @@ public class RepositoryService {
     }
 
     private static Repository link(TagGuild guild, Repository repository, Consumer<ImportStep> progress) {
+        requireImportable(guild, repository);
         guild.repositories().add(repository);
         progress.accept(ImportStep.ADDED);
         return repository;
+    }
+
+    private static void requireImportable(TagGuild guild, Repository repository) {
+        if (repository.meta().visibility() != Visibility.PRIVATE) return;
+        boolean administrated = repository.meta().owners().all().stream()
+                .anyMatch(owner -> Administrators.isAdministrator(guild.guild(), owner));
+        if (!administrated) throw new Refusal(RefusalCode.NOT_FOUND);
     }
 
     /**

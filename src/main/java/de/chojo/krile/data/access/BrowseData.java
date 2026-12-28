@@ -24,7 +24,7 @@ import static de.chojo.sadu.queries.api.query.Query.query;
  * <p>
  * Searches, suggestions and the featured lists only contain public repositories and their tags. The tags of one
  * repository are listed for any repository, because a repository opened directly shows its page whether it is public
- * or not.
+ * or not; whether the caller may see a private one is decided by the routes before they ask.
  */
 public class BrowseData {
     /**

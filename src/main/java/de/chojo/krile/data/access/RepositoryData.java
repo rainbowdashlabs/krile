@@ -341,15 +341,17 @@ public class RepositoryData {
     }
 
     /**
-     * Returns a random repository from the database.
+     * Returns a random repository among those listed in discovery.
      *
-     * @return an Optional containing the randomly selected Repository, if available. If no repositories are found, an empty Optional is returned.
+     * @return the repository, empty when no repository is listed
      */
     public Optional<Repository> random() {
         @Language("postgresql")
         var select = """
-                SELECT id, url, identifier, directory, source
-                FROM repository
+                SELECT r.id, r.url, r.identifier, r.directory, r.source
+                FROM repository r
+                         JOIN repository_meta rm ON rm.repository_id = r.id
+                WHERE rm.public
                 ORDER BY random()
                 LIMIT 1""";
 

@@ -16,8 +16,9 @@ Filter by category and language, and for repositories by platform and user.
 
 The page of a repository shows its description, owners, categories and tags.
 Its address contains the identifier, for example `/repositories/github/user/repo`.
-A repository that is not marked [public](repositories/meta.md#public) does not appear in Discover,
-but its page opens for anyone who knows the address.
+Only [public](repositories/meta.md#visibility) repositories appear in Discover.
+The page of an unlisted repository opens for anyone who knows its address.
+The page of a private repository opens only for its owners, after they log in.
 
 ## Logging in
 

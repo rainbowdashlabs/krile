@@ -16,7 +16,9 @@ import de.chojo.krile.data.dao.tagguild.GuildRepository;
 import de.chojo.krile.tagimport.ImportStep;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
+import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -168,9 +171,70 @@ class RepositoryServiceTest extends DatabaseTest {
     }
 
     private TagGuild guild() {
-        Guild discordGuild = mock(Guild.class);
+        return guild(mock(Guild.class));
+    }
+
+    private TagGuild guild(Guild discordGuild) {
         when(discordGuild.getIdLong()).thenReturn(77L);
         return new TagGuild(discordGuild, configuration(), data().categories(), data().authors());
+    }
+
+    private static int privateKrileRepository(long owner) {
+        int id = insertKrileRepository("krile", "secret");
+        query("INSERT INTO repository_meta(repository_id, visibility) VALUES (?, 'PRIVATE')")
+                .single(call().bind(id))
+                .insert();
+        query("INSERT INTO repository_owner(repository_id, user_id) VALUES (?, ?)")
+                .single(call().bind(id).bind(owner))
+                .insert();
+        return id;
+    }
+
+    private static Guild withMember(long userId, boolean administrator) {
+        Guild guild = mock(Guild.class, RETURNS_DEEP_STUBS);
+        Member member = mock(Member.class);
+        when(member.hasPermission(Permission.ADMINISTRATOR)).thenReturn(administrator);
+        when(guild.retrieveMemberById(userId).complete()).thenReturn(member);
+        return guild;
+    }
+
+    @Test
+    void aPrivateRepositoryJoinsAGuildAnOwnerAdministrates() {
+        int id = privateKrileRepository(5L);
+        TagGuild guild = guild(withMember(5L, true));
+
+        Repository added = repositories.add(guild, repositories.identifier("krile:krile/secret"), step -> {});
+
+        assertEquals(id, added.id());
+        assertEquals(1, guild.repositories().all().size());
+    }
+
+    @Test
+    void aKnownPrivateGitRepositoryIsUnknownToOtherGuilds() {
+        int id = insertRepository("secret");
+        query("INSERT INTO repository_meta(repository_id, visibility) VALUES (?, 'PRIVATE')")
+                .single(call().bind(id))
+                .insert();
+        query("INSERT INTO repository_owner(repository_id, user_id) VALUES (?, 5)")
+                .single(call().bind(id))
+                .insert();
+        TagGuild guild = guild(withMember(5L, false));
+
+        assertEquals(
+                RefusalCode.NOT_FOUND,
+                refusal(() -> repositories.add(guild, Identifier.of("GitHub", "krile", "secret"), step -> {})));
+        assertTrue(guild.repositories().all().isEmpty());
+    }
+
+    @Test
+    void aPrivateRepositoryIsUnknownToOtherGuilds() {
+        privateKrileRepository(5L);
+        TagGuild guild = guild(withMember(5L, false));
+
+        assertEquals(
+                RefusalCode.NOT_FOUND,
+                refusal(() -> repositories.add(guild, repositories.identifier("krile:krile/secret"), step -> {})));
+        assertTrue(guild.repositories().all().isEmpty());
     }
 
     @Test

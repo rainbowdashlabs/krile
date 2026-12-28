@@ -6,6 +6,7 @@
 
 package de.chojo.krile.tagimport.repo;
 
+import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.JacksonException;
@@ -35,6 +36,26 @@ class RepoConfigTest {
         assertEquals(List.of(123456789012345678L, 223456789012345678L), config.owners());
         assertEquals(987654321098765432L, config.guild());
         assertEquals("https://discord.gg/abc-DEF1", config.invite());
+    }
+
+    @Test
+    void readsTheVisibility() {
+        assertEquals(Visibility.PRIVATE, parse("visibility: private\n").visibility());
+        assertEquals(Visibility.UNLISTED, parse("visibility: Unlisted\n").visibility());
+        assertEquals(
+                Visibility.PUBLIC, parse("visibility: public\npublic: false\n").visibility());
+    }
+
+    @Test
+    void theOldPublicFlagStillWorks() {
+        assertEquals(Visibility.PUBLIC, parse("public: true\n").visibility());
+        assertEquals(Visibility.UNLISTED, parse("public: false\n").visibility());
+        assertEquals(Visibility.UNLISTED, parse("name: tags\n").visibility());
+    }
+
+    @Test
+    void refusesAnUnknownVisibility() {
+        assertThrows(JacksonException.class, () -> parse("visibility: secret\n"));
     }
 
     @Test
