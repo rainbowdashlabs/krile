@@ -8,6 +8,9 @@ package de.chojo.krile.configuration.elements;
 
 import dev.chojo.aether.discordoauth.access.OAuthScope;
 import dev.chojo.aether.discordoauth.configuration.DiscordOAuth;
+import dev.chojo.ocular.override.Env;
+import dev.chojo.ocular.override.Overwrite;
+import dev.chojo.ocular.override.Prop;
 
 import java.util.Set;
 
@@ -21,13 +24,29 @@ import java.util.Set;
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "CanBeFinal"})
 public class DiscordLogin {
     private String clientId = "";
+
+    @Overwrite(env = @Env("KRILE_OAUTH_SECRET"), prop = @Prop("krile.oauth.secret"), persist = false)
     private String clientSecret = "";
+
     private String redirectUri = "";
 
-    public String clientId() {
-        return clientId;
+    /**
+     * The client id: the configured one, else the bot's application id, which is the same for a bot's own
+     * application.
+     *
+     * @param applicationId the application id of the running bot
+     * @return the client id
+     */
+    public String clientId(String applicationId) {
+        return clientId.isBlank() ? applicationId : clientId;
     }
 
+    /**
+     * The client secret. {@code KRILE_OAUTH_SECRET} in the environment or the {@code krile.oauth.secret} property
+     * replaces the one in the file, so a local setup keeps it out of the file.
+     *
+     * @return the secret
+     */
     public String clientSecret() {
         return clientSecret;
     }
@@ -43,20 +62,23 @@ public class DiscordLogin {
     }
 
     /**
-     * Whether login is configured.
+     * Whether login is set up: a client id, a client secret and a redirect address.
      *
-     * @return true when the client id, secret and redirect URI are set
+     * @param applicationId the application id of the running bot, used when no client id is configured
+     * @return true when users can log in
      */
-    public boolean enabled() {
-        return !clientId.isBlank() && !clientSecret.isBlank() && !redirectUri.isBlank();
+    public boolean enabled(String applicationId) {
+        return !clientId(applicationId).isBlank() && !clientSecret().isBlank() && !redirectUri.isBlank();
     }
 
     /**
-     * The login settings for aether, with the scopes {@code identify} and {@code guilds}.
+     * The OAuth settings of the login, asking Discord only for the user and their servers.
      *
-     * @return the OAuth configuration
+     * @param applicationId the application id of the running bot, used when no client id is configured
+     * @return the OAuth settings
      */
-    public DiscordOAuth oauth() {
-        return new DiscordOAuth(clientId, clientSecret, redirectUri, Set.of(OAuthScope.IDENTIFY, OAuthScope.GUILDS));
+    public DiscordOAuth oauth(String applicationId) {
+        return new DiscordOAuth(
+                clientId(applicationId), clientSecret(), redirectUri, Set.of(OAuthScope.IDENTIFY, OAuthScope.GUILDS));
     }
 }

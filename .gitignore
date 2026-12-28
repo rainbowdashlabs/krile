@@ -45,3 +45,6 @@ bin/
 .DS_Store
 .direnv
 .kotlin/
+
+/docker/dev.env
+/docker/config/config.yml

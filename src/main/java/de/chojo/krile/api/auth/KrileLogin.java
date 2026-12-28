@@ -43,9 +43,13 @@ public class KrileLogin extends ADiscordOAuthService {
     @Inject
     public KrileLogin(Configuration configuration, Sessions sessions) {
         this(
-                new DiscordClient(configuration.main().api().discord().oauth()),
                 configuration.main().api(),
-                sessions);
+                sessions,
+                configuration.main().baseSettings().applicationId());
+    }
+
+    private KrileLogin(Api api, Sessions sessions, String applicationId) {
+        this(new DiscordClient(api.discord().oauth(applicationId)), api, sessions, applicationId);
     }
 
     /**
@@ -56,9 +60,13 @@ public class KrileLogin extends ADiscordOAuthService {
      * @param sessions the sessions logins are stored in
      */
     KrileLogin(DiscordClient client, Api api, Sessions sessions) {
+        this(client, api, sessions, "");
+    }
+
+    private KrileLogin(DiscordClient client, Api api, Sessions sessions, String applicationId) {
         super(client, api.url());
         this.sessions = sessions;
-        this.enabled = api.discord().enabled() && isAbsoluteWebAddress(api.url());
+        this.enabled = api.discord().enabled(applicationId) && isAbsoluteWebAddress(api.url());
     }
 
     /**

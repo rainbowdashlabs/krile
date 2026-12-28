@@ -1,0 +1,79 @@
+name: krile-dev
+
+networks:
+  default:
+    name: krile_dev
+
+services:
+  postgres:
+    image: mirror.gcr.io/library/postgres:17-alpine
+    container_name: krile_dev_db
+    environment:
+      POSTGRES_DB: krile
+      POSTGRES_USER: krile
+      POSTGRES_PASSWORD: krile
+    ports:
+      - "5442:5432"
+    volumes:
+      - krile-dev-data:/var/lib/postgresql/data
+    profiles:
+      - storage
+      - full
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krile -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  krile:
+    container_name: krile_dev
+    build:
+      context: ..
+      dockerfile: docker/backend.dev.Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - KRILE_TOKEN
+      - KRILE_OAUTH_SECRET
+    volumes:
+      - ..:/home/gradle/project
+      - krile-dev-gradle-cache:/home/gradle/.gradle
+      - krile-dev-gradle-build:/home/gradle/project/build
+      - krile-dev-project-gradle:/home/gradle/project/.gradle
+      - ./config:/home/gradle/project/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/v1/featured"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
+      start_interval: 5s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - full
+
+  frontend:
+    container_name: krile_dev_frontend
+    build:
+      context: ..
+      dockerfile: docker/frontend.dev.Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NUXT_BACKEND_URL: http://krile:8080
+    volumes:
+      - ../frontend:/build
+      - krile-dev-node-modules:/build/node_modules
+    depends_on:
+      - krile
+    profiles:
+      - full
+
+volumes:
+  krile-dev-data:
+  krile-dev-gradle-cache:
+  krile-dev-gradle-build:
+  krile-dev-project-gradle:
+  krile-dev-node-modules:

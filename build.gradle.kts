@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.jda.commands)
 
     implementation(libs.ocular)
+    annotationProcessor(libs.ocular)
     implementation(libs.jackson.databind)
     implementation(libs.jackson.yaml)
     compileOnly(libs.jetbrains.annotations)
@@ -97,6 +98,14 @@ tasks {
         classpath = sourceSets.test.get().runtimeClasspath
     }
 
+    register<JavaExec>("run") {
+        group = "application"
+        description = "Runs the bot from the build, with the working directory as its base."
+        mainClass = "de.chojo.krile.Krile"
+        classpath = sourceSets.main.get().runtimeClasspath
+        workingDir = projectDir
+    }
+
     processResources {
         val version = project.version.toString()
         inputs.property("version", version)
@@ -117,6 +126,8 @@ tasks {
     test {
         useJUnitPlatform()
         jvmArgs("-javaagent:${mockitoAgent.asPath}")
+        environment.remove("KRILE_TOKEN")
+        environment.remove("KRILE_OAUTH_SECRET")
         testLogging {
             events("passed", "skipped", "failed")
         }

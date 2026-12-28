@@ -51,12 +51,21 @@ public abstract class DatabaseTest {
                   password: %s
                 api:
                   url: https://krile.example
+                baseSettings:
+                  testMode: true
+                demo:
+                  enabled: true
+                  guilds: [300000000000000001]
+                  owners: [100000000000000001]
+                  members: [100000000000000002, 100000000000000003]
+                  gitDirectory: %s
                 """.formatted(
                         postgres.getHost(),
                         postgres.getFirstMappedPort(),
                         postgres.getDatabaseName(),
                         postgres.getUsername(),
-                        postgres.getPassword()));
+                        postgres.getPassword(),
+                        base.resolve("demo-git")));
         configuration = Configuration.create(base, Path.of("config.yml"));
         data = Data.create(new Threading(), configuration);
     }

@@ -60,7 +60,6 @@ api:
   enabled: true
   url: https://krile.example.com
   discord:
-    clientId: "123456789012345678"
     clientSecret: "<client secret>"
     redirectUri: https://krile.example.com/api/v1/auth/discord/callback
   theme:
@@ -69,11 +68,12 @@ api:
     allowUserTheme: true
 ```
 
-Keep the client secret in the deployed config only, never in a repository. `url` is the absolute address of the web
-interface. Without `clientId`, `clientSecret`, `redirectUri` and an absolute `url` the interface stays public:
-browsing works, logging in does not. An empty `enabledThemes` offers every theme of the kit. The user ids in
-`baseSettings.botOwner` see the administration of the instance. `links` in the config sets the invite, support,
-privacy and terms links shown in the footer.
+Keep the client secret in the deployed config only, never in a repository; `KRILE_OAUTH_SECRET` in the environment
+replaces it, as `KRILE_TOKEN` replaces the bot token. `clientId` may stay empty, and the bot's own application id is
+used. `url` is the absolute address of the web interface. Without `clientSecret`, `redirectUri` and an absolute `url`
+the interface stays public: browsing works, logging in does not. An empty `enabledThemes` offers every theme of the kit.
+The user ids in `baseSettings.botOwner` see the administration of the instance. `links` in the config sets the invite,
+support, privacy and terms links shown in the footer.
 
 The frontend serves the pages and forwards every `/api` request to the backend set in `NUXT_BACKEND_URL` (default
 `http://localhost:8080`). Once the frontend runs, point the reverse proxy at it instead of the API; the backend stays
@@ -103,6 +103,43 @@ frontend types from it.
 The runnable jar is `build/libs/krile-<version>-all.jar`. Start it with `java -jar krile-<version>-all.jar`; it
 reads `config/config.yml` from the working directory. `BOT_CONFIG_BASE` and `BOT_CONFIG` (or `-Dbot.config.base` and
 `-Dbot.config`) change the folder and the file name.
+
+### Local stack with demo data
+
+`./toolchain.sh docker-app` starts Postgres, the backend and the frontend from the working tree, in demo mode. The web
+interface is at `http://localhost:3000`, the API at `http://localhost:8080` and the database on host port 5442. A
+backend change is picked up with `./toolchain.sh docker-app-restart krile`; the frontend reloads by itself. Ember's dev
+stack uses the same frontend port, so run one of the two at a time.
+
+Demo mode needs a real Discord bot and a test server, because login, server lists and admin rights come from Discord:
+
+- **Config:** the first start copies `docker/config/config.example.yml` to `docker/config/config.yml` (gitignored).
+  There, set `baseSettings.botGuild` to the test server and add your user id to `baseSettings.botOwner`.
+  `demo.guilds` and `demo.owners` default to these; `demo.members` (empty by default) adds further user ids as
+  authors, second owners and proposal authors.
+- **Secrets:** the bot token and the OAuth client secret never go into the file. Copy `docker/dev.env.example` to
+  `docker/dev.env` (gitignored) and point `KRILE_TOKEN` and `KRILE_OAUTH_SECRET` at your 1Password entries;
+  `docker-app` resolves them with `op run`. The OAuth client id is read from the bot token.
+- **Discord application:** register `http://localhost:3000/api/v1/auth/discord/callback` as an OAuth redirect and
+  invite the bot to the test server.
+
+Demo mode only starts together with `testMode`, because it deletes everything in the schema except the migration state
+and the login sessions. It then seeds:
+
+- the git repositories built from [`src/demo/repositories`](src/demo/repositories) (text, paged, embed and components
+  tags, tags in documentation, several commits by several authors, and one repository whose next update fails), as
+  described in [the fixture guide](src/demo/README.md);
+- the repositories `krile:demo/listed`, `unlisted` and `private` on Krile, with revisions and open, accepted and
+  declined proposals;
+- the test server's repository list, a report channel and tag views.
+
+The seed is kept across restarts. It is made again when a migration or a fixture changed, or when the demo data is gone.
+To reset it on request, log in at `http://localhost:3000` as a bot owner, copy the value of the `krile_session` cookie
+and run `KRILE_SESSION=<value> ./toolchain.sh dev-reset`.
+
+For a backend run from the IDE, `./toolchain.sh docker-storage` starts the database alone. Copy
+`docker/config/config.yml` to `config/config.yml`, change `host` to `localhost` and `port` to `"5442"` there, and start
+the backend from the project root, where the fixtures and migrations are found.
 
 ### CI
 

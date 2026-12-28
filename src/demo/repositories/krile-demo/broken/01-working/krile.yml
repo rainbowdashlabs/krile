@@ -1,0 +1,8 @@
+name: Broken On Update
+description: Imports fine, then its next commit breaks the update.
+category: ["demo"]
+visibility: public
+language: en
+directory: tags
+owners: ${owners}
+guild: ${guild}

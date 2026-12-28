@@ -49,6 +49,7 @@ import static de.chojo.sadu.queries.api.query.Query.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -90,11 +91,11 @@ class AuthRoutesTest extends DatabaseTest {
         DiscordLogin login = mock(DiscordLogin.class);
         when(api.url()).thenReturn(url);
         when(api.discord()).thenReturn(login);
-        when(login.enabled()).thenReturn(loginConfigured);
+        when(login.enabled(anyString())).thenReturn(loginConfigured);
 
         sessions = new Sessions(data().sessions());
-        DiscordClient discordClient =
-                new DiscordClient(new DiscordLogin().oauth(), URI.create("http://127.0.0.1:" + discord.port() + "/"));
+        DiscordClient discordClient = new DiscordClient(
+                new DiscordLogin().oauth("1"), URI.create("http://127.0.0.1:" + discord.port() + "/"));
         KrileLogin krileLogin = new KrileLogin(discordClient, api, sessions);
 
         Configuration configuration = mock(Configuration.class, RETURNS_DEEP_STUBS);

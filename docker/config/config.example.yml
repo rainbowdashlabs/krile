@@ -1,0 +1,26 @@
+baseSettings:
+  token: ""
+  botOwner: []
+  botGuild: 0
+  testMode: true
+database:
+  host: postgres
+  port: "5432"
+  database: krile
+  schema: krile
+  user: krile
+  password: krile
+api:
+  enabled: true
+  host: 0.0.0.0
+  port: 8080
+  url: http://localhost:3000
+  discord:
+    clientId: ""
+    clientSecret: ""
+    redirectUri: http://localhost:3000/api/v1/auth/discord/callback
+demo:
+  enabled: true
+  guilds: []
+  owners: []
+  members: []

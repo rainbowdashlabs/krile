@@ -1,0 +1,8 @@
+name: Krile Basics
+description: Every kind of tag Krile knows, from plain text to components.
+category: ["demo", "tutorial"]
+visibility: public
+language: en
+directory: tags
+owners: ${owners}
+guild: ${guild}

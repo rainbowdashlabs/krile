@@ -38,6 +38,27 @@ fe() {
     run "$@"
 }
 
+# Runs docker compose on the dev stack and creates the stack's config from its example on the first start.
+dev_compose() {
+    cd "$ROOT/docker"
+    [ -f config/config.yml ] || cp config/config.example.yml config/config.yml
+    docker compose -f compose.dev.yaml "$@"
+}
+
+# Starts the dev stack with the secrets of docker/dev.env resolved by 1Password when that file exists.
+dev_up() {
+    cd "$ROOT/docker"
+    if [ ! -f dev.env ]; then
+        dev_compose "$@"
+    elif command -v op >/dev/null 2>&1; then
+        [ -f config/config.yml ] || cp config/config.example.yml config/config.yml
+        op run --env-file dev.env -- docker compose -f compose.dev.yaml "$@"
+    else
+        echo "docker/dev.env holds 1Password references, but the 1Password CLI (op) is not installed." >&2
+        exit 1
+    fi
+}
+
 usage() {
     cat <<'EOF'
 Usage: ./toolchain.sh <command> [args...]
@@ -92,6 +113,18 @@ Frontend tests
 Docker
   docker-image [args]   Build the backend image, as CI does
   docker-web [args]     Build the frontend image, as CI does
+  docker-storage        Start the dev database alone, for a backend run from the IDE
+  docker-storage-down   Stop it again; arguments reach `compose down`, e.g. -v
+  docker-app            Start database, backend and frontend from the working tree, detached, with
+                        demo data; the frontend takes port 3000, the API 8080. Fills
+                        docker/config/config.yml from its example on the first start
+  docker-app-down       Stop the stack; the data survives, add -v to throw it away
+  docker-app-restart    Restart the containers, which is how a backend change is picked up;
+                        arguments name the services, e.g. `docker-app-restart krile`
+  docker-app-logs       Follow what the containers print
+  dev-reset             Delete the demo data and seed it again; needs KRILE_SESSION, the value of the
+                        krile_session cookie of a bot owner logged in at http://localhost:3000;
+                        KRILE_URL sets another address
 EOF
 }
 
@@ -181,6 +214,26 @@ case "$cmd" in
 
     docker-image)     be docker build . -f docker/backend.Dockerfile "$@" ;;
     docker-web)       be docker build . -f docker/frontend.Dockerfile "$@" ;;
+    docker-storage)      dev_compose --profile storage up -d "$@" ;;
+    docker-storage-down) dev_compose --profile storage down "$@" ;;
+    docker-app)          dev_up --profile full up -d --build "$@" ;;
+    docker-app-down)     dev_compose --profile full down "$@" ;;
+    docker-app-restart)  dev_compose --profile full restart "$@" ;;
+    docker-app-logs)     dev_compose --profile full logs -f "$@" ;;
+    dev-reset)
+        if [ -z "${KRILE_SESSION:-}" ]; then
+            echo "Set KRILE_SESSION to the krile_session cookie of a bot owner logged in at http://localhost:3000." >&2
+            exit 2
+        fi
+        status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "X-Krile-Client: web" \
+            -b "krile_session=$KRILE_SESSION" "${KRILE_URL:-http://localhost:3000}/api/v1/dev/reset")
+        case "$status" in
+            204) echo "The demo data is seeded again." ;;
+            401) echo "The session in KRILE_SESSION has expired; log in again and copy the new cookie." >&2; exit 1 ;;
+            404) echo "Not found: the session is no bot owner's, or demo mode is off." >&2; exit 1 ;;
+            *) echo "The reset failed with HTTP $status; the backend log shows why." >&2; exit 1 ;;
+        esac
+        ;;
 
     help | -h | --help) usage ;;
     *)
