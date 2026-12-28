@@ -22,6 +22,7 @@ import de.chojo.krile.data.dao.WebSession;
 import de.chojo.krile.service.OwnerService;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
+import de.chojo.krile.service.krile.KrileExportService;
 import de.chojo.krile.service.krile.KrileRepositoryService;
 import de.chojo.krile.service.krile.KrileRepositorySettings;
 import de.chojo.krile.service.krile.KrileTagInput;
@@ -68,6 +69,8 @@ public class KrileRoutes implements ApiRoutes {
 
     public static final String PREVIEW = TAGS + "/preview";
 
+    public static final String EXPORT = REPOSITORY + "/export";
+
     public static final String USER_PARAM = "userId";
 
     public static final String USER = REPOSITORY + "/users/{" + USER_PARAM + "}";
@@ -79,6 +82,7 @@ public class KrileRoutes implements ApiRoutes {
     private final KrileTagService tags;
     private final Editors editors;
     private final LookupBudget lookups;
+    private final KrileExportService exports;
 
     @Inject
     public KrileRoutes(
@@ -88,7 +92,8 @@ public class KrileRoutes implements ApiRoutes {
             KrileRepositoryService repositories,
             KrileTagService tags,
             Editors editors,
-            LookupBudget lookups) {
+            LookupBudget lookups,
+            KrileExportService exports) {
         this.sessions = sessions;
         this.owners = owners;
         this.directory = directory;
@@ -96,6 +101,7 @@ public class KrileRoutes implements ApiRoutes {
         this.tags = tags;
         this.editors = editors;
         this.lookups = lookups;
+        this.exports = exports;
     }
 
     @Override
@@ -113,6 +119,7 @@ public class KrileRoutes implements ApiRoutes {
         routes.post(RESTORE, this::restore, Role.REPO_OWNER);
         routes.post(PREVIEW, this::preview, Role.REPO_OWNER);
         routes.get(USER, this::user, Role.REPO_OWNER);
+        routes.get(EXPORT, this::export, Role.REPO_OWNER);
     }
 
     @OpenApi(
@@ -366,6 +373,28 @@ public class KrileRoutes implements ApiRoutes {
         ctx.json(directory.owners(List.of(userId)).stream()
                 .findFirst()
                 .orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND)));
+    }
+
+    @OpenApi(
+            summary = "The repository as the files of a git repository of Krile, as a zip archive",
+            operationId = "exportKrileRepository",
+            path = EXPORT,
+            methods = HttpMethod.GET,
+            tags = {"Krile"},
+            pathParams = {@OpenApiParam(name = AccessCheck.REPOSITORY_PARAM, type = Integer.class, required = true)},
+            responses = {
+                @OpenApiResponse(
+                        status = "200",
+                        content = @OpenApiContent(type = "application/zip", format = "binary")),
+                @OpenApiResponse(status = "404")
+            })
+    private void export(Context ctx) {
+        Repository repository = managed(ctx);
+        byte[] archive = exports.export(repository);
+        ctx.header(
+                "Content-Disposition",
+                "attachment; filename=\"%s\"".formatted(KrileExportService.fileName(repository)));
+        ctx.contentType("application/zip").result(archive);
     }
 
     private static long userParam(Context ctx) {

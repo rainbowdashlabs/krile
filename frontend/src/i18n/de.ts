@@ -269,6 +269,10 @@ export default {
             loadFailed: 'Diese Revision konnte nicht geladen werden.',
             unsaved: 'Speichere oder verwirf deine Änderungen, bevor du eine Revision wiederherstellst.',
         },
+        export: {
+            download: 'Als Git-Dateien herunterladen',
+            failed: 'Der Download ist fehlgeschlagen. Bitte versuche es erneut.',
+        },
         field: {
             required: 'Das wird benötigt.',
             tooLong: 'Das ist zu lang.',

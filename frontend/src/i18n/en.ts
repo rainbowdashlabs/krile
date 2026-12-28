@@ -269,6 +269,10 @@ export default {
             loadFailed: 'This revision could not be loaded.',
             unsaved: 'Save or discard your changes before restoring a revision.',
         },
+        export: {
+            download: 'Download as git files',
+            failed: 'The download failed. Please try again.',
+        },
         field: {
             required: 'This is needed.',
             tooLong: 'This is too long.',

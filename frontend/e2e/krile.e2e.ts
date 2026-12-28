@@ -51,6 +51,12 @@ async function asKrileOwner(page: Page, onSave?: () => {status: number, json: un
             }
             return route.fulfill({status: 201, json: {...REPOSITORY, settings}})
         }
+        if (path.endsWith('/export')) {
+            return route.fulfill({
+                body: 'PK', contentType: 'application/zip',
+                headers: {'content-disposition': 'attachment; filename="krile-docs.zip"'},
+            })
+        }
         if (path.endsWith('/tags/preview')) return route.fulfill({json: {pages: ['Page one', 'Page two']}})
         if (path.endsWith('/users/42')) return route.fulfill({json: {id: '42', name: 'Nora', avatarUrl: 'https://cdn.example/n.png'}})
         if (path.endsWith('/users/77')) return route.fulfill({json: {id: '77', name: 'Alex', avatarUrl: null}})
@@ -228,4 +234,14 @@ test('restoring waits until unsaved changes are saved or dropped', async ({page}
     await page.getByTestId('krile-tag-discard').click()
     await expect(page.getByTestId('krile-tag-name')).toHaveValue('Install')
     await expect(page.getByTestId('krile-revision-restore')).toBeEnabled()
+})
+
+test('an owner downloads the repository as git files', async ({page}) => {
+    await asKrileOwner(page)
+    await page.goto('/owner/krile/7')
+
+    const download = page.waitForEvent('download')
+    await page.getByTestId('krile-export').click()
+
+    expect((await download).suggestedFilename()).toBe('krile-docs.zip')
 })

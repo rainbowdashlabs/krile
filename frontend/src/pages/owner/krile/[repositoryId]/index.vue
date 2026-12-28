@@ -11,7 +11,7 @@ import {settingsFieldShown} from '~/util/krile'
 /**
  * The editor of a repository on Krile: its settings and owners, and the list of its tags, deleted ones included so
  * they can be restored. An owner who saves without themselves among the owners can no longer open it and returns to
- * their repositories.
+ * their repositories. The repository downloads as the files of a git repository, to move it to git.
  */
 definePageMeta({layout: 'owner'})
 const {t, d} = useI18n()
@@ -70,6 +70,28 @@ const shown = computed(() => {
 function tagLink(tag: KrileTagEntry) {
   return `/owner/krile/${repositoryId.value}/tags/${encodeURIComponent(tag.id)}`
 }
+
+const exporting = ref(false)
+
+async function downloadExport() {
+  exporting.value = true
+  try {
+    const {data, headers} = await client.get<Blob>(`${base.value}/export`, {responseType: 'blob'})
+    const name = /filename="([^"]+)"/.exec(String(headers['content-disposition'] ?? ''))?.[1] ?? 'krile.zip'
+    const url = URL.createObjectURL(data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = name
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch {
+    showToast(t('krile.export.failed'), 'error')
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -90,6 +112,7 @@ function tagLink(tag: KrileTagEntry) {
           <SectionHeader>{{ t('krile.tags.title') }}</SectionHeader>
           <div class="flex flex-wrap gap-4">
             <AppLink :href="`/owner/krile/${repositoryId}/proposals`" :icon="['fas', 'inbox']" data-testid="krile-proposals">{{ t('proposals.review.link') }}</AppLink>
+            <SecondaryButton :icon="['fas', 'download']" :disabled="exporting" data-testid="krile-export" @click="downloadExport">{{ t('krile.export.download') }}</SecondaryButton>
             <AppLink :href="`/owner/krile/${repositoryId}/tags/new`" :icon="['fas', 'plus']" data-testid="krile-tag-new">{{ t('krile.tags.new') }}</AppLink>
           </div>
         </div>

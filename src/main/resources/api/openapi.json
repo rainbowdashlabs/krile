@@ -691,6 +691,36 @@
         }
       }
     },
+    "/api/v1/krile/repositories/{repositoryId}/export" : {
+      "get" : {
+        "summary" : "The repository as the files of a git repository of Krile, as a zip archive",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/zip" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
     "/api/v1/krile/repositories/{repositoryId}/proposals" : {
       "get" : {
         "summary" : "The proposals to a repository on Krile, the oldest open ones first",

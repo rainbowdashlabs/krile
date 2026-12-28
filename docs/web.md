@@ -64,6 +64,15 @@ The confirmation shows how many servers that are.
 
 This is the same as `/repo-owner` on Discord.
 
+## Moving a repository on Krile to git
+
+The editor of a repository that lives on Krile has **Download as git files**.
+It downloads a zip with a `krile.yml` of the repository's settings and one markdown file per tag in `tags/`, with
+the tag's meta at the top.
+Push these files to a git repository and add it to Krile to keep the tags in git from then on.
+Deleted tags and the revisions of a tag are not part of the download.
+A line that holds only `---` ends the content of a tag when it is imported from git, so check tags that use one.
+
 ## Proposals
 
 A tag of a repository that lives on Krile shows **Propose a change** and **Propose its deletion** instead of a link

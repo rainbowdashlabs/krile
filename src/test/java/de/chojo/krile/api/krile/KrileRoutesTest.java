@@ -18,6 +18,7 @@ import de.chojo.krile.data.dao.WebSession;
 import de.chojo.krile.service.OwnerService;
 import de.chojo.krile.service.Ownership;
 import de.chojo.krile.service.TagCommandService;
+import de.chojo.krile.service.krile.KrileExportService;
 import de.chojo.krile.service.krile.KrileRepositoryService;
 import de.chojo.krile.service.krile.KrileTagService;
 import io.javalin.Javalin;
@@ -77,14 +78,16 @@ class KrileRoutesTest extends DatabaseTest {
         when(alice.getEffectiveAvatarUrl()).thenReturn("https://cdn.example/alice.png");
         when(shardManager.getUserById(STRANGER)).thenReturn(alice);
         OwnerDirectory directory = new OwnerDirectory(() -> shardManager);
+        KrileTagService tags = new KrileTagService(new TagRevisionData(), data().authors(), tagCommands);
         KrileRoutes routes = new KrileRoutes(
                 sessions,
                 owners,
                 directory,
                 new KrileRepositoryService(configuration, data().repositories()),
-                new KrileTagService(new TagRevisionData(), data().authors(), tagCommands),
+                tags,
                 new Editors(directory, data().authors()),
-                new LookupBudget());
+                new LookupBudget(),
+                new KrileExportService(tags));
         AccessCheck check = new AccessCheck(sessions, mock(GuildAccess.class), owners, configuration);
         server = ApiService.create(Set.of(routes), check::check).start("127.0.0.1", 0);
     }
@@ -388,5 +391,25 @@ class KrileRoutesTest extends DatabaseTest {
                         .asString());
         assertEquals(
                 1, JSON.readTree(get(repository(KrileRoutes.TAGS, id)).body()).size());
+    }
+
+    @Test
+    void anOwnerDownloadsTheRepositoryAsAnArchive() throws IOException, InterruptedException {
+        int id = create("krile");
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + server.port() + repository(KrileRoutes.EXPORT, id)))
+                .GET()
+                .build();
+
+        HttpResponse<byte[]> archive = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+
+        assertEquals(200, archive.statusCode());
+        assertEquals(
+                "application/zip", archive.headers().firstValue("Content-Type").orElse(""));
+        assertTrue(
+                archive.headers().firstValue("Content-Disposition").orElse("").contains("filename=\"krile-docs.zip\""));
+        assertEquals('P', (char) archive.body()[0]);
+        when(session.userId()).thenReturn(STRANGER);
+        assertEquals(404, get(repository(KrileRoutes.EXPORT, id)).statusCode());
     }
 }
