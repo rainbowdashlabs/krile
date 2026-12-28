@@ -1,0 +1,168 @@
+/*
+ *     SPDX-License-Identifier: AGPL-3.0-only
+ *
+ *     Copyright (C) RainbowDashLabs and Contributor
+ */
+
+package de.chojo.krile.service;
+
+import de.chojo.krile.data.DatabaseTest;
+import de.chojo.krile.data.access.RepositoryData;
+import de.chojo.krile.data.dao.Identifier;
+import de.chojo.krile.data.dao.Repository;
+import de.chojo.krile.data.dao.TagGuild;
+import de.chojo.krile.data.dao.tagguild.GuildRepository;
+import de.chojo.krile.tagimport.ImportStep;
+import de.chojo.krile.tagimport.exception.ImportException;
+import de.chojo.krile.tagimport.exception.ParsingException;
+import net.dv8tion.jda.api.entities.Guild;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+
+import static de.chojo.sadu.queries.api.call.Call.call;
+import static de.chojo.sadu.queries.api.query.Query.query;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class RepositoryServiceTest extends DatabaseTest {
+    private RepoUpdateService updates;
+    private RepositoryService repositories;
+    private TagCommandService tagCommands;
+
+    @BeforeEach
+    void setUp() {
+        updates = mock(RepoUpdateService.class);
+        tagCommands = mock(TagCommandService.class);
+        repositories = new RepositoryService(data().repositories(), configuration(), updates, tagCommands);
+    }
+
+    private Repository checkedMinutesAgo(int minutes) {
+        int id = insertRepository("a");
+        query("""
+                        INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
+                        VALUES (?, now(), now() - make_interval(mins => ?), 'abc', 'main')""").single(call().bind(id).bind(minutes)).insert();
+        return data().repositories().byId(id).orElseThrow();
+    }
+
+    private static RefusalCode refusal(Runnable action) {
+        return assertThrows(Refusal.class, action::run).code();
+    }
+
+    @Test
+    void resolvesUrlsOfConfiguredPlatforms() {
+        assertEquals(
+                Identifier.of("GitHub", "krile", "tags"),
+                repositories.identifierOfUrl("https://github.com/krile/tags.git"));
+        assertEquals(
+                RefusalCode.SOURCE_URL_INVALID,
+                refusal(() -> repositories.identifierOfUrl("https://example.com/krile/tags")));
+    }
+
+    @Test
+    void refusesMalformedIdentifiersAndUnknownPlatforms() {
+        assertEquals(RefusalCode.IDENTIFIER_INVALID, refusal(() -> repositories.identifier("krile")));
+        assertEquals(RefusalCode.SOURCE_UNKNOWN, refusal(() -> repositories.identifier("Elsewhere:krile/tags")));
+        assertEquals(Identifier.of("GitHub", "krile", "tags"), repositories.identifier("github:krile/tags"));
+    }
+
+    @Test
+    void schedulesAnUpdateAfterTheCooldown() {
+        Repository repository = checkedMinutesAgo(10);
+
+        repositories.requestUpdate(repository);
+
+        verify(updates).schedule(repository);
+    }
+
+    @Test
+    void refusesAnUpdateWithinTheCooldown() {
+        Repository repository = checkedMinutesAgo(1);
+
+        UpdateCooldown cooldown = assertThrows(UpdateCooldown.class, () -> repositories.requestUpdate(repository));
+
+        assertEquals(configuration().main().repositories().minCheck(), cooldown.minutes());
+        verify(updates, never()).schedule(repository);
+    }
+
+    @Test
+    void removingARepositoryTheGuildNoLongerHasIsRefused() {
+        GuildRepository repository = mock(GuildRepository.class);
+        when(repository.unsubscribe()).thenReturn(false);
+
+        assertEquals(
+                RefusalCode.REPOSITORY_NOT_ADDED, refusal(() -> repositories.remove(mock(Guild.class), repository)));
+        verify(tagCommands, never()).sync(any());
+    }
+
+    @Test
+    void removingARepositoryUpdatesTheCommandsOfTheGuild() {
+        GuildRepository repository = mock(GuildRepository.class);
+        when(repository.unsubscribe()).thenReturn(true);
+        Guild guild = mock(Guild.class);
+
+        repositories.remove(guild, repository);
+
+        verify(tagCommands).sync(guild);
+    }
+
+    @Test
+    void addsAKnownRepositoryWithoutImportingItAgain() {
+        int id = query("""
+                        INSERT INTO repository(url, platform, name, repo)
+                        VALUES ('https://github.com/krile/tags.git', 'github', 'krile', 'tags')
+                        RETURNING id""").single().map(row -> row.getInt("id")).first().orElseThrow();
+        Guild discordGuild = mock(Guild.class);
+        when(discordGuild.getIdLong()).thenReturn(77L);
+        TagGuild guild = new TagGuild(discordGuild, configuration(), data().categories(), data().authors());
+        List<ImportStep> steps = new ArrayList<>();
+
+        Repository added = repositories.add(guild, Identifier.of("GitHub", "krile", "tags"), steps::add);
+
+        assertEquals(id, added.id());
+        assertEquals(List.of(ImportStep.RESOLVING, ImportStep.ADDED), steps);
+        assertEquals(
+                List.of(id),
+                guild.repositories().all().stream().map(Repository::id).toList());
+    }
+
+    @Test
+    void importFailuresAreRefusedWithTheParserError() throws ImportException, ParsingException {
+        RepositoryData failing = mock(RepositoryData.class);
+        RepositoryService service = new RepositoryService(failing, configuration(), updates, tagCommands);
+        Identifier identifier = Identifier.of("GitHub", "krile", "tags");
+        TagGuild guild = mock(TagGuild.class);
+
+        when(failing.getOrCreateByIdentifier(any(), any())).thenThrow(new ParsingException("line 3"));
+        Refusal parsing = assertThrows(Refusal.class, () -> service.add(guild, identifier, step -> {}));
+        assertEquals(RefusalCode.REPOSITORY_PARSING, parsing.code());
+        assertEquals("line 3", parsing.detail().orElseThrow());
+
+        doThrow(new ImportException("clone failed")).when(failing).getOrCreateByIdentifier(any(), any());
+        Refusal importing = assertThrows(Refusal.class, () -> service.add(guild, identifier, step -> {}));
+        assertEquals(RefusalCode.REPOSITORY_IMPORT, importing.code());
+        assertTrue(importing.detail().isEmpty());
+    }
+
+    @Test
+    void anUpdateMayBeRequestedOnceTheCooldownHasPassed() {
+        int minutes = configuration().main().repositories().minCheck();
+        Instant recent = Instant.now().minus(minutes / 2, ChronoUnit.MINUTES);
+
+        assertEquals(recent.plus(minutes, ChronoUnit.MINUTES), repositories.nextUpdate(recent));
+        assertNull(repositories.nextUpdate(Instant.now().minus(minutes + 1, ChronoUnit.MINUTES)));
+        assertNull(repositories.nextUpdate(null));
+    }
+}

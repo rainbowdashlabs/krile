@@ -87,7 +87,7 @@ class RelatedTagMenuTest {
     @Test
     void offersEachRelatedTagByNameWithItsId() {
         StringSelectComponent component =
-                RelatedTagMenu.menu(List.of(new RelatedTag(7, "setup"), new RelatedTag(3, "faq")));
+                RelatedTagMenu.menu(List.of(new RelatedTag(7, "setup", "setup"), new RelatedTag(3, "faq", "faq")));
 
         assertEquals(
                 List.of("setup", "faq"),
@@ -99,7 +99,7 @@ class RelatedTagMenuTest {
 
     @Test
     void cutsLongNamesToTheLabelLimit() {
-        StringSelectComponent component = RelatedTagMenu.menu(List.of(new RelatedTag(7, "x".repeat(150))));
+        StringSelectComponent component = RelatedTagMenu.menu(List.of(new RelatedTag(7, "long", "x".repeat(150))));
 
         String label = component.getOptions().getFirst().getLabel();
         assertEquals(SelectOption.LABEL_MAX_LENGTH, label.length());

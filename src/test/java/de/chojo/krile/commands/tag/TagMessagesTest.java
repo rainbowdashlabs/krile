@@ -36,7 +36,7 @@ class TagMessagesTest {
 
     @Test
     void tagsWithRelatedTagsGetAMenu() {
-        assertTrue(TagMessages.relatedMenu(tag(List.of(new RelatedTag(1, "setup"))))
+        assertTrue(TagMessages.relatedMenu(tag(List.of(new RelatedTag(1, "setup", "setup"))))
                 .isPresent());
     }
 }

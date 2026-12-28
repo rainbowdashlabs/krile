@@ -38,9 +38,61 @@ api:
   url: https://krile.example.com
 ```
 
-`url` is optional: the public address shown to owners together with their token. Without it, owners only see the
-path. The API uses plain HTTP, so put it behind a reverse proxy with TLS, which is also the place for rate limiting.
+For the update API, `url` is optional: the public address shown to owners together with their token. Without it,
+owners only see the path. The [web interface](#web-interface) needs it. The API uses plain HTTP, so put it behind a
+reverse proxy with TLS, which is also the place for rate limiting.
 [`compose.yml`](compose.yml) exposes the port inside its network only.
+
+### Web interface
+
+The web interface lets users browse repositories and tags, server administrators manage their servers, repository
+owners manage their repositories and bot owners the whole instance. It is a Nuxt app in [`frontend/`](frontend) that
+talks to the API above, so the API has to be on.
+
+Logging in goes through Discord. Create an application in the
+[Discord developer portal](https://discord.com/developers/applications), add the redirect URI
+`https://<your address>/api/v1/auth/discord/callback` under OAuth2, and put its values into `config/config.yml`:
+
+```yaml
+api:
+  enabled: true
+  url: https://krile.example.com
+  discord:
+    clientId: "123456789012345678"
+    clientSecret: "<client secret>"
+    redirectUri: https://krile.example.com/api/v1/auth/discord/callback
+  theme:
+    defaultTheme: ember
+    enabledThemes: []
+    allowUserTheme: true
+```
+
+Keep the client secret in the deployed config only, never in a repository. `url` is the absolute address of the web
+interface. Without `clientId`, `clientSecret`, `redirectUri` and an absolute `url` the interface stays public:
+browsing works, logging in does not. An empty `enabledThemes` offers every theme of the kit. The user ids in
+`baseSettings.botOwner` see the administration of the instance. `links` in the config sets the invite, support,
+privacy and terms links shown in the footer.
+
+The frontend serves the pages and forwards every `/api` request to the backend set in `NUXT_BACKEND_URL` (default
+`http://localhost:8080`). Once the frontend runs, point the reverse proxy at it instead of the API; the backend stays
+inside the network, and the update API is reached through the frontend under the same address. The
+frontend image follows once [rainbow-ui](https://github.com/rainbowdashlabs/rainbow-ui) is released, and
+[`compose.yml`](compose.yml) holds the service for it, commented out until then.
+
+To run the frontend locally, check out rainbow-ui at `../../library/rainbow-ui` relative to Krile (the path in
+`frontend/package.json`; it has no build step). Start the backend as described under [Build](#build) with the API
+on, then the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Inside `nix-shell` in `frontend/`, `npm run verify` runs the type check, the linters, the unit tests and the build;
+`npx playwright test` then runs the browser tests against that build.
+After changing an API route, `./gradlew generateApiSpec` writes `src/main/resources/api/openapi.json` and
+`npm run api:types` the frontend types from it.
 
 ## Build
 

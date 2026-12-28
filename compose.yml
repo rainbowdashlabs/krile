@@ -9,6 +9,17 @@ services:
       - ./config/:/app/config/
     expose:
       - 8080
+  # TODO: publish the frontend image once rainbow-ui is released, then enable this service.
+  # frontend:
+  #   image: ghcr.io/rainbowdashlabs/krile-web:latest
+  #   networks:
+  #     - krile
+  #   depends_on:
+  #     - app
+  #   environment:
+  #     NUXT_BACKEND_URL: "http://app:8080"
+  #   ports:
+  #     - "3000:3000"
   postgres:
     networks:
       - krile

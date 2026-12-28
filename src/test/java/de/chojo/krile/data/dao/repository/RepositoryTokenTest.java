@@ -48,7 +48,7 @@ class RepositoryTokenTest extends DatabaseTest {
 
         String value = repository.token().create();
 
-        byte[] stored = query("SELECT token_hash FROM krile.repository_token WHERE repository_id = ?")
+        byte[] stored = query("SELECT token_hash FROM repository_token WHERE repository_id = ?")
                 .single(call().bind(repository.id()))
                 .map(row -> row.getBytes("token_hash"))
                 .first()
@@ -94,7 +94,7 @@ class RepositoryTokenTest extends DatabaseTest {
     void urlsWithATokenAreNotPolled() {
         Repository root = repository("tags");
         int sub = query("""
-                        INSERT INTO krile.repository(url, platform, name, repo, path)
+                        INSERT INTO repository(url, platform, name, repo, path)
                         VALUES (?, 'GitHub', 'krile', 'tags', 'sub') RETURNING id""")
                 .single(call().bind(URL))
                 .map(row -> row.getInt("id"))
@@ -102,7 +102,7 @@ class RepositoryTokenTest extends DatabaseTest {
                 .orElseThrow();
         for (int id : new int[] {root.id(), sub}) {
             query("""
-                            INSERT INTO krile.repository_data(repository_id, updated, checked, commit, branch)
+                            INSERT INTO repository_data(repository_id, updated, checked, commit, branch)
                             VALUES (?, now() - INTERVAL '2 hours', now() - INTERVAL '2 hours', 'abc', 'main')""").single(call().bind(id)).insert();
         }
         assertEquals(List.of(URL), data().repositories().leastUpdated(60, 10, false));

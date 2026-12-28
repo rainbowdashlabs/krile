@@ -6,7 +6,7 @@
 
 package de.chojo.krile.data.util;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public record RepositoryFilter(
         Integer category, String language, String name, String platform, String user, String repo, Integer tags) {

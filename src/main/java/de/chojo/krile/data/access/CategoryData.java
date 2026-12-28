@@ -11,7 +11,7 @@ import com.google.common.cache.CacheBuilder;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.util.Numbers;
 import org.intellij.lang.annotations.Language;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Optional;

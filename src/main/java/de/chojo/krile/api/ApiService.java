@@ -8,41 +8,62 @@ package de.chojo.krile.api;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import de.chojo.krile.api.auth.AccessCheck;
+import de.chojo.krile.api.auth.KrileLogin;
+import de.chojo.krile.api.auth.Role;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.Api;
 import de.chojo.logutil.marker.LogNotify;
 import io.javalin.Javalin;
+import io.javalin.http.Context;
+import io.javalin.http.Handler;
 import io.javalin.json.JavalinJackson3;
 import org.slf4j.Logger;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Map;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.slf4j.LoggerFactory.getLogger;
 
 /**
- * The HTTP API of Krile. It only runs when {@link Api#enabled()} is set.
+ * The web API of Krile under {@code /api/v1}. It only runs when {@link Api#enabled()} is set.
  * <p>
- * {@code POST /api/v1/repositories/{id}/refresh} with {@code Authorization: Bearer <token>} schedules an update of a
- * repository, see {@link RefreshHandler}.
+ * The routes come from every bound {@link ApiRoutes} area, every failure becomes an {@link ApiError}, and the
+ * committed OpenAPI description the web interface generates its types from is served at {@link #OPENAPI_PATH}.
  */
 @Singleton
 public class ApiService {
     /**
-     * Path of the refresh endpoint, with the repository id as {@code {id}}.
+     * Path of the OpenAPI document.
      */
-    public static final String REFRESH_PATH = "/api/v1/repositories/{id}/refresh";
+    public static final String OPENAPI_PATH = "/api/v1/openapi.json";
+
+    /**
+     * Path of the committed API description on the classpath.
+     */
+    public static final String DESCRIPTION_RESOURCE = "api/openapi.json";
+
+    /**
+     * The mapper of every JSON body the API reads and writes, streamed responses included.
+     */
+    public static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static final Logger log = getLogger(ApiService.class);
     private final Configuration configuration;
-    private final RefreshHandler refresh;
+    private final Set<ApiRoutes> areas;
+    private final AccessCheck access;
+    private final KrileLogin login;
     private Javalin javalin;
 
     @Inject
-    public ApiService(Configuration configuration, RefreshHandler refresh) {
+    public ApiService(Configuration configuration, Set<ApiRoutes> areas, AccessCheck access, KrileLogin login) {
         this.configuration = configuration;
-        this.refresh = refresh;
+        this.areas = areas;
+        this.access = access;
+        this.login = login;
     }
 
     /**
@@ -55,13 +76,19 @@ public class ApiService {
             return;
         }
         try {
-            javalin = create(refresh).start(api.host(), api.port());
+            javalin = create(areas, access::check).start(api.host(), api.port());
         } catch (RuntimeException e) {
             log.error(LogNotify.NOTIFY_ADMIN, "Could not start the API on {}:{}", api.host(), api.port(), e);
             return;
         }
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop, "API shutdown"));
         log.info("API listens on {}:{}", api.host(), javalin.port());
+        if (login.enabled()) {
+            login.start();
+        } else {
+            log.info(
+                    "Discord login is off: it needs api.discord.clientId, clientSecret, redirectUri and an absolute api.url");
+        }
     }
 
     /**
@@ -80,19 +107,27 @@ public class ApiService {
         if (javalin != null) javalin.stop();
     }
 
+    private static void description(Context ctx) throws IOException {
+        try (InputStream description = ApiService.class.getClassLoader().getResourceAsStream(DESCRIPTION_RESOURCE)) {
+            if (description == null) throw new IllegalStateException("The API description is missing from the build");
+            ctx.contentType("application/json").result(description.readAllBytes());
+        }
+    }
+
     /**
      * Creates the server with its routes, without starting it.
      *
-     * @param refresh handler of refresh requests
+     * @param areas  the route areas
+     * @param access the check that runs before every matched route
      * @return the server
      */
-    static Javalin create(RefreshHandler refresh) {
+    public static Javalin create(Set<ApiRoutes> areas, Handler access) {
         return Javalin.create(config -> {
-            config.jsonMapper(new JavalinJackson3(JsonMapper.builder().build(), false));
-            config.routes.post(REFRESH_PATH, ctx -> {
-                RefreshHandler.Answer answer = refresh.refresh(ctx.pathParam("id"), ctx.header("Authorization"));
-                ctx.status(answer.status()).json(Map.of("status", answer.body()));
-            });
+            config.jsonMapper(new JavalinJackson3(JSON, false));
+            ApiErrors.register(config.routes);
+            config.routes.beforeMatched(access);
+            config.routes.get(OPENAPI_PATH, ApiService::description, Role.ANYONE);
+            areas.forEach(area -> area.register(config.routes));
         });
     }
 }

@@ -56,7 +56,9 @@ configurations.all {
 dependencies {
     implementation(libs.jgit)
     implementation(libs.aether.common)
+    implementation(libs.aether.discord.oauth)
     implementation(libs.javalin)
+    compileOnly(libs.javalin.openapi.specification)
     implementation(libs.jda)
     implementation(libs.jda.commands)
 
@@ -64,6 +66,7 @@ dependencies {
     implementation(libs.jackson.databind)
     implementation(libs.jackson.yaml)
     compileOnly(libs.jetbrains.annotations)
+    compileOnly(libs.jspecify)
 
     implementation(libs.postgresql)
     implementation(libs.bundles.sadu)
@@ -81,9 +84,19 @@ dependencies {
     testImplementation(libs.mockito)
     mockitoAgent(libs.mockito) { isTransitive = false }
     testCompileOnly(libs.jetbrains.annotations)
+    testImplementation(libs.aether.api.spec)
+    testCompileOnly(libs.jspecify)
 }
 
 tasks {
+    register<JavaExec>("generateApiSpec") {
+        group = "build"
+        description = "Writes the OpenAPI description of the web API."
+        dependsOn("compileTestJava")
+        mainClass = "de.chojo.krile.api.ApiDescriptionWriter"
+        classpath = sourceSets.test.get().runtimeClasspath
+    }
+
     processResources {
         val version = project.version.toString()
         inputs.property("version", version)

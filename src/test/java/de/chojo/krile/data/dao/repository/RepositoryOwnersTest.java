@@ -73,11 +73,9 @@ class RepositoryOwnersTest extends DatabaseTest {
         int id = insertRepository("tags");
         data().repositories().byId(id).orElseThrow().meta().owners().replace(List.of(1L));
 
-        query("DELETE FROM krile.repository WHERE id = ?")
-                .single(call().bind(id))
-                .delete();
+        query("DELETE FROM repository WHERE id = ?").single(call().bind(id)).delete();
 
-        int left = query("SELECT count(1) AS count FROM krile.repository_owner WHERE repository_id = ?")
+        int left = query("SELECT count(1) AS count FROM repository_owner WHERE repository_id = ?")
                 .single(call().bind(id))
                 .map(row -> row.getInt("count"))
                 .first()

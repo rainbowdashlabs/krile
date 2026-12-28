@@ -61,7 +61,7 @@ public abstract class DatabaseTest {
 
     @BeforeEach
     void removeRepositories() {
-        query("TRUNCATE krile.repository CASCADE").single().delete();
+        query("TRUNCATE repository, guild_settings CASCADE").single().delete();
     }
 
     protected static Data data() {
@@ -80,8 +80,8 @@ public abstract class DatabaseTest {
      */
     protected static int insertRepository(String repo) {
         return query("""
-                        INSERT INTO krile.repository(url, platform, name, repo)
-                        VALUES ('https://github.com/krile/' || ? || '.git', 'GitHub', 'krile', ?)
+                        INSERT INTO repository(url, platform, name, repo)
+                        VALUES ('https://github.com/krile/' || ? || '.git', 'github', 'krile', ?)
                         RETURNING id""")
                 .single(call().bind(repo).bind(repo))
                 .map(row -> row.getInt("id"))

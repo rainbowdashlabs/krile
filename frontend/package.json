@@ -1,0 +1,49 @@
+{
+  "name": "krile-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "nuxi dev --host 0.0.0.0",
+    "build": "nuxi build",
+    "preview": "nuxi preview",
+    "prepare": "nuxi prepare",
+    "typecheck": "nuxi prepare && vue-tsc --noEmit",
+    "lint": "rainbow-lint",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "api:types": "rainbow-api-types",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-brands-svg-icons": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/vue-fontawesome": "^3.3.3",
+    "@nuxtjs/i18n": "^10.8.0",
+    "@rainbowdashlabs/rainbow-ui": "file:../../../library/rainbow-ui",
+    "@vueuse/core": "^15.1.0",
+    "axios": "^1.20.0",
+    "nuxt": "^4.7.1",
+    "reka-ui": "^2.13.1",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.7.1",
+    "vue-router": "^5.7.7"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.19.2",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.17.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5"
+  }
+}

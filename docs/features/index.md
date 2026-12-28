@@ -20,6 +20,10 @@ Tags can point to [related tags](../tags/meta.md#related), which Krile offers in
 
 [Discovery](discovery.md) allows you to discover new tags and repositories, which might match your community.
 
+## Web interface
+
+The [web interface](../web.md) shows public repositories and tags, and lets you manage your servers and repositories.
+
 ## Tag engagement
 
 See which tags are most used on your server with the `tags list` command.

@@ -8,10 +8,15 @@ package de.chojo.krile.core;
 
 import com.zaxxer.hikari.HikariDataSource;
 import de.chojo.krile.configuration.Configuration;
+import de.chojo.krile.data.access.AdminData;
 import de.chojo.krile.data.access.AuthorData;
+import de.chojo.krile.data.access.BrowseData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.GuildData;
+import de.chojo.krile.data.access.ManageData;
+import de.chojo.krile.data.access.OwnerData;
 import de.chojo.krile.data.access.RepositoryData;
+import de.chojo.krile.data.access.SessionData;
 import de.chojo.krile.data.access.TagData;
 import de.chojo.logutil.marker.LogNotify;
 import de.chojo.sadu.datasource.DataSourceCreator;
@@ -38,6 +43,11 @@ public class Data {
     private CategoryData categories;
     private RepositoryData repositoryData;
     private TagData tagData;
+    private SessionData sessions;
+    private BrowseData browse;
+    private ManageData manage;
+    private OwnerData owners;
+    private AdminData admin;
 
     private Data(Threading threading, Configuration configuration) {
         this.threading = threading;
@@ -99,6 +109,41 @@ public class Data {
         return tagData;
     }
 
+    public SessionData sessions() {
+        return sessions;
+    }
+
+    public BrowseData browse() {
+        return browse;
+    }
+
+    /**
+     * The data the web interface manages for one guild.
+     *
+     * @return the data access
+     */
+    public ManageData manage() {
+        return manage;
+    }
+
+    /**
+     * The repositories the web interface lists for their owners.
+     *
+     * @return the owner data
+     */
+    public OwnerData owners() {
+        return owners;
+    }
+
+    /**
+     * Every repository of the instance and its totals, for the bot owners.
+     *
+     * @return the admin data
+     */
+    public AdminData admin() {
+        return admin;
+    }
+
     private void updateDatabase() throws IOException, SQLException {
         var schema = configuration.main().database().schema();
         SqlUpdater.builder(dataSource, PostgreSql.get())
@@ -127,6 +172,11 @@ public class Data {
         guilds = new GuildData(configuration, authors, categories);
         repositoryData = new RepositoryData(configuration, categories, authors);
         tagData = new TagData(repositoryData, categories, authors);
+        sessions = new SessionData();
+        browse = new BrowseData();
+        manage = new ManageData();
+        owners = new OwnerData();
+        admin = new AdminData();
     }
 
     private HikariDataSource getConnectionPool() {

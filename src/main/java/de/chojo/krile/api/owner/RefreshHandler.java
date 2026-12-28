@@ -4,7 +4,7 @@
  *     Copyright (C) RainbowDashLabs and Contributor
  */
 
-package de.chojo.krile.api;
+package de.chojo.krile.api.owner;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
@@ -12,7 +12,7 @@ import de.chojo.krile.data.access.RepositoryData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.service.RepoUpdateService;
 import de.chojo.krile.util.Numbers;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * Schedules an update of a repository on request of the API, authorised by the token of the repository.
  * <p>
- * An unknown repository and a wrong token get the same answer, so the API does not reveal which ids exist. A request
+ * An unknown repository and a wrong token get the same response, so the API does not reveal which ids exist. A request
  * without a well-formed token is refused before the database is asked, so anonymous requests cost no queries.
  */
 @Singleton
@@ -41,7 +41,7 @@ public class RefreshHandler {
      *
      * @param id            repository id from the path
      * @param authorization value of the {@code Authorization} header, may be null
-     * @return the answer to send
+     * @return the response to send
      */
     public Answer refresh(String id, @Nullable String authorization) {
         Optional<String> token = token(authorization);
@@ -63,7 +63,7 @@ public class RefreshHandler {
     }
 
     /**
-     * The answer to a refresh request.
+     * The response to a refresh request.
      *
      * @param status HTTP status code
      * @param body   short machine-readable state for the JSON body

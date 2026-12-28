@@ -1,0 +1,1789 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Krile API",
+    "version" : "1"
+  },
+  "paths" : {
+    "/api/v1/admin/overview" : {
+      "get" : {
+        "summary" : "The totals of the instance",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Overview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/repositories" : {
+      "get" : {
+        "summary" : "Every repository, failing ones first, then the most used",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminRepositoryPage"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "search",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/admin/repositories/{repositoryId}" : {
+      "delete" : {
+        "summary" : "Delete a repository with its tags from Krile and from every guild using it",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/admin/repositories/{repositoryId}/update" : {
+      "post" : {
+        "summary" : "Schedule an update of a repository without the cooldown",
+        "tags" : [ "Admin" ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/auth/discord/callback" : {
+      "get" : {
+        "summary" : "Finish a Discord login",
+        "tags" : [ "Auth" ],
+        "responses" : {
+          "302" : {
+            "description" : "Found"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/discord/start" : {
+      "get" : {
+        "summary" : "Start a Discord login",
+        "tags" : [ "Auth" ],
+        "responses" : {
+          "302" : {
+            "description" : "Found"
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "state",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "summary" : "End the session",
+        "tags" : [ "Auth" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "summary" : "The logged-in user",
+        "tags" : [ "Auth" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/featured" : {
+      "get" : {
+        "summary" : "The repositories the start page shows",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Featured"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guilds" : {
+      "get" : {
+        "summary" : "The guilds the user administrates",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GuildEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guilds/{guildId}" : {
+      "get" : {
+        "summary" : "One guild with its channels and report channel",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuildDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/guilds/{guildId}/report-channel" : {
+      "put" : {
+        "summary" : "Set the channel a guild gets update problems in",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportChannel"
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "summary" : "Stop posting update problems in a guild",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/guilds/{guildId}/repositories" : {
+      "post" : {
+        "summary" : "Add a repository to a guild",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportLine"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddRepository"
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "summary" : "The repositories of a guild, the one with the highest priority first",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ManagedRepository"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/guilds/{guildId}/repositories/order" : {
+      "put" : {
+        "summary" : "Put the repositories of a guild into an order",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RepositoryOrder"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guilds/{guildId}/repositories/{repositoryId}" : {
+      "delete" : {
+        "summary" : "Remove a repository from a guild",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/guilds/{guildId}/repositories/{repositoryId}/update" : {
+      "post" : {
+        "summary" : "Ask for an update of a repository of a guild",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/guilds/{guildId}/tags" : {
+      "get" : {
+        "summary" : "Search the tag names and aliases of a guild",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GuildTagEntry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "search",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/guilds/{guildId}/usage" : {
+      "get" : {
+        "summary" : "The tags a guild uses most",
+        "tags" : [ "Manage" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UsedTagEntry"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "guildId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/links" : {
+      "get" : {
+        "summary" : "The links of the footer",
+        "tags" : [ "Instance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FooterLinks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/owned/repositories" : {
+      "get" : {
+        "summary" : "The repositories the user owns, failing ones first",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnedRepository"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/owned/repositories/{repositoryId}" : {
+      "delete" : {
+        "summary" : "Delete a repository with its tags from Krile and from every guild using it",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/owned/repositories/{repositoryId}/token" : {
+      "post" : {
+        "summary" : "Create a token that requests updates of a repository, replacing the old one",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedToken"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      },
+      "delete" : {
+        "summary" : "Delete the token of a repository",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/owned/repositories/{repositoryId}/update" : {
+      "post" : {
+        "summary" : "Schedule an update of a repository",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/repositories" : {
+      "get" : {
+        "summary" : "Search public repositories",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositoryPage"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "platform",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "user",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/repositories/{id}/refresh" : {
+      "post" : {
+        "summary" : "Request an update of a repository",
+        "tags" : [ "Owner" ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefreshStatus"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefreshStatus"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/repository" : {
+      "get" : {
+        "summary" : "One repository",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositoryDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/repository/tag" : {
+      "get" : {
+        "summary" : "One tag",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TagDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "tag",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/repository/tags" : {
+      "get" : {
+        "summary" : "The tags of one repository",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TagEntry"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "search",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/suggestions/{kind}" : {
+      "get" : {
+        "summary" : "Values suggested for a filter of the search",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "value",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ]
+      }
+    },
+    "/api/v1/tags" : {
+      "get" : {
+        "summary" : "Search the tags of public repositories",
+        "tags" : [ "Browse" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TagPage"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "name",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/theme" : {
+      "get" : {
+        "summary" : "The theme policy",
+        "tags" : [ "Instance" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Theme"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AddRepository" : {
+        "type" : "object",
+        "properties" : {
+          "source" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "AdminRepository" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "listed" : {
+            "type" : "boolean"
+          },
+          "checked" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "updated" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "nextUpdate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "guilds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tags" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "identifier", "name", "listed", "checked", "updated", "nextUpdate", "status", "guilds", "tags", "views" ]
+      },
+      "AdminRepositoryPage" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminRepository"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "entries", "page", "size", "total" ]
+      },
+      "ApiError" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "Channel" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "parent" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name", "kind", "parent" ]
+      },
+      "CreatedToken" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "token", "url" ]
+      },
+      "Featured" : {
+        "type" : "object",
+        "properties" : {
+          "popular" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RepositoryEntry"
+            }
+          },
+          "random" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RepositoryEntry"
+            }
+          }
+        },
+        "required" : [ "popular", "random" ]
+      },
+      "FooterLinks" : {
+        "type" : "object",
+        "properties" : {
+          "docs" : {
+            "type" : [ "string", "null" ]
+          },
+          "invite" : {
+            "type" : [ "string", "null" ]
+          },
+          "support" : {
+            "type" : [ "string", "null" ]
+          },
+          "privacy" : {
+            "type" : [ "string", "null" ]
+          },
+          "tos" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "docs", "invite", "support", "privacy", "tos" ]
+      },
+      "GuildDetail" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "iconUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "reportChannel" : {
+            "type" : [ "string", "null" ]
+          },
+          "channels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Channel"
+            }
+          }
+        },
+        "required" : [ "id", "name", "iconUrl", "reportChannel", "channels" ]
+      },
+      "GuildEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "iconUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "krile" : {
+            "type" : "boolean"
+          },
+          "invite" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name", "iconUrl", "krile", "invite" ]
+      },
+      "GuildTagEntry" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "tagId" : {
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "served" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "name", "identifier", "tagId", "tag", "views", "served" ]
+      },
+      "ImportLine" : {
+        "type" : "object",
+        "properties" : {
+          "step" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ImportStep"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repository" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ManagedRepository"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "error" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ApiError"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "step", "repository", "error" ]
+      },
+      "ImportStep" : {
+        "type" : "string",
+        "enum" : [ "RESOLVING", "CLONING", "PARSING", "ADDED" ]
+      },
+      "Instant" : {
+        "type" : "string",
+        "format" : "date-time"
+      },
+      "ManagedRepository" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tags" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "checked" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "updated" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "nextUpdate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "identifier", "name", "priority", "tags", "checked", "updated", "nextUpdate", "status" ]
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "botOwner" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "avatarUrl", "botOwner" ]
+      },
+      "Overview" : {
+        "type" : "object",
+        "properties" : {
+          "repositories" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failing" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "guilds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sessions" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "repositories", "failing", "guilds", "sessions" ]
+      },
+      "OwnedRepository" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "checked" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "updated" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "nextUpdate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "commit" : {
+            "type" : [ "string", "null" ]
+          },
+          "branch" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "guild" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReportGuild"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "guilds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "token" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "identifier", "name", "checked", "updated", "nextUpdate", "commit", "branch", "status", "guild", "guilds", "token" ]
+      },
+      "Owner" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "avatarUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "avatarUrl" ]
+      },
+      "RefreshStatus" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "Related" : {
+        "type" : "object",
+        "properties" : {
+          "tagId" : {
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "tagId", "tag" ]
+      },
+      "ReportChannel" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ReportGuild" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "reportChannel" : {
+            "type" : [ "string", "null" ]
+          },
+          "canPost" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "reportChannel", "canPost" ]
+      },
+      "RepositoryDetail" : {
+        "type" : "object",
+        "properties" : {
+          "repository" : {
+            "$ref" : "#/components/schemas/RepositoryEntry"
+          },
+          "platform" : {
+            "type" : "string"
+          },
+          "link" : {
+            "type" : "string"
+          },
+          "listed" : {
+            "type" : "boolean"
+          },
+          "owners" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Owner"
+            }
+          },
+          "invite" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "repository", "platform", "link", "listed", "owners", "invite" ]
+      },
+      "RepositoryEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "language" : {
+            "type" : [ "string", "null" ]
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "tags" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "updated" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "identifier", "name", "description", "language", "categories", "tags", "views", "updated" ]
+      },
+      "RepositoryOrder" : {
+        "type" : "object",
+        "properties" : {
+          "repositories" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        }
+      },
+      "RepositoryPage" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RepositoryEntry"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "entries", "page", "size", "total" ]
+      },
+      "TagDetail" : {
+        "type" : "object",
+        "properties" : {
+          "tagId" : {
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "repositoryName" : {
+            "type" : [ "string", "null" ]
+          },
+          "listed" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/TagType"
+          },
+          "pages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "image" : {
+            "type" : [ "string", "null" ]
+          },
+          "aliases" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "authors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "related" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Related"
+            }
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "type", "pages", "image", "aliases", "categories", "authors", "related", "views", "link" ]
+      },
+      "TagEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tagId" : {
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "repositoryId" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifier" : {
+            "type" : "string"
+          },
+          "repositoryName" : {
+            "type" : [ "string", "null" ]
+          },
+          "aliases" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "tagId", "tag", "repositoryId", "identifier", "repositoryName", "aliases", "categories", "views" ]
+      },
+      "TagPage" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TagEntry"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "entries", "page", "size", "total" ]
+      },
+      "TagType" : {
+        "type" : "string",
+        "enum" : [ "TEXT", "EMBED" ]
+      },
+      "Theme" : {
+        "type" : "object",
+        "properties" : {
+          "defaultTheme" : {
+            "type" : "string"
+          },
+          "enabledThemes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "allowUserTheme" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "defaultTheme", "enabledThemes", "allowUserTheme" ]
+      },
+      "UsedTagEntry" : {
+        "type" : "object",
+        "properties" : {
+          "identifier" : {
+            "type" : "string"
+          },
+          "tagId" : {
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "views" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "identifier", "tagId", "tag", "views" ]
+      }
+    }
+  }
+}

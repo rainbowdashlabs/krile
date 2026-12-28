@@ -6,7 +6,7 @@
 
 package de.chojo.krile.data.dao;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.IllegalFormatException;
 import java.util.Locale;
