@@ -65,6 +65,9 @@ watch(tokenOpen, open => {
 
 <template>
   <ViewContent :title="t('owner.title')" :subtitle="t('owner.subtitle')">
+    <div class="mb-4 flex justify-end">
+      <AppLink href="/owner/new" :icon="['fas', 'plus']" data-testid="owner-new">{{ t('krile.newRepository') }}</AppLink>
+    </div>
     <AsyncSection
       :loading="pending"
       :error="error ? t('browse.loadFailed') : undefined"

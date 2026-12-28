@@ -772,6 +772,56 @@
         } ]
       }
     },
+    "/api/v1/krile/repositories/{repositoryId}/tags/preview" : {
+      "post" : {
+        "summary" : "Check a tag as a save would, without saving it, and show the pages of its text",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KrileTagPreview"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "required" : true,
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KrileTagInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/krile/repositories/{repositoryId}/tags/{tagId}" : {
       "get" : {
         "summary" : "A tag at its latest revision",
@@ -1038,6 +1088,53 @@
           "schema" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        } ]
+      }
+    },
+    "/api/v1/krile/repositories/{repositoryId}/users/{userId}" : {
+      "get" : {
+        "summary" : "The Discord name and avatar of a user, to add them as an owner",
+        "tags" : [ "Krile" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Owner"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "429" : {
+            "description" : "Too Many Requests",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters" : [ {
+          "name" : "repositoryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
           }
         } ]
       }
@@ -1943,6 +2040,18 @@
           }
         },
         "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content" ]
+      },
+      "KrileTagPreview" : {
+        "type" : "object",
+        "properties" : {
+          "pages" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "pages" ]
       },
       "KrileTagRevision" : {
         "type" : "object",

@@ -5,34 +5,37 @@
   -->
 <script lang="ts" setup>
 import {type Embed, parseEmbedMessage} from '@rainbowdashlabs/rainbow-ui/discord'
-import type {TagDetail} from '~/api/types'
+import type {TagType} from '~/api/types'
 
 /**
  * A tag as Krile posts it on Discord. A text tag shows its current page, with the pages to switch between when it
  * has several, and its image in an embed as the bot sends it. An embed tag shows the message its JSON describes.
  */
 const props = defineProps<{
-  tag: TagDetail
+  type: TagType
+  /** The pages of a text tag, or the JSON of an embed tag as its only entry. */
+  pages: readonly string[]
+  image?: string | null
 }>()
 
 const {t} = useI18n()
 const page = ref(1)
 const author = computed(() => ({id: 'krile', name: t('app.name'), bot: true}))
 
-const embedMessage = computed(() => props.tag.type === 'EMBED' ? parseEmbedMessage(props.tag.pages[0] ?? '') : null)
+const embedMessage = computed(() => props.type === 'EMBED' ? parseEmbedMessage(props.pages[0] ?? '') : null)
 
 const content = computed(() => {
-  if (props.tag.type === 'EMBED') return embedMessage.value?.ok ? embedMessage.value.value.content ?? '' : ''
-  return props.tag.pages[page.value - 1] ?? ''
+  if (props.type === 'EMBED') return embedMessage.value?.ok ? embedMessage.value.value.content ?? '' : ''
+  return props.pages[page.value - 1] ?? ''
 })
 
 const embeds = computed<Embed[]>(() => {
-  if (props.tag.type === 'EMBED') return embedMessage.value?.ok ? embedMessage.value.value.embeds : []
-  return props.tag.image ? [{image: {url: props.tag.image}}] : []
+  if (props.type === 'EMBED') return embedMessage.value?.ok ? embedMessage.value.value.embeds : []
+  return props.image ? [{image: {url: props.image}}] : []
 })
 
-watch(() => [props.tag.identifier, props.tag.tagId], () => {
-  page.value = 1
+watch(() => props.pages, pages => {
+  if (page.value > pages.length) page.value = 1
 })
 </script>
 
@@ -46,10 +49,10 @@ watch(() => [props.tag.identifier, props.tag.tagId], () => {
       </DiscordMessage>
     </DiscordSurface>
     <Pagination
-        v-if="tag.type === 'TEXT' && tag.pages.length > 1"
+        v-if="type === 'TEXT' && pages.length > 1"
         v-model="page"
         :label="t('tag.pages')"
-        :page-count="tag.pages.length"
+        :page-count="pages.length"
     />
   </div>
 </template>

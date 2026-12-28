@@ -21,6 +21,7 @@ import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.krile.KrileRepositoryService;
 import de.chojo.krile.service.krile.KrileTagService;
 import io.javalin.Javalin;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.sharding.ShardManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +58,8 @@ class KrileRoutesTest extends DatabaseTest {
     private final HttpClient client = HttpClient.newHttpClient();
     private final WebSession session = mock(WebSession.class);
     private final Sessions sessions = mock(Sessions.class);
+    private final ShardManager shardManager = mock(ShardManager.class);
+    private final User alice = mock(User.class);
     private Javalin server;
 
     @BeforeEach
@@ -68,15 +71,19 @@ class KrileRoutesTest extends DatabaseTest {
         TagCommandService tagCommands = mock(TagCommandService.class);
         OwnerService owners = new OwnerService(
                 data().repositories(), new Ownership(configuration), configuration, data().guilds(), tagCommands);
-        ShardManager shardManager = mock(ShardManager.class);
         when(shardManager.retrieveUserById(anyLong())).thenReturn(null);
+        when(alice.getId()).thenReturn(String.valueOf(STRANGER));
+        when(alice.getEffectiveName()).thenReturn("Alice");
+        when(alice.getEffectiveAvatarUrl()).thenReturn("https://cdn.example/alice.png");
+        when(shardManager.getUserById(STRANGER)).thenReturn(alice);
         KrileRoutes routes = new KrileRoutes(
                 sessions,
                 owners,
                 new OwnerDirectory(() -> shardManager),
                 new KrileRepositoryService(configuration, data().repositories()),
                 new KrileTagService(new TagRevisionData(), data().authors(), tagCommands),
-                data().authors());
+                data().authors(),
+                new LookupBudget());
         AccessCheck check = new AccessCheck(sessions, mock(GuildAccess.class), owners, configuration);
         server = ApiService.create(Set.of(routes), check::check).start("127.0.0.1", 0);
     }
@@ -199,6 +206,73 @@ class KrileRoutesTest extends DatabaseTest {
     }
 
     @Test
+    void previewsThePagesOfATagWithoutSavingIt() throws Exception {
+        int id = create("krile");
+
+        HttpResponse<String> preview = send("POST", repository(KrileRoutes.PREVIEW, id), tagBody("install", "Hi"));
+
+        assertEquals(200, preview.statusCode(), preview.body());
+        assertEquals("Hi", JSON.readTree(preview.body()).get("pages").get(0).asString());
+        assertEquals(0, count("tag_revision"));
+        assertEquals(
+                400,
+                send("POST", repository(KrileRoutes.PREVIEW, id), tagBody("install", ""))
+                        .statusCode());
+    }
+
+    @Test
+    void anEmbedPreviewHasNoPages() throws Exception {
+        int id = create("krile");
+        String embed = """
+                {"id": "card", "name": "Card", "type": "EMBED", "content": "{\\"title\\": \\"Hi\\"}"}""";
+
+        HttpResponse<String> preview = send("POST", repository(KrileRoutes.PREVIEW, id), embed);
+
+        assertEquals(200, preview.statusCode(), preview.body());
+        assertEquals(0, JSON.readTree(preview.body()).get("pages").size());
+    }
+
+    @Test
+    void theLookupsOfAUserAreLimited() throws Exception {
+        int id = create("krile");
+        String user = repository(KrileRoutes.USER, id).replace("{" + KrileRoutes.USER_PARAM + "}", "") + STRANGER;
+
+        for (int i = 0; i < LookupBudget.LOOKUPS; i++)
+            assertEquals(200, get(user).statusCode());
+        HttpResponse<String> refused = get(user);
+
+        assertEquals(429, refused.statusCode());
+        assertEquals("rate-limited", JSON.readTree(refused.body()).get("code").asString());
+    }
+
+    @Test
+    void lookingUpAnExistingOwnerCostsNothing() throws Exception {
+        int id = create("krile");
+        String user = repository(KrileRoutes.USER, id).replace("{" + KrileRoutes.USER_PARAM + "}", "");
+        when(shardManager.getUserById(OWNER)).thenReturn(alice);
+
+        for (int i = 0; i <= LookupBudget.LOOKUPS; i++)
+            assertEquals(200, get(user + OWNER).statusCode());
+
+        assertEquals(200, get(user + STRANGER).statusCode());
+    }
+
+    @Test
+    void looksUpAUserToAddAsOwner() throws Exception {
+        int id = create("krile");
+        String user = repository(KrileRoutes.USER, id).replace("{" + KrileRoutes.USER_PARAM + "}", "");
+
+        HttpResponse<String> found = get(user + STRANGER);
+
+        assertEquals(200, found.statusCode(), found.body());
+        assertEquals("Alice", JSON.readTree(found.body()).get("name").asString());
+        assertEquals(404, get(user + "1").statusCode());
+        assertEquals(404, get(user + "not-a-number").statusCode());
+        when(session.userId()).thenReturn(STRANGER);
+        assertEquals(404, get(user + STRANGER).statusCode());
+    }
+
+    @Test
     void someoneElsesRepositoryIsNotFound() throws Exception {
         int id = create("krile");
         when(session.userId()).thenReturn(STRANGER);
@@ -207,6 +281,10 @@ class KrileRoutesTest extends DatabaseTest {
         assertEquals(
                 404,
                 send("POST", repository(KrileRoutes.TAGS, id), tagBody("install", "Hi"))
+                        .statusCode());
+        assertEquals(
+                404,
+                send("POST", repository(KrileRoutes.PREVIEW, id), tagBody("install", "Hi"))
                         .statusCode());
     }
 
@@ -218,6 +296,12 @@ class KrileRoutesTest extends DatabaseTest {
                 .insert();
 
         assertEquals(404, get(repository(KrileRoutes.REPOSITORY, id)).statusCode());
+        assertEquals(
+                404,
+                send("POST", repository(KrileRoutes.PREVIEW, id), tagBody("install", "Hi"))
+                        .statusCode());
+        String user = repository(KrileRoutes.USER, id).replace("{" + KrileRoutes.USER_PARAM + "}", "");
+        assertEquals(404, get(user + STRANGER).statusCode());
     }
 
     @Test

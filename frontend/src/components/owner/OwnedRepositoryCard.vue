@@ -6,11 +6,13 @@
 <script lang="ts" setup>
 import type {OwnedRepository} from '~/api/types'
 import {repositoryRoute} from '~/util/browse'
+import {isKrileIdentifier} from '~/util/krile'
 import {cooldownMinutes, serverCountKey} from '~/util/manage'
 
 /**
  * One repository of its owner: whether its updates work, what Krile serves of it, where it reports, and the actions
- * on it. An update asked for in this visit keeps its button off until the page loads again.
+ * on it. An update asked for in this visit keeps its button off until the page loads again. A repository on Krile is
+ * always current, so it shows no update state and links to its editor instead of the update and token actions.
  */
 const props = defineProps<{
   repository: OwnedRepository
@@ -28,6 +30,7 @@ const emit = defineEmits<{
 
 const {t, d, n} = useI18n()
 
+const krile = computed(() => isKrileIdentifier(props.repository.identifier))
 const cooldown = computed(() => cooldownMinutes(props.repository.nextUpdate, props.now))
 const updateLabel = computed(() => {
   if (props.queued) return t('manage.repositories.updateQueued')
@@ -61,26 +64,27 @@ const reports = computed(() => {
       </NuxtLink>
       <span class="text-xs text-(--text-muted)">{{ repository.identifier }}</span>
     </div>
-    <div v-if="repository.status" class="space-y-1" data-testid="owned-status">
+    <div v-if="!krile && repository.status" class="space-y-1" data-testid="owned-status">
       <ErrorBadge>{{ t('owner.failing') }}</ErrorBadge>
       <CodeSnippet block>{{ repository.status }}</CodeSnippet>
     </div>
-    <SuccessBadge v-else>{{ t('owner.working') }}</SuccessBadge>
+    <SuccessBadge v-else-if="!krile">{{ t('owner.working') }}</SuccessBadge>
     <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-      <div><dt class="inline text-(--text-muted)">{{ t('owner.checked') }}:</dt> <dd class="inline">{{ date(repository.checked) }}</dd></div>
+      <div v-if="!krile"><dt class="inline text-(--text-muted)">{{ t('owner.checked') }}:</dt> <dd class="inline">{{ date(repository.checked) }}</dd></div>
       <div><dt class="inline text-(--text-muted)">{{ t('repository.updated') }}:</dt> <dd class="inline">{{ date(repository.updated) }}</dd></div>
-      <div><dt class="inline text-(--text-muted)">{{ t('owner.version') }}:</dt> <dd class="inline font-mono">{{ served }}</dd></div>
+      <div v-if="!krile"><dt class="inline text-(--text-muted)">{{ t('owner.version') }}:</dt> <dd class="inline font-mono">{{ served }}</dd></div>
       <div><dt class="inline text-(--text-muted)">{{ t('owner.usage') }}:</dt> <dd class="inline">{{ t(serverCountKey(repository.guilds), {count: n(repository.guilds)}) }}</dd></div>
       <div class="sm:col-span-2" data-testid="owned-reports"><dt class="inline text-(--text-muted)">{{ t('owner.reports.label') }}:</dt> <dd class="inline">{{ reports }}</dd></div>
     </dl>
     <ButtonRow>
-      <SecondaryButton :icon="['fas', 'arrows-rotate']" :disabled="busy || queued || cooldown !== null" data-testid="owned-update" @click="emit('update')">
+      <AppLink v-if="krile" :href="`/owner/krile/${repository.id}`" :icon="['fas', 'pen']" data-testid="owned-edit">{{ t('krile.edit') }}</AppLink>
+      <SecondaryButton v-if="!krile" :icon="['fas', 'arrows-rotate']" :disabled="busy || queued || cooldown !== null" data-testid="owned-update" @click="emit('update')">
         {{ updateLabel }}
       </SecondaryButton>
-      <SecondaryButton :icon="['fas', 'key']" :disabled="busy" data-testid="owned-token-create" @click="emit('createToken')">
+      <SecondaryButton v-if="!krile" :icon="['fas', 'key']" :disabled="busy" data-testid="owned-token-create" @click="emit('createToken')">
         {{ repository.token ? t('owner.token.replace') : t('owner.token.create') }}
       </SecondaryButton>
-      <SecondaryButton v-if="repository.token" :disabled="busy" data-testid="owned-token-revoke" @click="emit('revokeToken')">
+      <SecondaryButton v-if="!krile && repository.token" :disabled="busy" data-testid="owned-token-revoke" @click="emit('revokeToken')">
         {{ t('owner.token.revoke') }}
       </SecondaryButton>
       <ErrorButton :icon="['fas', 'trash']" :disabled="busy" data-testid="owned-delete" @click="emit('remove')">

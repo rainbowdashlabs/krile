@@ -46,7 +46,7 @@ useSeoMeta({
 <template>
   <ViewContent :title="tag?.tag ?? ''" :subtitle="repository">
     <div v-if="tag" class="grid gap-8 lg:grid-cols-[2fr_1fr]">
-      <BrowseTagPreview :tag="tag"/>
+      <BrowseTagPreview :key="tag.tagId" :type="tag.type" :pages="tag.pages" :image="tag.image"/>
       <aside class="space-y-5 text-sm">
         <div>
           <DetailLabel>{{ t('tag.repository') }}</DetailLabel>

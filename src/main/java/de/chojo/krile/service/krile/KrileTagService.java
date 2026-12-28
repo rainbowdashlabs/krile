@@ -257,6 +257,20 @@ public class KrileTagService {
         return JSON.readValue(json, KrileTagInput.class);
     }
 
+    /**
+     * Checks a tag as a save would, without saving it, and splits its text into the pages Discord shows.
+     *
+     * @param repository the repository
+     * @param input      the tag
+     * @return the pages of a text tag; empty for an embed
+     * @throws de.chojo.krile.service.InvalidFields if a field breaks a rule
+     */
+    public List<String> preview(Repository repository, KrileTagInput input) {
+        KrileTagInput checked = check(repository, input).input();
+        if (checked.type() != TagType.TEXT) return List.of();
+        return RawTag.splitText(checked.content(), meta(checked.withRelated(List.of())));
+    }
+
     private static KrileTagInput restorable(Repository repository, KrileTagInput stored) {
         Map<String, Integer> tags = repository.tags().ids();
         return stored.withRelated(

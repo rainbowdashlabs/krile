@@ -68,12 +68,19 @@ public class KrileRoutes implements ApiRoutes {
 
     public static final String RESTORE = REVISION + "/restore";
 
+    public static final String PREVIEW = TAGS + "/preview";
+
+    public static final String USER_PARAM = "userId";
+
+    public static final String USER = REPOSITORY + "/users/{" + USER_PARAM + "}";
+
     private final Sessions sessions;
     private final OwnerService owners;
     private final OwnerDirectory directory;
     private final KrileRepositoryService repositories;
     private final KrileTagService tags;
     private final AuthorData authors;
+    private final LookupBudget lookups;
 
     @Inject
     public KrileRoutes(
@@ -82,13 +89,15 @@ public class KrileRoutes implements ApiRoutes {
             OwnerDirectory directory,
             KrileRepositoryService repositories,
             KrileTagService tags,
-            AuthorData authors) {
+            AuthorData authors,
+            LookupBudget lookups) {
         this.sessions = sessions;
         this.owners = owners;
         this.directory = directory;
         this.repositories = repositories;
         this.tags = tags;
         this.authors = authors;
+        this.lookups = lookups;
     }
 
     @Override
@@ -104,6 +113,8 @@ public class KrileRoutes implements ApiRoutes {
         routes.get(REVISIONS, this::revisions, Role.REPO_OWNER);
         routes.get(REVISION, this::revision, Role.REPO_OWNER);
         routes.post(RESTORE, this::restore, Role.REPO_OWNER);
+        routes.post(PREVIEW, this::preview, Role.REPO_OWNER);
+        routes.get(USER, this::user, Role.REPO_OWNER);
     }
 
     @OpenApi(
@@ -316,6 +327,59 @@ public class KrileRoutes implements ApiRoutes {
         ctx.json(tags.restore(managed(ctx), editor, ctx.pathParam(TAG_PARAM), revisionParam(ctx)));
     }
 
+    @OpenApi(
+            summary = "Check a tag as a save would, without saving it, and show the pages of its text",
+            operationId = "previewKrileTag",
+            path = PREVIEW,
+            methods = HttpMethod.POST,
+            tags = {"Krile"},
+            pathParams = {@OpenApiParam(name = AccessCheck.REPOSITORY_PARAM, type = Integer.class, required = true)},
+            requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = KrileTagInput.class), required = true),
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = KrileTagPreview.class)),
+                @OpenApiResponse(status = "400", content = @OpenApiContent(from = ApiError.class)),
+                @OpenApiResponse(status = "404")
+            })
+    private void preview(Context ctx) {
+        Repository repository = managed(ctx);
+        ctx.json(new KrileTagPreview(tags.preview(repository, ApiBodies.read(ctx, KrileTagInput.class))));
+    }
+
+    @OpenApi(
+            summary = "The Discord name and avatar of a user, to add them as an owner",
+            operationId = "krileRepositoryUser",
+            path = USER,
+            methods = HttpMethod.GET,
+            tags = {"Krile"},
+            pathParams = {
+                @OpenApiParam(name = AccessCheck.REPOSITORY_PARAM, type = Integer.class, required = true),
+                @OpenApiParam(name = USER_PARAM, required = true)
+            },
+            responses = {
+                @OpenApiResponse(status = "200", content = @OpenApiContent(from = BrowseRoutes.Owner.class)),
+                @OpenApiResponse(status = "404"),
+                @OpenApiResponse(status = "429", content = @OpenApiContent(from = ApiError.class))
+            })
+    private void user(Context ctx) {
+        Repository repository = managed(ctx);
+        long userId = userParam(ctx);
+        if (!repository.meta().owners().all().contains(userId))
+            lookups.spend(session(ctx).userId());
+        ctx.json(directory.owners(List.of(userId)).stream()
+                .findFirst()
+                .orElseThrow(() -> new Refusal(RefusalCode.NOT_FOUND)));
+    }
+
+    private static long userParam(Context ctx) {
+        try {
+            long id = Long.parseLong(ctx.pathParam(USER_PARAM));
+            if (id > 0) return id;
+        } catch (NumberFormatException e) {
+            throw new Refusal(RefusalCode.NOT_FOUND);
+        }
+        throw new Refusal(RefusalCode.NOT_FOUND);
+    }
+
     private WebSession session(Context ctx) {
         return sessions.current(ctx).orElseThrow(() -> new Refusal(RefusalCode.UNAUTHORIZED));
     }
@@ -367,6 +431,13 @@ public class KrileRoutes implements ApiRoutes {
      * @param tag          the tag after the change
      */
     public record KrileTagChange(Integer baseRevision, KrileTagInput tag) {}
+
+    /**
+     * A checked tag as Discord would show it.
+     *
+     * @param pages the pages of its text, empty for an embed
+     */
+    public record KrileTagPreview(List<String> pages) {}
 
     /**
      * A tag of a repository on Krile at its latest revision.

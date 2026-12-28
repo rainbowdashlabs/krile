@@ -60,8 +60,14 @@ public record RefusalReply(String key, Entry... entries) {
             case NOT_FOUND -> new RefusalReply("error-repository-unknown");
             case REPOSITORY_CURRENT -> new RefusalReply("command-repository-update-message-current");
             case REPOSITORY_IMPORT -> new RefusalReply("error-repository-import");
-            case BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, LOGIN_DISABLED, INVALID_FIELDS, TAG_CHANGED, INTERNAL ->
-                new RefusalReply("error-internal");
+            case BAD_REQUEST,
+                    UNAUTHORIZED,
+                    FORBIDDEN,
+                    LOGIN_DISABLED,
+                    INVALID_FIELDS,
+                    TAG_CHANGED,
+                    RATE_LIMITED,
+                    INTERNAL -> new RefusalReply("error-internal");
         };
     }
 

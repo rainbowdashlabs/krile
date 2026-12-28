@@ -119,6 +119,9 @@ const REFUSAL_TEXTS: Readonly<Record<string, string>> = {
     'not-found': 'manage.refusal.notFound',
     'api-disabled': 'manage.refusal.apiDisabled',
     'token-none': 'manage.refusal.tokenNone',
+    'invalid-fields': 'manage.refusal.invalidFields',
+    'tag-changed': 'manage.refusal.tagChanged',
+    'rate-limited': 'manage.refusal.rateLimited',
 }
 
 /**

@@ -32,15 +32,19 @@ import static org.slf4j.LoggerFactory.getLogger;
  * <p>The pages are open to anyone, and every user that is not in JDA's cache costs a REST call against the rate limit
  * the bot itself runs on. Each lookup is therefore kept for an hour, a user Discord does not know included. A lookup
  * that fails for another reason skips the owner instead of failing the page, and is not tried again for a minute.
+ * At most a few thousand lookups are held: when that is reached, stale ones are dropped, and all of them when none is
+ * stale.
  */
 @Singleton
 public class OwnerDirectory {
     private static final Logger log = getLogger(OwnerDirectory.class);
     private static final Duration KEEP = Duration.ofHours(1);
     private static final Duration RETRY = Duration.ofMinutes(1);
+    private static final int MAX_ENTRIES = 5_000;
 
     private final Provider<ShardManager> shardManager;
     private final Clock clock;
+    private final int maxEntries;
     private final Map<Long, Entry> entries = new ConcurrentHashMap<>();
 
     /**
@@ -60,8 +64,20 @@ public class OwnerDirectory {
      * @param clock        the clock that decides when a lookup is stale
      */
     public OwnerDirectory(Provider<ShardManager> shardManager, Clock clock) {
+        this(shardManager, clock, MAX_ENTRIES);
+    }
+
+    /**
+     * Creates the directory with a clock and a limit of its own.
+     *
+     * @param shardManager the bot's shards
+     * @param clock        the clock that decides when a lookup is stale
+     * @param maxEntries   how many lookups the directory holds at most
+     */
+    OwnerDirectory(Provider<ShardManager> shardManager, Clock clock, int maxEntries) {
         this.shardManager = shardManager;
         this.clock = clock;
+        this.maxEntries = maxEntries;
     }
 
     /**
@@ -80,13 +96,30 @@ public class OwnerDirectory {
         if (cached != null && cached.until().isAfter(now)) return Optional.ofNullable(cached.owner());
         try {
             Optional<BrowseRoutes.Owner> owner = lookUp(id);
-            entries.put(id, new Entry(owner.orElse(null), now.plus(KEEP)));
+            remember(id, new Entry(owner.orElse(null), now.plus(KEEP)), now);
             return owner;
         } catch (RuntimeException e) {
             log.debug("Could not look up repository owner {}", id, e);
-            entries.put(id, new Entry(null, now.plus(RETRY)));
+            remember(id, new Entry(null, now.plus(RETRY)), now);
             return Optional.empty();
         }
+    }
+
+    private void remember(long id, Entry entry, Instant now) {
+        if (entries.size() >= maxEntries) {
+            entries.values().removeIf(stale -> !stale.until().isAfter(now));
+            if (entries.size() >= maxEntries) entries.clear();
+        }
+        entries.put(id, entry);
+    }
+
+    /**
+     * How many lookups the directory holds, stale ones included.
+     *
+     * @return the number of held lookups
+     */
+    int size() {
+        return entries.size();
     }
 
     private Optional<BrowseRoutes.Owner> lookUp(long id) {
