@@ -8,7 +8,7 @@ import {expect, type Page, test} from '@playwright/test'
 async function anonymous(page: Page) {
     const checks: string[] = []
     await page.route('**/api/v1/auth/me', route => route.fulfill({status: 401, json: {code: 'unauthorized'}}))
-    await page.route('**/api/v1/preview', route => {
+    await page.route(url => url.pathname === '/api/v1/preview', route => {
         const body = route.request().postData() ?? ''
         checks.push(body)
         const input = route.request().postDataJSON() as {type: string, content: string}

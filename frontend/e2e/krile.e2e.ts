@@ -203,7 +203,7 @@ test('a new tag opens under its id once saved', async ({page}) => {
 test('components the backend refuses show its reason while typing', async ({page}) => {
     await asKrileOwner(page)
     const checks: string[] = []
-    await page.route('**/api/v1/preview', route => {
+    await page.route(url => url.pathname === '/api/v1/preview', route => {
         checks.push(route.request().postData() ?? '')
         return route.fulfill({json: {
             pages: [], message: null, errors: {content: 'invalid-components'}, detail: 'components[0] has type 3',
