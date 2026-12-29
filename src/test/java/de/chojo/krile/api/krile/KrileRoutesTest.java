@@ -35,6 +35,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -56,6 +58,7 @@ class KrileRoutesTest extends DatabaseTest {
             {"name": "Docs", "description": "Help", "visibility": "PUBLIC", "language": "English",
              "categories": ["help"], "owners": []}""";
 
+    private final List<String> languages = new ArrayList<>();
     private final HttpClient client = HttpClient.newHttpClient();
     private final WebSession session = mock(WebSession.class);
     private final Sessions sessions = mock(Sessions.class);
@@ -87,7 +90,11 @@ class KrileRoutesTest extends DatabaseTest {
                 tags,
                 new Editors(directory, data().authors()),
                 new LookupBudget(),
-                new KrileExportService(tags));
+                new KrileExportService(tags),
+                language -> {
+                    languages.add(String.valueOf(language));
+                    return (key, entries) -> key + ":" + language;
+                });
         AccessCheck check = new AccessCheck(sessions, mock(GuildAccess.class), owners, configuration);
         server = ApiService.create(Set.of(routes), check::check).start("127.0.0.1", 0);
     }
@@ -222,6 +229,21 @@ class KrileRoutesTest extends DatabaseTest {
                 400,
                 send("POST", repository(KrileRoutes.PREVIEW, id), tagBody("install", ""))
                         .statusCode());
+    }
+
+    @Test
+    void aCardPreviewShowsItsStepsInTheLanguageAskedFor() throws Exception {
+        int id = create("krile");
+        String steps = """
+                {"id": "steps", "name": "Steps", "type": "TEXT", "steps": true, "content": "One<new_page>Two"}""";
+
+        HttpResponse<String> preview = send("POST", repository(KrileRoutes.PREVIEW, id) + "?language=de", steps);
+
+        assertEquals(200, preview.statusCode(), preview.body());
+        JsonNode cards = JSON.readTree(preview.body()).get("cards").get("cards");
+        assertEquals(2, cards.size());
+        assertTrue(cards.get(0).asString().contains("command-tag-step:de"));
+        assertTrue(languages.contains("de"));
     }
 
     @Test

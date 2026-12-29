@@ -205,7 +205,9 @@ export function fieldLabelKey(field: string): string | null {
 
 const SETTINGS_FIELDS = ['name', 'description', 'visibility', 'language', 'categories', 'guild', 'invite']
 const TAG_FIELDS = ['id', 'name', 'aliases', 'categories', 'related', 'type', 'content']
-const TEXT_TAG_FIELDS = [...TAG_FIELDS, 'image', 'enhanceMarkdown']
+const TEXT_TAG_FIELDS = [
+    ...TAG_FIELDS, 'image', 'enhanceMarkdown', 'layout', 'accent', 'images', 'thumbnail', 'steps', 'defaultVariant',
+]
 
 function topField(path: string, prefix: string): string | null {
     if (!path.startsWith(prefix)) return null

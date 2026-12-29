@@ -10,6 +10,7 @@ import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.tagimport.tag.RawTag;
+import de.chojo.krile.util.Texts;
 import net.dv8tion.jda.api.components.Component;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
@@ -22,12 +23,15 @@ import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.thumbnail.Thumbnail;
 import net.dv8tion.jda.api.components.tree.ComponentTree;
 import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.emoji.Emoji;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static io.github.kaktushose.jdac.message.placeholder.Entry.entry;
 
 /**
  * Builds the card of a text tag: one page of text in a container with the tag's accent colour, a small footer with
@@ -52,8 +56,12 @@ public final class TagCard {
     private static final int MAX_TITLE = 80;
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*)$");
 
-    private static final List<Button> CHECK_BUTTONS =
-            List.of(Button.secondary("delete:0", "delete"), Button.secondary("tag_info:0", "info"));
+    /**
+     * The buttons Krile puts into a card it posts, for the check and for previews: delete and info.
+     */
+    public static final List<Button> SAMPLE_BUTTONS = List.of(
+            Button.secondary("delete:0", Emoji.fromUnicode("🗑️")),
+            Button.secondary("tag_info:0", Emoji.fromUnicode("❔")));
 
     private TagCard() {}
 
@@ -93,6 +101,51 @@ public final class TagCard {
      */
     public static String footer(String repository) {
         return repository.isBlank() ? "" : "-# " + repository;
+    }
+
+    /**
+     * The footer of a page of a card: its step for a tutorial of several pages, otherwise the repository.
+     *
+     * @param look       how the tag looks
+     * @param page       the page shown, counted from 0
+     * @param count      how many pages there are
+     * @param text       the text of the page
+     * @param repository the identifier of the repository, or blank for a tag of no repository
+     * @param texts      the texts in the reader's language
+     * @return the footer as small text, or blank when there is nothing to show
+     */
+    public static String footer(CardMeta look, int page, int count, String text, String repository, Texts texts) {
+        if (!look.steps() || count < 2) return footer(repository);
+        String label = texts.get("command-tag-step", entry("step", page + 1), entry("count", count));
+        return stepFooter(page, count, label, text, repository);
+    }
+
+    /**
+     * Every card a tag can show, as a preview shows them: each variant below the introduction for a tag with variants,
+     * otherwise each page with its footer.
+     *
+     * @param pages      the pages; for a tag with variants, its introduction
+     * @param variants   the variants, empty for none
+     * @param look       how the tag looks
+     * @param repository the identifier of the repository, or blank for a tag of no repository
+     * @param texts      the texts in the reader's language
+     * @return the cards in order
+     */
+    public static List<Container> views(
+            List<String> pages, List<TagVariant> variants, CardMeta look, String repository, Texts texts) {
+        if (!variants.isEmpty()) {
+            String intro = pages.isEmpty() ? "" : pages.getFirst();
+            return variants.stream()
+                    .map(variant -> card(variant.shown(intro), look, 0, footer(repository), SAMPLE_BUTTONS))
+                    .toList();
+        }
+        List<Container> cards = new ArrayList<>();
+        for (int page = 0; page < pages.size(); page++) {
+            String text = pages.get(page);
+            cards.add(
+                    card(text, look, page, footer(look, page, pages.size(), text, repository, texts), SAMPLE_BUTTONS));
+        }
+        return List.copyOf(cards);
     }
 
     /**
@@ -183,7 +236,7 @@ public final class TagCard {
 
     private static void checkPage(String text, CardMeta meta, int page) {
         ComponentTree<?> tree =
-                ComponentTree.of(List.of(card(text, meta, page, "x".repeat(FOOTER_ROOM), CHECK_BUTTONS)));
+                ComponentTree.of(List.of(card(text, meta, page, "x".repeat(FOOTER_ROOM), SAMPLE_BUTTONS)));
         int characters = tree.findAll(TextDisplay.class).stream()
                 .mapToInt(display -> display.getContent().length())
                 .sum();

@@ -22,6 +22,7 @@ import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.krile.KrileTagService.Editor;
 import de.chojo.krile.service.report.ReportService;
+import de.chojo.krile.util.Texts;
 import de.chojo.sadu.queries.api.transaction.Transaction;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -97,11 +98,12 @@ public class ProposalService {
      *
      * @param repository the repository
      * @param input      the proposed tag
-     * @return the pages of a text tag; empty for an embed
+     * @param texts      the texts in the reader's language, for the cards
+     * @return the pages of a text tag and its cards; empty for an embed or components tag
      * @throws Refusal {@link RefusalCode#NOT_FOUND} if the repository takes no proposals
      */
-    public List<String> preview(Repository repository, KrileTagInput input) {
-        return tags.preview(requireProposable(repository), input);
+    public KrileTagService.Preview preview(Repository repository, KrileTagInput input, Texts texts) {
+        return tags.preview(requireProposable(repository), input, texts);
     }
 
     /**

@@ -16,6 +16,7 @@ import de.chojo.krile.api.auth.Sessions;
 import de.chojo.krile.api.krile.KrileRoutes.KrileTagPreview;
 import de.chojo.krile.api.publicapi.BrowseRoutes.Owner;
 import de.chojo.krile.api.publicapi.OwnerDirectory;
+import de.chojo.krile.api.publicapi.PreviewRoutes;
 import de.chojo.krile.data.access.ProposalData.Proposal;
 import de.chojo.krile.data.access.ProposalData.ProposalKind;
 import de.chojo.krile.data.access.ProposalData.ProposalStatus;
@@ -27,10 +28,12 @@ import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.krile.KrileRepositoryService;
 import de.chojo.krile.service.krile.KrileTagInput;
+import de.chojo.krile.service.krile.KrileTagService;
 import de.chojo.krile.service.krile.KrileTagState;
 import de.chojo.krile.service.krile.ProposalInput;
 import de.chojo.krile.service.krile.ProposalService;
 import de.chojo.krile.service.krile.ProposalService.Review;
+import de.chojo.krile.util.LanguageTexts;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -110,6 +113,7 @@ public class ProposalRoutes implements ApiRoutes {
     private final RepositoryData repositories;
     private final ProposalService proposals;
     private final Editors editors;
+    private final LanguageTexts texts;
 
     @Inject
     public ProposalRoutes(
@@ -118,13 +122,15 @@ public class ProposalRoutes implements ApiRoutes {
             OwnerDirectory directory,
             RepositoryData repositories,
             ProposalService proposals,
-            Editors editors) {
+            Editors editors,
+            LanguageTexts texts) {
         this.sessions = sessions;
         this.owners = owners;
         this.directory = directory;
         this.repositories = repositories;
         this.proposals = proposals;
         this.editors = editors;
+        this.texts = texts;
     }
 
     @Override
@@ -198,7 +204,10 @@ public class ProposalRoutes implements ApiRoutes {
             path = PREVIEW,
             methods = HttpMethod.POST,
             tags = {"Proposals"},
-            queryParams = {@OpenApiParam(name = IDENTIFIER, required = true)},
+            queryParams = {
+                @OpenApiParam(name = IDENTIFIER, required = true),
+                @OpenApiParam(name = PreviewRoutes.LANGUAGE, description = "Language of the texts on a card")
+            },
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = KrileTagInput.class), required = true),
             responses = {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = KrileTagPreview.class)),
@@ -206,7 +215,11 @@ public class ProposalRoutes implements ApiRoutes {
                 @OpenApiResponse(status = "404")
             })
     private void preview(Context ctx) {
-        ctx.json(new KrileTagPreview(proposals.preview(proposable(ctx), ApiBodies.read(ctx, KrileTagInput.class))));
+        KrileTagService.Preview preview = proposals.preview(
+                proposable(ctx),
+                ApiBodies.read(ctx, KrileTagInput.class),
+                texts.of(ctx.queryParam(PreviewRoutes.LANGUAGE)));
+        ctx.json(new KrileTagPreview(preview.pages(), preview.cards()));
     }
 
     @OpenApi(

@@ -5,6 +5,8 @@
  */
 import {library} from '@fortawesome/fontawesome-svg-core'
 import {
+    faArrowDown,
+    faArrowUp,
     faArrowsRotate,
     faBook,
     faChartSimple,
@@ -22,6 +24,7 @@ import {
     faRightToBracket,
     faServer,
     faTag,
+    faTrash,
     faUpRightFromSquare,
     faUsers,
 } from '@fortawesome/free-solid-svg-icons'
@@ -31,6 +34,8 @@ import {
  */
 export default defineNuxtPlugin(() => {
     library.add(
+        faArrowDown,
+        faArrowUp,
         faArrowsRotate,
         faBook,
         faChartSimple,
@@ -48,6 +53,7 @@ export default defineNuxtPlugin(() => {
         faRightToBracket,
         faServer,
         faTag,
+        faTrash,
         faUpRightFromSquare,
         faUsers,
     )

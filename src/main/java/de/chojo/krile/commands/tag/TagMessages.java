@@ -206,15 +206,8 @@ public final class TagMessages {
                                             pages.get(page),
                                             look,
                                             page,
-                                            TagCard.stepFooter(
-                                                    page,
-                                                    pages.size(),
-                                                    texts.get(
-                                                            "command-tag-step",
-                                                            entry("step", page + 1),
-                                                            entry("count", pages.size())),
-                                                    pages.get(page),
-                                                    repository),
+                                            TagCard.footer(
+                                                    look, page, pages.size(), pages.get(page), repository, texts),
                                             buttons)))
                     .ownedBy(event.getUser().getIdLong());
             Steps.reply(event, steps, ephemeral, menu);

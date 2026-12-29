@@ -14,13 +14,13 @@ import {isKrileIdentifier, proposalRoute} from '~/util/krile'
  * offers to propose a change or its deletion to the owners instead. Tags of an unlisted repository are kept out of
  * search engines like the repository.
  */
-const {t, n} = useI18n()
+const {t, n, locale} = useI18n()
 const route = useRoute()
 const identifier = useRepositoryAddress()
 const tagId = computed(() => String(route.params.tag ?? ''))
 
 const {data: tag, error} = await useFetch<TagDetail>('/api/v1/repository/tag', {
-  query: {identifier, tag: tagId},
+  query: {identifier, tag: tagId, language: locale},
 })
 if (!tag.value) {
   throw createError({statusCode: pageFailureStatus(error.value?.statusCode), fatal: true})
@@ -50,7 +50,7 @@ useSeoMeta({
 <template>
   <ViewContent :title="tag?.tag ?? ''" :subtitle="repository">
     <div v-if="tag" class="grid gap-8 lg:grid-cols-[2fr_1fr]">
-      <BrowseTagPreview :key="tag.tagId" :type="tag.type" :pages="tag.pages" :image="image"/>
+      <BrowseTagPreview :key="tag.tagId" :type="tag.type" :pages="tag.pages" :image="image" :cards="tag.cards"/>
       <aside class="space-y-5 text-sm">
         <div class="flex flex-col gap-1">
           <DetailLabel>{{ t('tag.repository') }}</DetailLabel>

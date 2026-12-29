@@ -1622,7 +1622,9 @@ export interface paths {
         /** Check a tag as a save would, without saving it, and show the pages of its text */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    language?: string;
+                };
                 header?: never;
                 path: {
                     repositoryId: number;
@@ -2001,7 +2003,9 @@ export interface paths {
         /** Check the content of a tag and show it as Krile sends it */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    language?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2246,6 +2250,7 @@ export interface paths {
             parameters: {
                 query: {
                     identifier: string;
+                    language?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2438,6 +2443,7 @@ export interface paths {
             parameters: {
                 query: {
                     identifier: string;
+                    language?: string;
                     tag: string;
                 };
                 header?: never;
@@ -2687,6 +2693,12 @@ export interface components {
             };
             message?: string;
         };
+        Cards: {
+            cards: string[];
+            /** Format: int32 */
+            firstVariant: number;
+            variants: string[];
+        };
         Channel: {
             id: string;
             kind: string;
@@ -2793,6 +2805,7 @@ export interface components {
             type: components["schemas"]["TagType"];
         };
         KrileTagPreview: {
+            cards: components["schemas"]["Cards"];
             pages: string[];
         };
         KrileTagRevision: {
@@ -2953,22 +2966,28 @@ export interface components {
             total: number;
         };
         TagDetail: {
+            accent: string | null;
             aliases: string[];
             authors: string[];
+            cards: components["schemas"]["Cards"];
             categories: string[];
+            defaultVariant: string | null;
             identifier: string;
             image: string | null;
             images: components["schemas"]["GalleryImage"][];
+            layout: components["schemas"]["TagLayout"] | null;
             link: string;
             listed: boolean;
             pages: string[];
             proposable: boolean;
             related: components["schemas"]["Related"][];
             repositoryName: string | null;
+            steps: boolean;
             tag: string;
             tagId: string;
             thumbnail: string | null;
             type: components["schemas"]["TagType"];
+            variants: components["schemas"]["TagVariant"][];
             /** Format: int64 */
             views: number;
         };
@@ -2998,6 +3017,7 @@ export interface components {
             total: number;
         };
         TagPreview: {
+            cards: components["schemas"]["Cards"];
             detail: string | null;
             errors: {
                 [key: string]: string;
@@ -3006,13 +3026,24 @@ export interface components {
             pages: string[];
         };
         TagPreviewInput: {
+            accent?: string | null;
             content?: string | null;
+            defaultVariant?: string | null;
             enhanceMarkdown?: boolean | null;
+            image?: string | null;
+            images?: components["schemas"]["GalleryImage"][] | null;
+            layout?: components["schemas"]["TagLayout"] | null;
             related?: boolean | null;
+            steps?: boolean | null;
+            thumbnail?: string | null;
             type?: components["schemas"]["TagType"] | null;
         };
         /** @enum {string} */
         TagType: "TEXT" | "EMBED" | "COMPONENTS";
+        TagVariant: {
+            content: string;
+            name: string;
+        };
         Theme: {
             allowUserTheme: boolean;
             defaultTheme: string;
@@ -3039,6 +3070,7 @@ export type AddRepository = components['schemas']['AddRepository'];
 export type AdminRepository = components['schemas']['AdminRepository'];
 export type AdminRepositoryPage = components['schemas']['AdminRepositoryPage'];
 export type ApiError = components['schemas']['ApiError'];
+export type Cards = components['schemas']['Cards'];
 export type Channel = components['schemas']['Channel'];
 export type CreatedToken = components['schemas']['CreatedToken'];
 export type Featured = components['schemas']['Featured'];
@@ -3085,6 +3117,7 @@ export type TagPage = components['schemas']['TagPage'];
 export type TagPreview = components['schemas']['TagPreview'];
 export type TagPreviewInput = components['schemas']['TagPreviewInput'];
 export type TagType = components['schemas']['TagType'];
+export type TagVariant = components['schemas']['TagVariant'];
 export type Theme = components['schemas']['Theme'];
 export type UsedTagEntry = components['schemas']['UsedTagEntry'];
 export type Visibility = components['schemas']['Visibility'];

@@ -16,7 +16,6 @@ import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
-import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.FieldErrors;
@@ -24,12 +23,14 @@ import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.TagContent;
+import de.chojo.krile.service.TagLook;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.FileEvent;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
 import de.chojo.krile.tagimport.tag.parsing.VariantText;
+import de.chojo.krile.util.Texts;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -58,7 +59,7 @@ public class KrileTagService {
     public static final Pattern TAG_ID = Pattern.compile("[a-z0-9_-]{1,64}");
     public static final int MAX_NAME = 100;
     public static final int MAX_ENTRIES = 25;
-    public static final int MAX_IMAGE = GalleryImage.MAX_URL;
+    public static final int MAX_IMAGE = TagLook.MAX_IMAGE;
     public static final int MAX_PAGES = 25;
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -280,14 +281,32 @@ public class KrileTagService {
      *
      * @param repository the repository
      * @param input      the tag
-     * @return the pages of a text tag; empty for an embed or components tag
+     * @param texts      the texts in the reader's language, for the cards
+     * @return the pages of a text tag and its cards; empty for an embed or components tag
      * @throws de.chojo.krile.service.InvalidFields if a field breaks a rule
      */
-    public List<String> preview(Repository repository, KrileTagInput input) {
+    public Preview preview(Repository repository, KrileTagInput input, Texts texts) {
         KrileTagInput checked = check(repository, input).input();
-        if (checked.type() != TagType.TEXT) return List.of();
-        return TagContent.pages(checked.content(), !Boolean.FALSE.equals(checked.enhanceMarkdown()), look(checked));
+        if (checked.type() != TagType.TEXT) return new Preview(List.of(), TagContent.Cards.NONE);
+        boolean enhanceMarkdown = !Boolean.FALSE.equals(checked.enhanceMarkdown());
+        CardMeta look = look(checked);
+        return new Preview(
+                TagContent.pages(checked.content(), enhanceMarkdown, look),
+                TagContent.cards(
+                        checked.content(),
+                        enhanceMarkdown,
+                        look,
+                        repository.identifier().toString(),
+                        texts));
     }
+
+    /**
+     * A checked tag as Discord would show it.
+     *
+     * @param pages the pages of its text, empty for an embed or components tag
+     * @param cards the cards of a text tag shown as a card, as Components V2 JSON
+     */
+    public record Preview(List<String> pages, TagContent.Cards cards) {}
 
     /**
      * Checks a tag as a save would, without saving it.
@@ -333,17 +352,17 @@ public class KrileTagService {
         List<String> related = related(input.related(), id, tags, errors);
         String content = input.content() == null ? "" : input.content();
         if (content.isBlank()) errors.add("content", FieldErrors.REQUIRED);
-        String accent = accent(input.accent(), errors);
-        List<GalleryImage> images = images(input.images(), errors);
-        String thumbnail = errors.httpsUrl("thumbnail", input.thumbnail(), MAX_IMAGE);
-        boolean steps = Boolean.TRUE.equals(input.steps());
-        boolean variants = input.type() == TagType.TEXT && VariantText.has(content);
-        TagLayout layout = layout(input, accent, images, thumbnail, steps, variants, errors);
-        if (steps && variants) errors.add("steps", FieldErrors.NOT_WITH_VARIANTS);
-        String defaultVariant = defaultVariant(input.defaultVariant(), content, variants, errors);
-        if (layout == TagLayout.CARD && image != null && !images.isEmpty()) {
-            errors.add("images", FieldErrors.NOT_WITH_IMAGE);
-        }
+        TagLook look = TagLook.check(
+                input.type(),
+                image,
+                content,
+                input.layout(),
+                input.accent(),
+                input.images(),
+                input.thumbnail(),
+                input.steps(),
+                input.defaultVariant(),
+                errors);
         KrileTagInput clean = new KrileTagInput(
                 id,
                 name,
@@ -354,123 +373,29 @@ public class KrileTagService {
                 input.enhanceMarkdown(),
                 related,
                 content,
-                layout,
-                accent,
-                images,
-                thumbnail,
-                layout == TagLayout.CARD && steps,
-                defaultVariant);
+                look.layout(),
+                look.accent(),
+                look.images(),
+                look.thumbnail(),
+                look.steps(),
+                look.defaultVariant());
         if (!content.isBlank()) checkContent(clean, errors);
         errors.throwIfAny();
         return new Checked(clean, related.stream().map(tags::get).toList());
     }
 
     /**
-     * The variant a tag shows first, which must be one the content marks.
-     */
-    private static @Nullable String defaultVariant(
-            @Nullable String written, String content, boolean variants, FieldErrors errors) {
-        String name = errors.optional("defaultVariant", written, VariantText.MAX_NAME);
-        if (name == null) return null;
-        if (!variants || !marksVariant(content, name)) errors.add("defaultVariant", FieldErrors.UNKNOWN_VARIANT);
-        return name;
-    }
-
-    private static boolean marksVariant(String content, String name) {
-        try {
-            return VariantText.parse(content).indexOf(name) >= 0;
-        } catch (IllegalArgumentException e) {
-            return true;
-        }
-    }
-
-    private static @Nullable String accent(@Nullable String accent, FieldErrors errors) {
-        if (accent == null || accent.isBlank()) return null;
-        try {
-            return CardMeta.hex(CardMeta.colour(accent));
-        } catch (IllegalArgumentException e) {
-            errors.add("accent", FieldErrors.INVALID_FORMAT);
-            return null;
-        }
-    }
-
-    private static List<GalleryImage> images(List<GalleryImage> images, FieldErrors errors) {
-        if (images.size() > GalleryImage.MAX_IMAGES) errors.add("images", FieldErrors.TOO_MANY);
-        List<GalleryImage> checked = new ArrayList<>();
-        for (int i = 0; i < images.size(); i++) {
-            String field = FieldErrors.entry("images", i);
-            GalleryImage image = images.get(i);
-            if (image == null) {
-                errors.add(field, FieldErrors.REQUIRED);
-                continue;
-            }
-            String url = errors.httpsUrl(field + ".url", image.url(), MAX_IMAGE);
-            if (url == null && (image.url() == null || image.url().isBlank())) {
-                errors.add(field + ".url", FieldErrors.REQUIRED);
-            }
-            String description =
-                    errors.optional(field + ".description", image.description(), GalleryImage.MAX_DESCRIPTION);
-            if (url != null) checked.add(new GalleryImage(url, description));
-        }
-        return List.copyOf(checked);
-    }
-
-    /**
-     * The layout a tag is stored with: a card when it asks for one or sets an accent colour, a gallery, a thumbnail or steps,
-     * otherwise none, so a plain tag is stored as before. A card is only possible for a text tag, and each of these
-     * needs one.
-     */
-    private static @Nullable TagLayout layout(
-            KrileTagInput input,
-            @Nullable String accent,
-            List<GalleryImage> images,
-            @Nullable String thumbnail,
-            boolean steps,
-            boolean variants,
-            FieldErrors errors) {
-        List<String> features = new ArrayList<>();
-        if (accent != null) features.add("accent");
-        if (!images.isEmpty()) features.add("images");
-        if (thumbnail != null) features.add("thumbnail");
-        if (steps) features.add("steps");
-        if (variants) features.add("content");
-        if (input.layout() == TagLayout.PLAIN) {
-            features.forEach(field -> errors.add(field, FieldErrors.NEEDS_CARD));
-            return null;
-        }
-        boolean card = input.layout() == TagLayout.CARD || !features.isEmpty();
-        if (!card) return null;
-        if (input.type() != TagType.TEXT) {
-            if (input.layout() == TagLayout.CARD) errors.add("layout", FieldErrors.TEXT_ONLY);
-            features.forEach(field -> errors.add(field, FieldErrors.TEXT_ONLY));
-            return null;
-        }
-        return TagLayout.CARD;
-    }
-
-    private static @Nullable String layoutName(@Nullable TagLayout layout) {
-        return layout == null ? null : layout.name();
-    }
-
-    /**
-     * How a tag looks, resolved as the import resolves a tag file. A tag whose look breaks a rule has the field errors
-     * for it already, so it is checked as a card without images, or as plain text.
+     * How a checked tag looks on Discord.
      */
     private static CardMeta look(KrileTagInput input) {
-        try {
-            return CardMeta.resolve(
-                    input.type(),
-                    layoutName(input.layout()),
-                    input.accent(),
-                    input.image(),
-                    input.images(),
-                    input.thumbnail(),
-                    Boolean.TRUE.equals(input.steps()),
-                    input.type() == TagType.TEXT && VariantText.has(input.content()),
-                    input.defaultVariant());
-        } catch (IllegalArgumentException e) {
-            return input.layout() == TagLayout.CARD ? new CardMeta(TagLayout.CARD, null) : CardMeta.PLAIN;
-        }
+        return new TagLook(
+                        input.layout(),
+                        input.accent(),
+                        input.images(),
+                        input.thumbnail(),
+                        Boolean.TRUE.equals(input.steps()),
+                        input.defaultVariant())
+                .card(input.type(), input.image(), input.content());
     }
 
     private static List<String> related(
@@ -510,6 +435,7 @@ public class KrileTagService {
     }
 
     private static RawTagMeta meta(KrileTagInput input) {
+        TagLayout layout = input.layout();
         return RawTagMeta.of(
                 input.id(),
                 input.name(),
@@ -519,7 +445,7 @@ public class KrileTagService {
                 input.type(),
                 input.enhanceMarkdown(),
                 input.related(),
-                layoutName(input.layout()),
+                layout == null ? null : layout.name(),
                 input.accent(),
                 input.images(),
                 input.thumbnail(),

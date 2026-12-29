@@ -92,7 +92,8 @@ class BrowseRoutesTest extends DatabaseTest {
                 data().categories(),
                 new OwnerDirectory(() -> shardManager),
                 sessions,
-                new Ownership(configuration));
+                new Ownership(configuration),
+                language -> (key, entries) -> key);
         server = ApiService.create(Set.of(routes), ctx -> {}).start("127.0.0.1", 0);
     }
 
@@ -338,6 +339,8 @@ class BrowseRoutesTest extends DatabaseTest {
                 tag.get("images").get(0).get("url").asString());
         assertEquals("One", tag.get("images").get(0).get("description").asString());
         assertEquals("https://example.com/logo.png", tag.get("thumbnail").asString());
+        assertEquals("CARD", tag.get("layout").asString());
+        assertEquals(1, tag.get("cards").get("cards").size());
     }
 
     @Test

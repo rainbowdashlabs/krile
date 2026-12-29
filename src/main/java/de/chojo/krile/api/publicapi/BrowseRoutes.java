@@ -16,6 +16,7 @@ import de.chojo.krile.data.access.BrowseData.Suggestion;
 import de.chojo.krile.data.access.BrowseData.TagSearch;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.access.RepositoryData;
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Identifier;
@@ -24,12 +25,16 @@ import de.chojo.krile.data.dao.repository.RepositoryMeta;
 import de.chojo.krile.data.dao.repository.Visibility;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.Ownership;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
+import de.chojo.krile.service.TagContent;
 import de.chojo.krile.service.krile.ProposalService;
+import de.chojo.krile.util.LanguageTexts;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import io.javalin.openapi.HttpMethod;
@@ -102,6 +107,7 @@ public class BrowseRoutes implements ApiRoutes {
     private final OwnerDirectory owners;
     private final Sessions sessions;
     private final Ownership ownership;
+    private final LanguageTexts texts;
 
     @Inject
     public BrowseRoutes(
@@ -110,13 +116,15 @@ public class BrowseRoutes implements ApiRoutes {
             CategoryData categories,
             OwnerDirectory owners,
             Sessions sessions,
-            Ownership ownership) {
+            Ownership ownership,
+            LanguageTexts texts) {
         this.browse = browse;
         this.repositories = repositories;
         this.categories = categories;
         this.owners = owners;
         this.sessions = sessions;
         this.ownership = ownership;
+        this.texts = texts;
     }
 
     @Override
@@ -263,7 +271,8 @@ public class BrowseRoutes implements ApiRoutes {
             tags = {"Browse"},
             queryParams = {
                 @OpenApiParam(name = IDENTIFIER, required = true, description = IDENTIFIER_DESCRIPTION),
-                @OpenApiParam(name = "tag", required = true, description = "Id of the tag within the repository")
+                @OpenApiParam(name = "tag", required = true, description = "Id of the tag within the repository"),
+                @OpenApiParam(name = PreviewRoutes.LANGUAGE, description = "Language of the texts on a card")
             },
             responses = {
                 @OpenApiResponse(status = "200", content = @OpenApiContent(from = TagDetail.class)),
@@ -276,6 +285,9 @@ public class BrowseRoutes implements ApiRoutes {
         Tag tag = repository.tags().byTagId(tagId).orElseThrow(BrowseRoutes::notFound);
         var meta = tag.meta();
         RepositoryMeta repositoryMeta = repository.meta().get();
+        CardMeta look = meta.tagMeta().card();
+        Integer accent = look.accent();
+        String identifier = repository.identifier().toString();
         ctx.json(new TagDetail(
                 tag.tagId(),
                 tag.tag(),
@@ -286,8 +298,19 @@ public class BrowseRoutes implements ApiRoutes {
                 meta.tagMeta().type(),
                 tag.paged(),
                 meta.tagMeta().image(),
-                meta.tagMeta().card().images(),
-                meta.tagMeta().card().thumbnail(),
+                look.images(),
+                look.thumbnail(),
+                look.isCard() ? TagLayout.CARD : null,
+                accent == null ? null : CardMeta.hex(accent),
+                look.steps(),
+                look.defaultVariant(),
+                tag.variants(),
+                TagContent.cards(
+                        tag.paged(),
+                        tag.variants(),
+                        look,
+                        identifier,
+                        texts.of(ctx.queryParam(PreviewRoutes.LANGUAGE))),
                 meta.aliases().all(),
                 meta.categories().all().stream().map(Category::name).toList(),
                 meta.tagAuthors().all().stream().map(Author::name).distinct().toList(),
@@ -531,6 +554,12 @@ public class BrowseRoutes implements ApiRoutes {
      * @param image          address of the image an embed shows with a plain tag, null if it has none
      * @param images         the gallery a card shows on its first page, empty for none
      * @param thumbnail      address of the image a card shows beside its text, null if it has none
+     * @param layout         {@code CARD} for a card, null for a plain tag
+     * @param accent         the accent colour of a card as {@code #rrggbb}, null for none
+     * @param steps          whether the pages of a card are steps
+     * @param defaultVariant the name of the variant shown first, null for the first
+     * @param variants       the variants as Discord shows them, below the introduction in {@code pages}
+     * @param cards          the cards a card tag shows, as Components V2 JSON; empty for a plain tag
      * @param aliases        aliases of the tag
      * @param categories     names of the categories
      * @param authors        names of the authors
@@ -550,6 +579,12 @@ public class BrowseRoutes implements ApiRoutes {
             @Nullable String image,
             List<GalleryImage> images,
             @Nullable String thumbnail,
+            @Nullable TagLayout layout,
+            @Nullable String accent,
+            boolean steps,
+            @Nullable String defaultVariant,
+            List<TagVariant> variants,
+            TagContent.Cards cards,
             List<String> aliases,
             List<String> categories,
             List<String> authors,

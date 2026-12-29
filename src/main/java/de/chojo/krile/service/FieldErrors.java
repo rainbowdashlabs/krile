@@ -198,6 +198,15 @@ public final class FieldErrors {
     }
 
     /**
+     * The broken rules so far.
+     *
+     * @return the code of the broken rule of each field
+     */
+    public Map<String, String> all() {
+        return Map.copyOf(errors);
+    }
+
+    /**
      * Refuses the input if any rule is broken.
      *
      * @throws InvalidFields with every broken rule
