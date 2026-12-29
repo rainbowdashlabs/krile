@@ -27,6 +27,7 @@ It needs no login and saves nothing.
 It has the editors and previews of [repositories on Krile](repositories/krile.md#tags): text with its pages, and
 [embed](tags/embed.md) and [components](tags/components.md) tags as blocks or JSON, checked against the rules of the
 import while you write.
+Text tags have the fields of a [card](tags/card.md), and the preview shows the cards as the bot builds them.
 
 **Tag file** below shows the finished file, its [meta](tags/meta.md) followed by the content.
 **Copy file** copies it, to save under its id in the tag directory of your repository.
@@ -35,6 +36,7 @@ The editor marks what the import would drop or refuse, such as a line of only `-
 The page of a tag from git offers **Open in editor**, which opens that tag as Krile shows it.
 Krile keeps the finished pages of a text tag, not the file they came from, so such a tag opens with its markdown
 already enhanced and with `enhanceMarkdown: false`.
+A card keeps its look, and a tag with variants opens with its introduction and the markers of its variants.
 
 ## Logging in
 

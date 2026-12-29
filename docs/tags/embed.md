@@ -34,5 +34,8 @@ The editors of the web interface mark them while you write.
 - You can not add more than 10 embeds.
 - The message content can not exceed 2000 characters.
 
+An embed tag that breaks one of these limits stops the import with an error, so it never fails when someone uses it.
+An embed tag without any content or embed stops the import as well.
+
 For messages that need more than embeds offer, use a [components tag](components.md).
 

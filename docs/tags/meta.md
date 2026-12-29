@@ -23,12 +23,19 @@ id: my tag
 tag: my cool tag
 alias: ["my tag", "another tag"]
 category: ["tutorial", "tags"]
-image: https://krile.dev/my_image.png
 type: TEXT
 enhanceMarkdown: true
 related: ["setup", "faq"]
+layout: card
+accent: "#7f5af0"
+images: ["https://krile.dev/one.png"]
+thumbnail: https://krile.dev/logo.png
 ---
 ```
+
+A plain tag can set a single [`image`](#image) instead of the card keys.
+A tag with [steps](steps.md) sets `steps: true`, and a tag with [variants](variants.md) can set `default` to the variant it
+shows first.
 
 ### id
 
@@ -70,6 +77,7 @@ This populates the search for tags and is also used in the discovery feature.
 
 An image url which should be displayed for the tag.
 This has no effect on embed and components tags.
+On a [card](card.md), the image becomes a gallery of one image.
 Set the image in the embed, or use a thumbnail or gallery of a components tag.
 
 ### type
@@ -104,6 +112,61 @@ Ids of tags that are not in the repository and the id of the tag itself are left
 If your repository sets a [`guild`](../repositories/meta.md#guild) with a [report channel](../repositories/reports.md),
 Krile reports the left out ids there.
 
+### layout
+
+**type:** `card, plain`  
+**default:** `plain`, or `card` when the tag uses a card feature
+
+Shows a text tag as a [card](card.md).
+An accent colour, images, a thumbnail, steps and variants make a tag a card on their own.
+`plain` together with one of them stops the import with an error.
+
+### accent
+
+**type:** `text`
+
+The colour of the bar at the side of a [card](card.md), written as `#rrggbb`.
+An invalid colour stops the import with an error.
+Without it, a card takes the [accent of the repository](../repositories/meta.md#accent), if there is one.
+
+### images
+
+**type:** `list of text or objects`
+
+The gallery of a [card](card.md), shown below the text on the first page.
+Up to 10 images, each an `https` address, or an object with `url` and a `description` of up to 1024 characters:
+
+```yaml
+images:
+  - https://krile.dev/one.png
+  - url: https://krile.dev/two.png
+    description: The settings page
+```
+
+On a card, the single `image` becomes a gallery of one image; a card can set `image` or `images`, not both.
+
+### thumbnail
+
+**type:** `text`
+
+An `https` address of an image shown beside the text of a [card](card.md), on every page.
+
+### steps
+
+**type:** `boolean`  
+**default:** `false`
+
+Makes the pages of a [card](card.md) the steps of a tutorial.
+See [step-by-step tags](steps.md).
+
+### default
+
+**type:** `text`
+
+The name of the [variant](variants.md) a variant tag shows first, ignoring case.
+Without it, the first variant is shown first.
+A name that is no variant of the tag stops the import with an error.
+
 ## JSON
 
 Instead of using the yaml data format you can also use the json data format.
@@ -121,12 +184,17 @@ Instead of using the yaml data format you can also use the json data format.
     "tutorial",
     "tags"
   ],
-  "image": "https://krile.dev/my_image.png",
   "type": "TEXT",
   "related": [
     "setup",
     "faq"
-  ]
+  ],
+  "layout": "card",
+  "accent": "#7f5af0",
+  "images": [
+    "https://krile.dev/one.png"
+  ],
+  "thumbnail": "https://krile.dev/logo.png"
 }
 ```
 

@@ -56,6 +56,11 @@
           "type": "boolean",
           "default": false,
           "description": "Process files in subdirectories of the directory as well.\nDefault is false"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#?[0-9a-fA-F]{6}$",
+          "description": "The accent colour of every card of this repository that sets none of its own, as #rrggbb."
         }
       },
       "required": [],

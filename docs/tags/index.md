@@ -18,5 +18,8 @@ Krile has four different types of tags:
 - [Embedded](embed.md)
 - [Components](components.md)
 
+A markdown tag can also be shown as a [card](card.md), with an accent colour, a gallery and a thumbnail, as a
+[step-by-step tutorial](steps.md), or with [variants](variants.md) to pick from.
+
 The [tag editor](../web.md#tag-editor) of the web interface writes every type with a preview, and copies the finished
 file to put into your repository.

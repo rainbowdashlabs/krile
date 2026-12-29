@@ -91,3 +91,10 @@ You may only set include or exclude
 
 This changes if files in subdirectories of [`directory`](https://docs.chojo.dev/krile/repositories/meta#directory) are processed.
 The default is `false`.
+
+### accent
+
+**type:** `text`
+
+The accent colour of every [card](https://docs.chojo.dev/krile/tags/card) of the repository that sets none of its own,
+written as `#rrggbb`.

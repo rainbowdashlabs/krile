@@ -22,6 +22,7 @@ owners: [123456789012345678]
 guild: 987654321098765432
 invite: https://discord.gg/abcdef
 docs: ["docs"]
+accent: "#7f5af0"
 ```
 
 ## Options
@@ -132,3 +133,12 @@ Other links stop the import with an error.
 
 Directories of documentation files that contain [tags in documentation](docs-annotations.md).
 The paths are relative to the root of the repository, or to the directory of a [sub repository](create.md#setting-up-a-sub-repository).
+
+### accent
+
+**type:** `text`
+
+The accent colour of every [card](../tags/card.md) of this repository that sets no [accent](../tags/meta.md#accent) of
+its own, written as `#rrggbb`.
+It does not turn plain tags into cards.
+An invalid colour stops the import with an error.

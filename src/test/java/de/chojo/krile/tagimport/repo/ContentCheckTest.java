@@ -12,10 +12,16 @@ import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import de.chojo.krile.tagimport.tag.parsing.TagFile;
+import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -226,5 +232,32 @@ class ContentCheckTest {
         assertTrue(refusal(variants("<variant name=\"A\">\nText", null)).contains("line 1"));
         String longIntro = "word ".repeat(700) + "\n" + "<variant name=\"A\">\n" + "word ".repeat(200) + "\n</variant>";
         assertTrue(refusal(variants(longIntro, null)).contains("A page of the card holds"));
+    }
+
+    @Test
+    void everyExampleAndHelpTagPassesTheImportWhole() throws IOException {
+        for (String directory : List.of("tags", "help-tags")) {
+            try (Stream<Path> files = Files.list(Path.of(directory))) {
+                for (Path file :
+                        files.filter(path -> path.toString().endsWith(".md")).toList()) {
+                    String name = file.getFileName().toString().replace(".md", "");
+                    String written = Files.readString(file);
+                    TagFile tagFile = TagParser.parseTagFile(written);
+                    String last = written.strip()
+                            .lines()
+                            .reduce((first, second) -> second)
+                            .orElse("");
+                    assertTrue(tagFile.content().strip().endsWith(last), file + " loses the end of its content");
+                    assertDoesNotThrow(
+                            () -> RawRepository.checkContent(
+                                    new RawTag(
+                                            RawTagMeta.parse(tagFile, name, name),
+                                            new FileMeta(file.toString(), List.of(), null, null),
+                                            tagFile.content()),
+                                    file.toString()),
+                            file.toString());
+                }
+            }
+        }
     }
 }

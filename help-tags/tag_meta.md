@@ -77,6 +77,52 @@ The type of the tag's content.
 Markdown and paginated tags are both of type `TEXT`, which is the default value.
 Embed tags hold embeds as JSON, and components tags hold Components V2 as JSON.
 
+<new_page>
+
+## Card options
+
+These options show a text tag as a [card](https://docs.chojo.dev/krile/tags/card).
+`accent`, `images`, `thumbnail`, `steps` and variants in the content make a tag a card on their own.
+`default` only works on a tag with variants.
+
+### layout
+
+**type:** `card, plain`
+
+`card` shows the tag as a card. `plain` together with a card option stops the import.
+
+### accent
+
+**type:** `text`
+
+The colour of the card, written as `#rrggbb`.
+
+### images
+
+**type:** `list of text or objects`
+
+Up to 10 `https` images below the text on the first page, each an address or an object with `url` and `description`.
+
+### thumbnail
+
+**type:** `text`
+
+An `https` image beside the text on every page.
+
+### steps
+
+**type:** `boolean`
+
+Makes the pages the [steps of a tutorial](https://docs.chojo.dev/krile/tags/steps).
+
+### default
+
+**type:** `text`
+
+The [variant](https://docs.chojo.dev/krile/tags/variants) a variant tag shows first.
+
+<new_page>
+
 ## JSON
 
 Instead of using the yaml data format you can also use the json data format.
