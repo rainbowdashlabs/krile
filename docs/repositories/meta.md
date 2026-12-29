@@ -54,7 +54,7 @@ A list of categories of the tags this repository contains
 Who finds and imports your repository.
 
 - `public`: the repository appears in the [discovery](../features/discovery.md), and every server can import it.
-  To appear there it also needs a name, a description and a language.
+  To appear there it also needs a description and a language.
 - `unlisted`: the repository does not appear in the discovery. Every server can still import it through its
   identifier or URL.
 - `private`: the repository does not appear in the discovery, and its page on the web is shown only to its
