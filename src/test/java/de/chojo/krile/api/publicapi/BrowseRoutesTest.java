@@ -12,6 +12,9 @@ import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.WebSession;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.service.Ownership;
 import io.javalin.Javalin;
 import net.dv8tion.jda.api.entities.User;
@@ -89,7 +92,8 @@ class BrowseRoutesTest extends DatabaseTest {
                 data().categories(),
                 new OwnerDirectory(() -> shardManager),
                 sessions,
-                new Ownership(configuration));
+                new Ownership(configuration),
+                language -> (key, entries) -> key);
         server = ApiService.create(Set.of(routes), ctx -> {}).start("127.0.0.1", 0);
     }
 
@@ -316,6 +320,27 @@ class BrowseRoutesTest extends DatabaseTest {
         assertEquals("github:krile/docs", tag.get("identifier").asString());
         assertTrue(tag.get("listed").asBoolean());
         assertTrue(tag.get("link").asString().endsWith("install.md"));
+    }
+
+    @Test
+    void aCardShowsItsGalleryAndThumbnail() throws IOException, InterruptedException {
+        Repository docs = listed("docs", "Docs", "English");
+        CardMeta look = new CardMeta(
+                TagLayout.CARD,
+                null,
+                List.of(new GalleryImage("https://example.com/one.png", "One")),
+                "https://example.com/logo.png");
+        tags(docs, look, TagFixture.of("install", "Install"));
+
+        JsonNode tag = get(repository(docs).replace(BrowseRoutes.REPOSITORY, BrowseRoutes.TAG) + "&tag=install");
+        assertTrue(tag.get("image").isNull());
+        assertEquals(
+                "https://example.com/one.png",
+                tag.get("images").get(0).get("url").asString());
+        assertEquals("One", tag.get("images").get(0).get("description").asString());
+        assertEquals("https://example.com/logo.png", tag.get("thumbnail").asString());
+        assertEquals("CARD", tag.get("layout").asString());
+        assertEquals(1, tag.get("cards").get("cards").size());
     }
 
     @Test

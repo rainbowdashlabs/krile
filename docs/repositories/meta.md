@@ -22,6 +22,7 @@ owners: [123456789012345678]
 guild: 987654321098765432
 invite: https://discord.gg/abcdef
 docs: ["docs"]
+accent: "#7f5af0"
 ```
 
 ## Options
@@ -53,7 +54,7 @@ A list of categories of the tags this repository contains
 Who finds and imports your repository.
 
 - `public`: the repository appears in the [discovery](../features/discovery.md), and every server can import it.
-  To appear there it also needs a name, a description and a language.
+  To appear there it also needs a description and a language.
 - `unlisted`: the repository does not appear in the discovery. Every server can still import it through its
   identifier or URL.
 - `private`: the repository does not appear in the discovery, and its page on the web is shown only to its
@@ -132,3 +133,12 @@ Other links stop the import with an error.
 
 Directories of documentation files that contain [tags in documentation](docs-annotations.md).
 The paths are relative to the root of the repository, or to the directory of a [sub repository](create.md#setting-up-a-sub-repository).
+
+### accent
+
+**type:** `text`
+
+The accent colour of every [card](../tags/card.md) of this repository that sets no [accent](../tags/meta.md#accent) of
+its own, written as `#rrggbb`.
+It does not turn plain tags into cards.
+An invalid colour stops the import with an error.

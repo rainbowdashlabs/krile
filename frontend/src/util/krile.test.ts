@@ -111,4 +111,28 @@ describe('krile', () => {
         expect(patch).toContain('-name: Install')
         expect(patch).not.toContain('+name')
     })
+
+    it('lists the images and the thumbnail of a tag as lines', () => {
+        const tag = {
+            ...newTag(), id: 'install', name: 'Install', content: 'Run it', thumbnail: 'https://example.com/logo.png',
+            images: [{url: 'https://example.com/one.png', description: null}, {url: 'https://example.com/two.png', description: 'Two'}],
+        }
+        const patch = tagPatch(null, tag)
+        expect(patch).toContain('+images: https://example.com/one.png, https://example.com/two.png (Two)')
+        expect(patch).toContain('+thumbnail: https://example.com/logo.png')
+        expect(patch).toContain('+steps: false')
+        expect(patch).toContain('+defaultVariant: -')
+    })
+
+    it('names the images and the thumbnail and explains an image next to images', () => {
+        expect(fieldLabelKey('images.2.url')).toBe('krile.tag.images')
+        expect(fieldLabelKey('thumbnail')).toBe('krile.tag.thumbnail')
+        expect(fieldRuleKey('not-with-image')).toBe('krile.field.notWithImage')
+        expect(fieldRuleKey('steps')).toBe('krile.field.steps')
+        expect(fieldLabelKey('steps')).toBe('krile.tag.steps')
+        expect(fieldLabelKey('defaultVariant')).toBe('krile.tag.defaultVariant')
+        expect(fieldRuleKey('variants')).toBe('krile.field.variants')
+        expect(fieldRuleKey('not-with-variants')).toBe('krile.field.notWithVariants')
+        expect(fieldRuleKey('unknown-variant')).toBe('krile.field.unknownVariant')
+    })
 })

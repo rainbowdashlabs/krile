@@ -28,6 +28,14 @@ export function tagFile(tag: KrileTagInput): string {
     meta.push(['type', tag.type])
     if (tag.enhanceMarkdown === false) meta.push(['enhanceMarkdown', false])
     if (tag.related.length) meta.push(['related', tag.related])
+    if (tag.layout === 'CARD') meta.push(['layout', 'card'])
+    if (tag.accent) meta.push(['accent', tag.accent])
+    if (tag.images.length) {
+        meta.push(['images', tag.images.map(image => image.description ? {url: image.url, description: image.description} : image.url)])
+    }
+    if (tag.thumbnail) meta.push(['thumbnail', tag.thumbnail])
+    if (tag.steps) meta.push(['steps', true])
+    if (tag.defaultVariant) meta.push(['default', tag.defaultVariant])
     const lines = meta.map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
     return `---\n${lines.join('\n')}\n---\n${tag.content}\n`
 }
@@ -37,7 +45,8 @@ export function tagFile(tag: KrileTagInput): string {
  * splitting it, not the file they came from, so the pages are joined again and markdown is not enhanced a second
  * time: the tag then shows exactly as before. The import keeps the line break after a page marker and drops the one
  * before it, so the marker ends the previous line and the next page starts as it was stored. Embed and components
- * tags keep their JSON as it is.
+ * tags keep their JSON as it is. A card keeps its look, and a tag with variants gets its introduction and the markers
+ * of its variants back.
  *
  * @param tag the tag as the repository's tag page shows it
  */
@@ -52,8 +61,21 @@ export function tagInputOf(tag: TagDetail): KrileTagInput {
         type: tag.type,
         image: tag.type === 'TEXT' ? tag.image ?? null : null,
         enhanceMarkdown: tag.type === 'TEXT' ? false : true,
-        content: tag.type === 'TEXT' ? tag.pages.join(PAGE_BREAK) : tag.pages[0] ?? '',
+        content: tag.type === 'TEXT' ? textOf(tag) : tag.pages[0] ?? '',
+        layout: tag.layout,
+        accent: tag.accent,
+        images: tag.images.map(image => ({...image})),
+        thumbnail: tag.thumbnail,
+        steps: tag.steps,
+        defaultVariant: tag.defaultVariant,
     }
+}
+
+function textOf(tag: TagDetail): string {
+    if (!tag.variants.length) return tag.pages.join(PAGE_BREAK)
+    const variants = tag.variants.map(variant => `<variant name="${variant.name}">\n${variant.content}\n</variant>`)
+    const intro = tag.pages[0]?.trim() ?? ''
+    return [...(intro ? [intro] : []), ...variants].join('\n')
 }
 
 /**

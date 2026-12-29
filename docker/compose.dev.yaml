@@ -35,6 +35,8 @@ services:
     environment:
       - KRILE_TOKEN
       - KRILE_OAUTH_SECRET
+      - KRILE_URL
+      - KRILE_REDIRECT_URI
     volumes:
       - ..:/home/gradle/project
       - krile-dev-gradle-cache:/home/gradle/.gradle
@@ -70,6 +72,13 @@ services:
       - krile
     profiles:
       - full
+
+  tunnel:
+    container_name: krile_dev_tunnel
+    image: cloudflare/cloudflared:2026.12.2
+    command: ["tunnel", "--no-autoupdate", "--url", "http://frontend:3000"]
+    profiles:
+      - tunnel
 
 volumes:
   krile-dev-data:

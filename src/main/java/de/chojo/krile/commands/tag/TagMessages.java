@@ -9,14 +9,18 @@ package de.chojo.krile.commands.tag;
 import de.chojo.krile.commands.Replies;
 import de.chojo.krile.commands.pagination.Pages;
 import de.chojo.krile.commands.pagination.Pagination;
+import de.chojo.krile.commands.pagination.Steps;
 import de.chojo.krile.data.base.BaseTag;
 import de.chojo.krile.data.dao.TagGuild;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
+import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import io.github.kaktushose.jdac.dispatching.events.ReplyableEvent;
 import io.github.kaktushose.jdac.dispatching.events.interactions.CommandEvent;
+import io.github.kaktushose.jdac.dispatching.events.interactions.ComponentEvent;
 import io.github.kaktushose.jdac.dispatching.reply.Component;
 import io.github.kaktushose.jdac.dispatching.reply.SendableReply;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -24,6 +28,7 @@ import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.components.MessageTopLevelComponent;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
+import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
@@ -116,6 +121,11 @@ public final class TagMessages {
             showComponents(event, tag, buttons, ephemeral, menu);
             return;
         }
+        if (tag.meta().tagMeta().type() == TagType.TEXT
+                && tag.meta().tagMeta().card().isCard()) {
+            showCard(event, tag, buttons, ephemeral, menu);
+            return;
+        }
         if (tag.isPaged()) {
             Pages pages = Pages.ofElements(tag.paged(), (text, builder, texts) -> page(tag, text, builder))
                     .ownedBy(event.getUser().getIdLong());
@@ -164,6 +174,66 @@ public final class TagMessages {
     }
 
     /**
+     * Shows a text tag as a card, paged when it has more than one page, or step by step when its pages are steps.
+     * The tag's buttons go inside the card; the paging or step buttons and the menu of related tags follow below it.
+     */
+    private static void showCard(
+            ReplyableEvent<?> event,
+            BaseTag<?> tag,
+            List<Button> buttons,
+            boolean ephemeral,
+            Optional<Component<?, ?, ?, ?>> menu) {
+        CardMeta look = tag.meta().tagMeta().card();
+        String repository =
+                tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
+        List<String> pages = tag.paged();
+        if (!tag.variants().isEmpty()) {
+            int shown = RawTag.defaultVariant(tag.variants(), look);
+            SendableReply reply = Replies.newMessage(event)
+                    .ephemeral(ephemeral)
+                    .builder(message -> variantCard(message, tag, shown, buttons));
+            if (tag instanceof Tag stored) reply = reply.components(VariantMenu.menu(stored, shown));
+            if (menu.isPresent()) reply = reply.components(menu.get());
+            reply.reply();
+            return;
+        }
+        if (look.steps() && pages.size() > 1) {
+            Pages steps = Pages.of(
+                            pages.size(),
+                            (page, builder, texts) -> builder.useComponentsV2()
+                                    .setAllowedMentions(Collections.emptyList())
+                                    .setComponents(TagCard.card(
+                                            pages.get(page),
+                                            look,
+                                            page,
+                                            TagCard.footer(
+                                                    look, page, pages.size(), pages.get(page), repository, texts),
+                                            buttons)))
+                    .ownedBy(event.getUser().getIdLong());
+            Steps.reply(event, steps, ephemeral, menu);
+            return;
+        }
+        if (pages.size() > 1) {
+            Pages paged = Pages.of(
+                            pages.size(),
+                            (page, builder, texts) -> builder.useComponentsV2()
+                                    .setAllowedMentions(Collections.emptyList())
+                                    .setComponents(TagCard.card(
+                                            pages.get(page), look, page, TagCard.footer(repository), buttons)))
+                    .ownedBy(event.getUser().getIdLong());
+            Pagination.reply(event, paged, ephemeral, List.of(), menu);
+            return;
+        }
+        Container card = TagCard.card(pages.get(0), look, 0, TagCard.footer(repository), buttons);
+        SendableReply reply = Replies.newMessage(event)
+                .ephemeral(ephemeral)
+                .allowedMentions(Collections.emptyList())
+                .builder(message -> message.useComponentsV2().setComponents(card));
+        if (menu.isPresent()) reply = reply.components(menu.get());
+        reply.reply();
+    }
+
+    /**
      * The components of a Components V2 tag as Krile sends them: the tag's own, then the buttons in a row. The menu of
      * related tags follows in a row of its own.
      *
@@ -179,6 +249,59 @@ public final class TagMessages {
                 new ArrayList<>(ComponentsContent.parse(tag.paged().get(0), related));
         if (!buttons.isEmpty()) components.add(ActionRow.of(buttons));
         return components;
+    }
+
+    /**
+     * Switches a message that shows a tag to another of its variants, keeping the buttons it has.
+     *
+     * @param event   the choice in the menu of the variants, made by the user who called the tag
+     * @param tag     the tag
+     * @param variant the position of the variant to show
+     */
+    static void switchVariant(ComponentEvent event, Tag tag, int variant) {
+        List<Button> buttons = event.jdaEvent().getMessage().getComponentTree().findAll(Button.class).stream()
+                .filter(button -> button.getCustomId() != null)
+                .filter(button -> button.getCustomId().startsWith("delete:")
+                        || button.getCustomId().startsWith("tag_info:"))
+                .toList();
+        SendableReply reply = event.with()
+                .keepComponents(false)
+                .builder(message -> variantCard(message, tag, variant, buttons))
+                .components(VariantMenu.menu(tag, variant));
+        Optional<Component<?, ?, ?, ?>> related = relatedMenu(tag);
+        if (related.isPresent()) reply = reply.components(related.get());
+        reply.reply();
+    }
+
+    /**
+     * Shows a variant of a tag only to the user who chose it, with the menu to switch further.
+     *
+     * @param event   the choice in the menu of the variants, made by someone who did not call the tag
+     * @param tag     the tag
+     * @param variant the position of the variant to show
+     */
+    static void showVariantPrivately(ComponentEvent event, Tag tag, int variant) {
+        SendableReply reply = Replies.newMessage(event)
+                .ephemeral(true)
+                .builder(message -> variantCard(message, tag, variant, List.of(infoButton(tag))))
+                .components(VariantMenu.menu(tag, variant));
+        Optional<Component<?, ?, ?, ?>> related = relatedMenu(tag);
+        if (related.isPresent()) reply = reply.components(related.get());
+        reply.reply();
+    }
+
+    private static void variantCard(MessageCreateBuilder message, BaseTag<?> tag, int variant, List<Button> buttons) {
+        String repository =
+                tag instanceof Tag stored ? stored.repository().identifier().toString() : "";
+        String intro = tag.paged().isEmpty() ? "" : tag.paged().getFirst();
+        message.useComponentsV2()
+                .setAllowedMentions(Collections.emptyList())
+                .setComponents(TagCard.card(
+                        tag.variants().get(variant).shown(intro),
+                        tag.meta().tagMeta().card(),
+                        0,
+                        TagCard.footer(repository),
+                        buttons));
     }
 
     private static void page(BaseTag<?> tag, String text, MessageCreateBuilder builder) {

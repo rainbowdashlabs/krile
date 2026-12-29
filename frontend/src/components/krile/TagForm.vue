@@ -6,9 +6,10 @@
 <script lang="ts" setup>
 import {useTheme} from '@rainbowdashlabs/rainbow-ui'
 import {useDebounceFn} from '@vueuse/core'
-import type {KrileTagEntry, KrileTagInput, KrileTagPreview, TagType} from '~/api/types'
+import type {Cards, KrileTagEntry, KrileTagInput, KrileTagPreview, TagType} from '~/api/types'
 import {type FieldErrors, fieldMessage, pageCountKey} from '~/util/krile'
 import {convertContent} from '~/util/tagContent'
+import {variantNames} from '~/util/variants'
 
 /**
  * The fields of a tag on Krile with a preview of it as Discord shows it. The backend checks the tag for the preview as
@@ -23,6 +24,10 @@ import {convertContent} from '~/util/tagContent'
  * <p>Switching the type converts what the other type can hold, and asks first when something would be dropped; the
  * content is converted as it is when the switch is confirmed, with the edits made while the form asked. The
  * preview follows the page's dark mode until the Discord look is switched on the preview itself.
+ *
+ * <p>A text tag can be a card, with an accent colour, a gallery, a thumbnail, steps and variants; the preview then
+ * shows the cards as the bot builds them. Variants are written in the content with their markers, and the form lists
+ * the variants it finds to pick the one shown first.
  */
 const props = defineProps<{
   /** Where the preview of the tag is requested, which checks it for the repository it belongs to; none without one. */
@@ -37,7 +42,7 @@ const props = defineProps<{
 
 const tag = defineModel<KrileTagInput>({required: true})
 
-const {t} = useI18n()
+const {t, locale} = useI18n()
 const {client} = useManageApi()
 
 function field<K extends keyof KrileTagInput>(key: K) {
@@ -63,7 +68,19 @@ function convertTo(value: TagType) {
 function switchType(value: TagType) {
   const conversion = convertTo(value)
   pendingType.value = null
-  tag.value = {...tag.value, type: value, content: conversion.content, image: value === 'TEXT' ? conversion.image : null}
+  const text = value === 'TEXT'
+  tag.value = {
+    ...tag.value,
+    type: value,
+    content: conversion.content,
+    image: text ? conversion.image : null,
+    layout: text ? tag.value.layout : null,
+    accent: text ? tag.value.accent : null,
+    images: text ? tag.value.images : [],
+    thumbnail: text ? tag.value.thumbnail : null,
+    steps: text ? tag.value.steps : false,
+    defaultVariant: text ? tag.value.defaultVariant : null,
+  }
 }
 
 const type = computed(() => tag.value.type)
@@ -102,6 +119,45 @@ const image = computed({
   },
 })
 
+const card = computed({
+  get: () => tag.value.layout === 'CARD',
+  set: (value: boolean) => {
+    tag.value = {...tag.value, layout: value ? 'CARD' : null}
+  },
+})
+const accent = computed({
+  get: () => tag.value.accent ?? '',
+  set: (value: string) => {
+    tag.value = {...tag.value, accent: value.trim() ? value.trim() : null}
+  },
+})
+const accentPicker = computed({
+  get: () => /^#[0-9a-f]{6}$/i.test(accent.value) ? accent.value : '#5865f2',
+  set: (value: string) => {
+    accent.value = value
+  },
+})
+const images = field('images')
+const thumbnail = computed({
+  get: () => tag.value.thumbnail ?? '',
+  set: (value: string) => {
+    tag.value = {...tag.value, thumbnail: value.trim() || null}
+  },
+})
+const steps = computed({
+  get: () => tag.value.steps ?? false,
+  set: (value: boolean) => {
+    tag.value = {...tag.value, steps: value}
+  },
+})
+const defaultVariant = computed({
+  get: () => tag.value.defaultVariant ?? '',
+  set: (value: string) => {
+    tag.value = {...tag.value, defaultVariant: value || null}
+  },
+})
+const variants = computed(() => tag.value.type === 'TEXT' ? variantNames(tag.value.content) : [])
+
 const relatedOptions = computed(() => (props.tags ?? [])
     .filter(entry => !entry.deleted && entry.id !== tag.value.id)
     .map(entry => ({value: entry.id, label: entry.name === entry.id ? entry.id : `${entry.name} (${entry.id})`})))
@@ -112,25 +168,27 @@ const TYPES: Readonly<Record<TagType, string>> = {
   COMPONENTS: 'krile.tag.components',
 }
 
-function error(path: string): string | undefined {
-  return fieldMessage(t, props.errors, path)
-}
-
 const pages = ref<string[] | null>(null)
+const cards = ref<Cards | null>(null)
 let latestPreview = 0
 
 const refreshPreview = useDebounceFn(async (input: KrileTagInput) => {
   const request = ++latestPreview
   if (input.type !== 'TEXT') {
     pages.value = input.content.trim() ? [input.content] : null
+    cards.value = null
     return
   }
   if (!props.previewPath) return
   try {
-    const {data} = await client.post<KrileTagPreview>(props.previewPath, input)
-    if (request === latestPreview) pages.value = data.pages
+    const {data} = await client.post<KrileTagPreview>(props.previewPath, input, {params: {language: locale.value}})
+    if (request !== latestPreview) return
+    pages.value = data.pages
+    cards.value = data.cards
   } catch {
-    if (request === latestPreview) pages.value = null
+    if (request !== latestPreview) return
+    pages.value = null
+    cards.value = null
   }
 }, 400)
 
@@ -145,16 +203,40 @@ const {checked} = useTagCheck(() => (tag.value.type === 'TEXT' && props.previewP
         content: tag.value.content,
         enhanceMarkdown: tag.value.enhanceMarkdown ?? true,
         related: tag.value.related.length > 0,
+        ...(tag.value.type === 'TEXT'
+          ? {
+              image: tag.value.image,
+              layout: tag.value.layout,
+              accent: tag.value.accent,
+              images: tag.value.images,
+              thumbnail: tag.value.thumbnail,
+              steps: tag.value.steps,
+              defaultVariant: tag.value.defaultVariant,
+            }
+          : {}),
       })
 
 const shownPages = computed(() => {
   if (props.previewPath || tag.value.type !== 'TEXT') return pages.value
-  return checked.value?.pages.length ? checked.value.pages : null
+  const result = checked.value
+  return result?.pages.length && !Object.keys(result.errors).length ? result.pages : null
 })
 
-const contentError = computed(() => error('content') ?? (checked.value ? fieldMessage(t, checked.value.errors, 'content') : undefined))
+const shownCards = computed(() => props.previewPath ? cards.value : checked.value?.cards ?? null)
+
+/**
+ * The broken rules to mark: those of the last save, and those of the public check while it runs, which it does for
+ * every tag without a repository and for embed and components tags with one.
+ */
+const shownErrors = computed<FieldErrors>(() => ({...checked.value?.errors, ...props.errors}))
+
+function error(path: string): string | undefined {
+  return fieldMessage(t, shownErrors.value, path)
+}
+
+const contentError = computed(() => error('content'))
 const blockType = computed(() => tag.value.type === 'TEXT' ? null : tag.value.type)
-const contentDetail = computed(() => error('content') ? null : checked.value?.detail ?? null)
+const contentDetail = computed(() => props.errors.content ? null : checked.value?.detail ?? null)
 </script>
 
 <template>
@@ -197,9 +279,36 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
           <TextInput v-model="image" :disabled="disabled" autocomplete="url"/>
         </LabelledField>
         <ToggleSetting v-model="enhanceMarkdown" :label="t('krile.tag.enhanceMarkdown')" :hint="t('krile.tag.enhanceMarkdownHint')" :disabled="disabled"/>
-        <LabelledField :label="t('krile.tag.content')" :error="contentError">
+        <LabelledField :label="t('krile.tag.content')" :error="contentError" :help="t('krile.tag.contentHelp')">
           <DiscordMarkdownField v-model="content" :rows="12" :label="t('krile.tag.content')" :invalid="Boolean(contentError)" data-testid="krile-tag-content"/>
         </LabelledField>
+        <MutedText v-if="contentError && contentDetail" size="sm" data-testid="krile-tag-content-detail">{{ contentDetail }}</MutedText>
+        <fieldset :disabled="disabled" class="space-y-4 rounded-theme border border-(--border) p-4" data-testid="krile-tag-card">
+          <SectionLabel>{{ t('krile.tag.cardSection') }}</SectionLabel>
+          <ToggleSetting v-model="card" :label="t('krile.tag.card')" :hint="t('krile.tag.cardHint')" :disabled="disabled"/>
+          <LabelledField :label="t('krile.tag.accent')" hint :error="error('accent')">
+            <div class="flex items-center gap-2">
+              <ColorPickerInput v-model="accentPicker" class="h-9 w-12 shrink-0"/>
+              <TextInput v-model="accent" :disabled="disabled" :placeholder="t('krile.tag.accentPlaceholder')" autocomplete="off" data-testid="krile-tag-accent"/>
+            </div>
+          </LabelledField>
+          <LabelledField :label="t('krile.tag.images')" hint :help="t('krile.tag.imagesHelp')" :error="error('images')">
+            <KrileGalleryField v-model="images" :errors="shownErrors" :disabled="disabled"/>
+          </LabelledField>
+          <LabelledField :label="t('krile.tag.thumbnail')" hint :help="t('krile.tag.thumbnailHelp')" :error="error('thumbnail')">
+            <TextInput v-model="thumbnail" :disabled="disabled" autocomplete="url" data-testid="krile-tag-thumbnail"/>
+          </LabelledField>
+          <ToggleSetting v-model="steps" :label="t('krile.tag.steps')" :hint="t('krile.tag.stepsHint')" :disabled="disabled"/>
+          <p v-if="error('steps')" class="text-sm text-error" role="alert" data-testid="krile-tag-steps-error">{{ error('steps') }}</p>
+          <LabelledField v-if="variants.length || tag.defaultVariant" :label="t('krile.tag.defaultVariant')" :error="error('defaultVariant')">
+            <SelectInput v-model="defaultVariant" :disabled="disabled" data-testid="krile-tag-default-variant">
+              <option value="">{{ t('krile.tag.defaultVariantFirst') }}</option>
+              <option v-if="tag.defaultVariant && !variants.includes(tag.defaultVariant)" :value="tag.defaultVariant">{{ tag.defaultVariant }}</option>
+              <option v-for="variant in variants" :key="variant" :value="variant">{{ variant }}</option>
+            </SelectInput>
+          </LabelledField>
+          <MutedText v-if="variants.length" size="sm" data-testid="krile-tag-variants">{{ t('krile.tag.variantsFound', {names: variants.join(', ')}) }}</MutedText>
+        </fieldset>
       </template>
       <KrileTagContentEditor
           v-else-if="blockType"
@@ -220,8 +329,8 @@ const contentDetail = computed(() => error('content') ? null : checked.value?.de
         </label>
       </div>
       <template v-if="shownPages">
-        <MutedText v-if="type === 'TEXT'" size="sm">{{ t(pageCountKey(shownPages.length), {count: shownPages.length}) }}</MutedText>
-        <BrowseTagPreview :type="type" :pages="shownPages" :image="tag.image" :theme="previewTheme" with-buttons/>
+        <MutedText v-if="type === 'TEXT' && !shownCards?.variants.length" size="sm">{{ t(pageCountKey(shownPages.length), {count: shownPages.length}) }}</MutedText>
+        <BrowseTagPreview :type="type" :pages="shownPages" :image="tag.image" :cards="shownCards" :theme="previewTheme" with-buttons/>
       </template>
       <MutedText v-else data-testid="krile-tag-preview-pending">{{ t('krile.tag.previewPending') }}</MutedText>
     </section>

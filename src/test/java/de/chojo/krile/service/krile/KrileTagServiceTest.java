@@ -10,11 +10,15 @@ import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.data.access.TagRevisionData;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.access.TagRevisionData.Revision;
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.InvalidFields;
 import de.chojo.krile.service.Refusal;
@@ -22,10 +26,12 @@ import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.krile.KrileTagService.Editor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -344,5 +350,248 @@ class KrileTagServiceTest extends DatabaseTest {
         assertEquals("Name faq", heads.getFirst().name());
         assertEquals("TEXT", heads.getFirst().type());
         assertFalse(heads.getFirst().deleted());
+    }
+
+    private static KrileTagInput card(TagType type, @Nullable TagLayout layout, @Nullable String accent) {
+        return new KrileTagInput(
+                "card", "Card", List.of(), List.of(), type, null, true, List.of(), "Hello", layout, accent);
+    }
+
+    @Test
+    void aCardIsStoredWithItsAccentColour() {
+        service.create(repository, ALICE, card(TagType.TEXT, TagLayout.CARD, "#7F5AF0"));
+
+        CardMeta stored = stored("card").meta().tagMeta().card();
+        assertEquals(new CardMeta(TagLayout.CARD, 0x7f5af0), stored);
+        assertEquals("#7f5af0", service.get(repository, "card").tag().accent());
+    }
+
+    @Test
+    void anAccentColourAloneAsksForACard() {
+        service.create(repository, ALICE, card(TagType.TEXT, null, "#7f5af0"));
+
+        assertTrue(stored("card").meta().tagMeta().card().isCard());
+    }
+
+    @Test
+    void aCardNeedsAValidColourAndATextTag() {
+        assertEquals(
+                Map.of("accent", "invalid-format"),
+                fields(() -> service.create(repository, ALICE, card(TagType.TEXT, TagLayout.CARD, "purple"))));
+        assertEquals(
+                Map.of("accent", "needs-card"),
+                fields(() -> service.create(repository, ALICE, card(TagType.TEXT, TagLayout.PLAIN, "#7f5af0"))));
+        assertEquals(
+                "text-only",
+                fields(() -> service.create(repository, ALICE, card(TagType.EMBED, TagLayout.CARD, null)))
+                        .get("layout"));
+    }
+
+    @Test
+    void aPlainTagStaysWithoutLayout() {
+        service.create(repository, ALICE, card(TagType.TEXT, TagLayout.PLAIN, null));
+
+        assertEquals(CardMeta.PLAIN, stored("card").meta().tagMeta().card());
+        assertNull(service.get(repository, "card").tag().layout());
+    }
+
+    @Test
+    void aCardPageThatDoesNotFitIsTooLong() {
+        KrileTagInput card = new KrileTagInput(
+                "card",
+                "Card",
+                List.of(),
+                List.of(),
+                TagType.TEXT,
+                null,
+                false,
+                List.of(),
+                "x".repeat(4000),
+                TagLayout.CARD,
+                null);
+
+        assertEquals(Map.of("content", "too-long"), fields(() -> service.create(repository, ALICE, card)));
+    }
+
+    private static KrileTagInput gallery(
+            TagType type, @Nullable TagLayout layout, @Nullable String image, List<GalleryImage> images) {
+        return new KrileTagInput(
+                "card",
+                "Card",
+                List.of(),
+                List.of(),
+                type,
+                image,
+                true,
+                List.of(),
+                "Hello",
+                layout,
+                null,
+                images,
+                "https://example.com/logo.png");
+    }
+
+    private static final List<GalleryImage> IMAGES = List.of(
+            new GalleryImage("https://example.com/one.png", null),
+            new GalleryImage("https://example.com/two.png", "Two"));
+
+    @Test
+    void aGalleryAndAThumbnailAreStoredOnACard() {
+        service.create(repository, ALICE, gallery(TagType.TEXT, null, null, IMAGES));
+
+        assertEquals(
+                new CardMeta(TagLayout.CARD, null, IMAGES, "https://example.com/logo.png"),
+                stored("card").meta().tagMeta().card());
+        assertEquals(TagLayout.CARD, service.get(repository, "card").tag().layout());
+    }
+
+    @Test
+    void theSingleImageOfACardIsShownAsAGalleryOfOne() {
+        service.create(
+                repository, ALICE, gallery(TagType.TEXT, TagLayout.CARD, "https://example.com/one.png", List.of()));
+
+        assertEquals(
+                List.of(new GalleryImage("https://example.com/one.png", null)),
+                stored("card").meta().tagMeta().card().images());
+        assertNull(stored("card").meta().tagMeta().image());
+        assertEquals(
+                "https://example.com/one.png",
+                service.get(repository, "card").tag().image());
+    }
+
+    @Test
+    void aGalleryNeedsACardOnATextTagWithoutASingleImage() {
+        assertEquals(
+                Map.of("images", "needs-card", "thumbnail", "needs-card"),
+                fields(() -> service.create(repository, ALICE, gallery(TagType.TEXT, TagLayout.PLAIN, null, IMAGES))));
+        Map<String, String> embed =
+                fields(() -> service.create(repository, ALICE, gallery(TagType.EMBED, null, null, IMAGES)));
+        assertEquals("text-only", embed.get("images"));
+        assertEquals("text-only", embed.get("thumbnail"));
+        assertEquals(
+                Map.of("images", "not-with-image"),
+                fields(() -> service.create(
+                        repository, ALICE, gallery(TagType.TEXT, null, "https://example.com/a.png", IMAGES))));
+    }
+
+    @Test
+    void eachImageOfAGalleryIsChecked() {
+        List<GalleryImage> images = new ArrayList<>(
+                Collections.nCopies(GalleryImage.MAX_IMAGES, new GalleryImage("https://example.com/one.png", null)));
+        images.set(0, new GalleryImage("http://example.com/one.png", null));
+        images.set(1, new GalleryImage(" ", null));
+        images.set(2, new GalleryImage("https://example.com/one.png", "x".repeat(GalleryImage.MAX_DESCRIPTION + 1)));
+        images.add(new GalleryImage("https://example.com/one.png", null));
+
+        assertEquals(
+                Map.of(
+                        "images", "too-many",
+                        "images.0.url", "not-https",
+                        "images.1.url", "required",
+                        "images.2.description", "too-long"),
+                fields(() -> service.create(repository, ALICE, gallery(TagType.TEXT, null, null, images))));
+    }
+
+    private static KrileTagInput steps(TagType type, @Nullable TagLayout layout, String content) {
+        return new KrileTagInput(
+                "steps", "Steps", List.of(), List.of(), type, null, true, List.of(), content, layout, null, List.of(),
+                null, true, null);
+    }
+
+    @Test
+    void stepsAreStoredOnACard() {
+        service.create(repository, ALICE, steps(TagType.TEXT, null, "## One\nFirst\n<new_page>\n## Two\nSecond"));
+
+        assertEquals(
+                new CardMeta(TagLayout.CARD, null, List.of(), null, true),
+                stored("steps").meta().tagMeta().card());
+        assertEquals(Boolean.TRUE, service.get(repository, "steps").tag().steps());
+        assertEquals(TagLayout.CARD, service.get(repository, "steps").tag().layout());
+    }
+
+    @Test
+    void stepsNeedACardOnATextTagAndAtLeastTwoPages() {
+        assertEquals(
+                Map.of("content", "steps"),
+                fields(() -> service.create(repository, ALICE, steps(TagType.TEXT, null, "Only one page"))));
+        assertEquals(
+                Map.of("steps", "needs-card"),
+                fields(() ->
+                        service.create(repository, ALICE, steps(TagType.TEXT, TagLayout.PLAIN, "One<new_page>Two"))));
+        assertEquals(
+                "text-only",
+                fields(() -> service.create(repository, ALICE, steps(TagType.EMBED, null, "One<new_page>Two")))
+                        .get("steps"));
+    }
+
+    private static final String OS =
+            "Pick yours.\n<variant name=\"Windows\">\nRun the installer.\n</variant>\n<variant name=\"Linux\">\nRun the script.\n</variant>";
+
+    private static KrileTagInput variants(@Nullable TagLayout layout, boolean steps, @Nullable String shownFirst) {
+        return new KrileTagInput(
+                "os",
+                "OS",
+                List.of(),
+                List.of(),
+                TagType.TEXT,
+                null,
+                true,
+                List.of(),
+                OS,
+                layout,
+                null,
+                List.of(),
+                null,
+                steps,
+                shownFirst);
+    }
+
+    @Test
+    void variantsAreStoredOnACard() {
+        service.create(repository, ALICE, variants(null, false, "Linux"));
+
+        Tag tag = stored("os");
+        assertEquals(List.of("Pick yours."), tag.paged());
+        assertEquals(
+                List.of(new TagVariant("Windows", "Run the installer."), new TagVariant("Linux", "Run the script.")),
+                tag.variants());
+        assertEquals("Linux", tag.meta().tagMeta().card().defaultVariant());
+        assertEquals(OS, service.get(repository, "os").tag().content());
+        assertEquals("Linux", service.get(repository, "os").tag().defaultVariant());
+    }
+
+    @Test
+    void variantsNeedACardAndNameTheirDefault() {
+        assertEquals(
+                Map.of("defaultVariant", "unknown-variant"),
+                fields(() -> service.create(repository, ALICE, variants(null, false, "macOS"))));
+        assertEquals(
+                Map.of("content", "needs-card"),
+                fields(() -> service.create(repository, ALICE, variants(TagLayout.PLAIN, false, null))));
+        assertEquals(
+                "not-with-variants",
+                fields(() -> service.create(repository, ALICE, variants(null, true, null)))
+                        .get("steps"));
+        assertEquals(
+                Map.of("content", "variants"),
+                fields(() -> service.create(
+                        repository,
+                        ALICE,
+                        new KrileTagInput(
+                                "open",
+                                "Open",
+                                List.of(),
+                                List.of(),
+                                TagType.TEXT,
+                                null,
+                                true,
+                                List.of(),
+                                "<variant name=\"A\">\nOpen",
+                                null,
+                                null,
+                                List.of(),
+                                null,
+                                false,
+                                null))));
     }
 }

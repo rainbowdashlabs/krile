@@ -20,6 +20,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,7 +34,8 @@ class PreviewRoutesTest {
 
     @BeforeEach
     void setUp() {
-        server = ApiService.create(Set.of(new PreviewRoutes()), ctx -> {}).start("127.0.0.1", 0);
+        server = ApiService.create(Set.of(new PreviewRoutes(language -> (key, entries) -> key)), ctx -> {})
+                .start("127.0.0.1", 0);
     }
 
     @AfterEach
@@ -124,5 +126,69 @@ class PreviewRoutesTest {
                 "required",
                 preview(input("TEXT", " ")).get("errors").get("content").asString());
         assertEquals(400, send("{\"content\": \"Hi\"}").statusCode());
+    }
+
+    @Test
+    void aCardIsShownAsTheComponentsTheBotSends() throws IOException, InterruptedException {
+        JsonNode preview = preview(JSON.writeValueAsString(Map.of(
+                "type",
+                "TEXT",
+                "content",
+                "## One\nFirst<new_page>## Two\nSecond",
+                "steps",
+                true,
+                "accent",
+                "#7f5af0")));
+
+        JsonNode cards = preview.get("cards").get("cards");
+        assertEquals(2, cards.size());
+        JsonNode container = JSON.readTree(cards.get(1).asString()).get(0);
+        assertEquals(17, container.get("type").asInt());
+        assertEquals(0x7f5af0, container.get("accent_color").asInt());
+        assertTrue(cards.get(1).asString().contains("command-tag-step"));
+    }
+
+    @Test
+    void theVariantsOfACardAreShownOneByOne() throws IOException, InterruptedException {
+        String content = "Intro\n<variant name=\"A\">\nFirst\n</variant>\n<variant name=\"B\">\nSecond\n</variant>";
+        JsonNode cards = preview(
+                        JSON.writeValueAsString(Map.of("type", "TEXT", "content", content, "defaultVariant", "b")))
+                .get("cards");
+
+        assertEquals(2, cards.get("cards").size());
+        assertEquals("A", cards.get("variants").get(0).asString());
+        assertEquals(1, cards.get("firstVariant").asInt());
+        assertTrue(cards.get("cards").get(1).asString().contains("Intro\\n\\nSecond"));
+    }
+
+    @Test
+    void theFieldsOfACardAreCheckedAsASaveChecksThem() throws IOException, InterruptedException {
+        JsonNode errors = preview(JSON.writeValueAsString(Map.of(
+                        "type",
+                        "TEXT",
+                        "content",
+                        "Hi",
+                        "layout",
+                        "PLAIN",
+                        "accent",
+                        "#7f5af0",
+                        "defaultVariant",
+                        "A")))
+                .get("errors");
+
+        assertEquals("needs-card", errors.get("accent").asString());
+        assertEquals("unknown-variant", errors.get("defaultVariant").asString());
+        assertTrue(preview(input("TEXT", "Hi")).get("cards").get("cards").isEmpty());
+        JsonNode broken = preview(JSON.writeValueAsString(Map.of(
+                "type",
+                "TEXT",
+                "content",
+                "Hi",
+                "accent",
+                "#7f5af0",
+                "images",
+                List.of(Map.of("url", "http://example.com/a.png")))));
+        assertEquals("not-https", broken.get("errors").get("images.0.url").asString());
+        assertTrue(broken.get("cards").get("cards").isEmpty());
     }
 }

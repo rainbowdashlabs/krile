@@ -48,7 +48,7 @@ A list of categories of the tags this repository contains
 Who finds and imports your repository.
 
 - `public`: appears in the [discovery](https://docs.chojo.dev/krile/features/discovery), and every server can import
-  it. To appear there it also needs a name, a description and a language.
+  it. To appear there it also needs a description and a language.
 - `unlisted`: does not appear in the discovery. Every server can still import it through its identifier or URL.
 - `private`: does not appear in the discovery, and its web page shows only to its owners. Only a server where one of
   its owners is an administrator can import it; Krile refuses it for any other server as if it did not exist.
@@ -91,3 +91,10 @@ You may only set include or exclude
 
 This changes if files in subdirectories of [`directory`](https://docs.chojo.dev/krile/repositories/meta#directory) are processed.
 The default is `false`.
+
+### accent
+
+**type:** `text`
+
+The accent colour of every [card](https://docs.chojo.dev/krile/tags/card) of the repository that sets none of its own,
+written as `#rrggbb`.

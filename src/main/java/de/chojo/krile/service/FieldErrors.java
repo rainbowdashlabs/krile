@@ -35,6 +35,13 @@ public final class FieldErrors {
     public static final String INVALID_EMBED = "invalid-embed";
     public static final String INVALID_COMPONENTS = "invalid-components";
     public static final String IMMUTABLE = "immutable";
+    public static final String NEEDS_CARD = "needs-card";
+    public static final String TEXT_ONLY = "text-only";
+    public static final String NOT_WITH_IMAGE = "not-with-image";
+    public static final String STEPS = "steps";
+    public static final String VARIANTS = "variants";
+    public static final String NOT_WITH_VARIANTS = "not-with-variants";
+    public static final String UNKNOWN_VARIANT = "unknown-variant";
 
     private final Map<String, String> errors = new LinkedHashMap<>();
 
@@ -188,6 +195,15 @@ public final class FieldErrors {
      */
     public boolean isEmpty() {
         return errors.isEmpty();
+    }
+
+    /**
+     * The broken rules so far.
+     *
+     * @return the code of the broken rule of each field
+     */
+    public Map<String, String> all() {
+        return Map.copyOf(errors);
     }
 
     /**

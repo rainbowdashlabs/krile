@@ -28,6 +28,7 @@ public class DiscordLogin {
     @Overwrite(env = @Env("KRILE_OAUTH_SECRET"), prop = @Prop("krile.oauth.secret"), persist = false)
     private String clientSecret = "";
 
+    @Overwrite(env = @Env("KRILE_REDIRECT_URI"), prop = @Prop("krile.oauth.redirect"), persist = false)
     private String redirectUri = "";
 
     /**

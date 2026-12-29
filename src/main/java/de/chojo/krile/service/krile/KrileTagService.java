@@ -15,17 +15,22 @@ import de.chojo.krile.data.access.TagRevisionData.Revision;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.tags.Tag;
 import de.chojo.krile.data.dao.repository.tags.tag.TagRelated.RelatedTag;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.FieldErrors;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
 import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.TagContent;
+import de.chojo.krile.service.TagLook;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.FileEvent;
 import de.chojo.krile.tagimport.tag.entities.FileMeta;
 import de.chojo.krile.tagimport.tag.entities.RawAuthor;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
+import de.chojo.krile.tagimport.tag.parsing.VariantText;
+import de.chojo.krile.util.Texts;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -54,7 +59,7 @@ public class KrileTagService {
     public static final Pattern TAG_ID = Pattern.compile("[a-z0-9_-]{1,64}");
     public static final int MAX_NAME = 100;
     public static final int MAX_ENTRIES = 25;
-    public static final int MAX_IMAGE = 1000;
+    public static final int MAX_IMAGE = TagLook.MAX_IMAGE;
     public static final int MAX_PAGES = 25;
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -276,14 +281,32 @@ public class KrileTagService {
      *
      * @param repository the repository
      * @param input      the tag
-     * @return the pages of a text tag; empty for an embed or components tag
+     * @param texts      the texts in the reader's language, for the cards
+     * @return the pages of a text tag and its cards; empty for an embed or components tag
      * @throws de.chojo.krile.service.InvalidFields if a field breaks a rule
      */
-    public List<String> preview(Repository repository, KrileTagInput input) {
+    public Preview preview(Repository repository, KrileTagInput input, Texts texts) {
         KrileTagInput checked = check(repository, input).input();
-        if (checked.type() != TagType.TEXT) return List.of();
-        return TagContent.pages(checked.content(), !Boolean.FALSE.equals(checked.enhanceMarkdown()));
+        if (checked.type() != TagType.TEXT) return new Preview(List.of(), TagContent.Cards.NONE);
+        boolean enhanceMarkdown = !Boolean.FALSE.equals(checked.enhanceMarkdown());
+        CardMeta look = look(checked);
+        return new Preview(
+                TagContent.pages(checked.content(), enhanceMarkdown, look),
+                TagContent.cards(
+                        checked.content(),
+                        enhanceMarkdown,
+                        look,
+                        repository.identifier().toString(),
+                        texts));
     }
+
+    /**
+     * A checked tag as Discord would show it.
+     *
+     * @param pages the pages of its text, empty for an embed or components tag
+     * @param cards the cards of a text tag shown as a card, as Components V2 JSON
+     */
+    public record Preview(List<String> pages, TagContent.Cards cards) {}
 
     /**
      * Checks a tag as a save would, without saving it.
@@ -329,11 +352,50 @@ public class KrileTagService {
         List<String> related = related(input.related(), id, tags, errors);
         String content = input.content() == null ? "" : input.content();
         if (content.isBlank()) errors.add("content", FieldErrors.REQUIRED);
+        TagLook look = TagLook.check(
+                input.type(),
+                image,
+                content,
+                input.layout(),
+                input.accent(),
+                input.images(),
+                input.thumbnail(),
+                input.steps(),
+                input.defaultVariant(),
+                errors);
         KrileTagInput clean = new KrileTagInput(
-                id, name, aliases, categories, input.type(), image, input.enhanceMarkdown(), related, content);
+                id,
+                name,
+                aliases,
+                categories,
+                input.type(),
+                image,
+                input.enhanceMarkdown(),
+                related,
+                content,
+                look.layout(),
+                look.accent(),
+                look.images(),
+                look.thumbnail(),
+                look.steps(),
+                look.defaultVariant());
         if (!content.isBlank()) checkContent(clean, errors);
         errors.throwIfAny();
         return new Checked(clean, related.stream().map(tags::get).toList());
+    }
+
+    /**
+     * How a checked tag looks on Discord.
+     */
+    private static CardMeta look(KrileTagInput input) {
+        return new TagLook(
+                        input.layout(),
+                        input.accent(),
+                        input.images(),
+                        input.thumbnail(),
+                        Boolean.TRUE.equals(input.steps()),
+                        input.defaultVariant())
+                .card(input.type(), input.image(), input.content());
     }
 
     private static List<String> related(
@@ -364,7 +426,8 @@ public class KrileTagService {
                 input.type(),
                 input.content(),
                 !Boolean.FALSE.equals(input.enhanceMarkdown()),
-                !input.related().isEmpty());
+                !input.related().isEmpty(),
+                look(input));
         checked.errors().forEach(errors::add);
         if (input.type() == TagType.TEXT && checked.pages().size() > MAX_PAGES) {
             errors.add("content", FieldErrors.TOO_LONG);
@@ -372,7 +435,8 @@ public class KrileTagService {
     }
 
     private static RawTagMeta meta(KrileTagInput input) {
-        return RawTagMeta.create(
+        TagLayout layout = input.layout();
+        return RawTagMeta.of(
                 input.id(),
                 input.name(),
                 input.aliases(),
@@ -380,7 +444,14 @@ public class KrileTagService {
                 input.image(),
                 input.type(),
                 input.enhanceMarkdown(),
-                input.related());
+                input.related(),
+                layout == null ? null : layout.name(),
+                input.accent(),
+                input.images(),
+                input.thumbnail(),
+                Boolean.TRUE.equals(input.steps()),
+                input.type() == TagType.TEXT && VariantText.has(input.content()),
+                input.defaultVariant());
     }
 
     /**

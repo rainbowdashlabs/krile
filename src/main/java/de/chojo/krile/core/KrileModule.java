@@ -36,6 +36,7 @@ import de.chojo.krile.data.access.TagData;
 import de.chojo.krile.service.RepoUpdateService;
 import de.chojo.krile.service.TagCommandService;
 import de.chojo.krile.service.report.ReportService;
+import de.chojo.krile.util.LanguageTexts;
 import dev.goldmensch.fluava.Bundle;
 import dev.goldmensch.fluava.Fluava;
 import net.dv8tion.jda.api.sharding.ShardManager;
@@ -144,6 +145,18 @@ public class KrileModule extends AbstractModule {
     @Singleton
     public Bundle texts(Fluava fluava) {
         return fluava.loadBundle("default");
+    }
+
+    /**
+     * Provides the bot's texts by the language a web page asks for.
+     *
+     * @param texts the bot's texts
+     * @return the texts by language
+     */
+    @Provides
+    @Singleton
+    public LanguageTexts languageTexts(Bundle texts) {
+        return LanguageTexts.of(texts);
     }
 
     /**

@@ -23,6 +23,13 @@ const FIELD_RULE_TEXTS: Readonly<Record<string, string>> = {
     'invalid-embed': 'krile.field.invalidEmbed',
     'invalid-components': 'krile.field.invalidComponents',
     'immutable': 'krile.field.immutable',
+    'needs-card': 'krile.field.needsCard',
+    'not-with-image': 'krile.field.notWithImage',
+    'steps': 'krile.field.steps',
+    'variants': 'krile.field.variants',
+    'not-with-variants': 'krile.field.notWithVariants',
+    'unknown-variant': 'krile.field.unknownVariant',
+    'text-only': 'krile.field.textOnly',
     'meta-line': 'krile.field.metaLine',
 }
 
@@ -61,7 +68,8 @@ export function newSettings(): KrileRepositorySettings {
 export function newTag(): KrileTagInput {
     return {
         id: '', name: '', aliases: [], categories: [], type: 'TEXT', image: null, enhanceMarkdown: true, related: [],
-        content: '',
+        content: '', layout: null, accent: null, images: [], thumbnail: null, steps: false,
+        defaultVariant: null,
     }
 }
 
@@ -174,23 +182,32 @@ export function formFailure(
 const FIELD_LABELS: Readonly<Record<string, string>> = {
     image: 'krile.tag.image',
     enhanceMarkdown: 'krile.tag.enhanceMarkdown',
+    layout: 'krile.tag.layout',
+    accent: 'krile.tag.accent',
+    images: 'krile.tag.images',
+    thumbnail: 'krile.tag.thumbnail',
+    steps: 'krile.tag.steps',
+    defaultVariant: 'krile.tag.defaultVariant',
     owners: 'krile.owners.title',
 }
 
 /**
- * The text key of the label of a field a form may leave out, by the last part of its path that names a field.
+ * The text key of the label of a field a form may leave out, by the last part of its path that has a label, so a
+ * part of an entry such as `images.2.url` is named by its list.
  *
  * @param field the path of the field, such as `settings.owners.0`
  * @returns the text key, or null when the field has no label of its own
  */
 export function fieldLabelKey(field: string): string | null {
-    const name = field.split('.').filter(part => !/^\d+$/.test(part)).pop() ?? ''
-    return FIELD_LABELS[name] ?? null
+    const name = field.split('.').reverse().find(part => Object.hasOwn(FIELD_LABELS, part))
+    return name ? FIELD_LABELS[name] ?? null : null
 }
 
 const SETTINGS_FIELDS = ['name', 'description', 'visibility', 'language', 'categories', 'guild', 'invite']
 const TAG_FIELDS = ['id', 'name', 'aliases', 'categories', 'related', 'type', 'content']
-const TEXT_TAG_FIELDS = [...TAG_FIELDS, 'image', 'enhanceMarkdown']
+const TEXT_TAG_FIELDS = [
+    ...TAG_FIELDS, 'image', 'enhanceMarkdown', 'layout', 'accent', 'images', 'thumbnail', 'steps', 'defaultVariant',
+]
 
 function topField(path: string, prefix: string): string | null {
     if (!path.startsWith(prefix)) return null
@@ -237,6 +254,12 @@ export function tagText(tag: KrileTagInput): string {
         'type: ' + tag.type,
         'image: ' + (tag.image ?? '-'),
         'enhanceMarkdown: ' + String(tag.enhanceMarkdown ?? true),
+        'layout: ' + (tag.layout ?? '-'),
+        'accent: ' + (tag.accent ?? '-'),
+        'images: ' + list(tag.images.map(image => image.description ? `${image.url} (${image.description})` : image.url)),
+        'thumbnail: ' + (tag.thumbnail ?? '-'),
+        'steps: ' + String(tag.steps ?? false),
+        'defaultVariant: ' + (tag.defaultVariant ?? '-'),
         '',
         tag.content,
         '',

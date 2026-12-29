@@ -15,6 +15,7 @@ import de.chojo.krile.api.auth.Role;
 import de.chojo.krile.api.auth.Sessions;
 import de.chojo.krile.api.publicapi.BrowseRoutes;
 import de.chojo.krile.api.publicapi.OwnerDirectory;
+import de.chojo.krile.api.publicapi.PreviewRoutes;
 import de.chojo.krile.data.access.TagRevisionData.Head;
 import de.chojo.krile.data.access.TagRevisionData.Revision;
 import de.chojo.krile.data.dao.Repository;
@@ -22,6 +23,7 @@ import de.chojo.krile.data.dao.WebSession;
 import de.chojo.krile.service.OwnerService;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
+import de.chojo.krile.service.TagContent;
 import de.chojo.krile.service.krile.KrileExportService;
 import de.chojo.krile.service.krile.KrileRepositoryService;
 import de.chojo.krile.service.krile.KrileRepositorySettings;
@@ -30,6 +32,7 @@ import de.chojo.krile.service.krile.KrileTagService;
 import de.chojo.krile.service.krile.KrileTagService.Editor;
 import de.chojo.krile.service.krile.KrileTagState;
 import de.chojo.krile.service.krile.NewKrileRepository;
+import de.chojo.krile.util.LanguageTexts;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -83,6 +86,7 @@ public class KrileRoutes implements ApiRoutes {
     private final Editors editors;
     private final LookupBudget lookups;
     private final KrileExportService exports;
+    private final LanguageTexts texts;
 
     @Inject
     public KrileRoutes(
@@ -93,7 +97,8 @@ public class KrileRoutes implements ApiRoutes {
             KrileTagService tags,
             Editors editors,
             LookupBudget lookups,
-            KrileExportService exports) {
+            KrileExportService exports,
+            LanguageTexts texts) {
         this.sessions = sessions;
         this.owners = owners;
         this.directory = directory;
@@ -102,6 +107,7 @@ public class KrileRoutes implements ApiRoutes {
         this.editors = editors;
         this.lookups = lookups;
         this.exports = exports;
+        this.texts = texts;
     }
 
     @Override
@@ -338,6 +344,8 @@ public class KrileRoutes implements ApiRoutes {
             path = PREVIEW,
             methods = HttpMethod.POST,
             tags = {"Krile"},
+            queryParams = {@OpenApiParam(name = PreviewRoutes.LANGUAGE, description = "Language of the texts on a card")
+            },
             pathParams = {@OpenApiParam(name = AccessCheck.REPOSITORY_PARAM, type = Integer.class, required = true)},
             requestBody = @OpenApiRequestBody(content = @OpenApiContent(from = KrileTagInput.class), required = true),
             responses = {
@@ -347,7 +355,9 @@ public class KrileRoutes implements ApiRoutes {
             })
     private void preview(Context ctx) {
         Repository repository = managed(ctx);
-        ctx.json(new KrileTagPreview(tags.preview(repository, ApiBodies.read(ctx, KrileTagInput.class))));
+        KrileTagService.Preview preview = tags.preview(
+                repository, ApiBodies.read(ctx, KrileTagInput.class), texts.of(ctx.queryParam(PreviewRoutes.LANGUAGE)));
+        ctx.json(new KrileTagPreview(preview.pages(), preview.cards()));
     }
 
     @OpenApi(
@@ -456,9 +466,10 @@ public class KrileRoutes implements ApiRoutes {
     /**
      * A checked tag as Discord would show it.
      *
-     * @param pages the pages of its text, empty for an embed
+     * @param pages the pages of its text, empty for an embed or components tag
+     * @param cards the cards of a text tag shown as a card, as Components V2 JSON
      */
-    public record KrileTagPreview(List<String> pages) {}
+    public record KrileTagPreview(List<String> pages, TagContent.Cards cards) {}
 
     /**
      * A tag of a repository on Krile at its latest revision.

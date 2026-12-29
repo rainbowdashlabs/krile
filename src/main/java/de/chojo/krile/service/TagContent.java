@@ -6,14 +6,16 @@
 
 package de.chojo.krile.service;
 
-import de.chojo.krile.data.base.BaseTag;
+import de.chojo.krile.commands.tag.TagCard;
+import de.chojo.krile.data.base.TagVariant;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.entities.RawTagMeta;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
+import de.chojo.krile.tagimport.tag.parsing.EmbedContent;
+import de.chojo.krile.util.Texts;
 import net.dv8tion.jda.api.components.utils.ComponentSerializer;
-import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.data.DataArray;
 import net.dv8tion.jda.api.utils.data.DataObject;
 import org.jspecify.annotations.Nullable;
@@ -70,12 +72,13 @@ public final class TagContent {
      * @param content         its content
      * @param enhanceMarkdown whether the markdown of a text tag is enhanced
      * @param related         whether the tag shows a menu of related tags, which takes room of a components tag
+     * @param look            how a text tag looks; a card holds more on a page
      * @return the checked content
      */
-    public static Checked check(TagType type, String content, boolean enhanceMarkdown, boolean related) {
+    public static Checked check(TagType type, String content, boolean enhanceMarkdown, boolean related, CardMeta look) {
         if (content.isBlank()) return Checked.refused(FieldErrors.REQUIRED, null);
         return switch (type) {
-            case TEXT -> new Checked(pages(content, enhanceMarkdown), null, Map.of(), null);
+            case TEXT -> text(content, enhanceMarkdown, look);
             case EMBED -> embed(content);
             case COMPONENTS -> components(content, related);
         };
@@ -86,32 +89,116 @@ public final class TagContent {
      *
      * @param content         the markdown
      * @param enhanceMarkdown whether the markdown is enhanced
+     * @param look            how the tag looks
      * @return the pages Discord shows
      */
-    public static List<String> pages(String content, boolean enhanceMarkdown) {
-        return RawTag.splitText(
-                content,
-                RawTagMeta.create("preview", "preview", null, null, null, TagType.TEXT, enhanceMarkdown, null));
+    public static List<String> pages(String content, boolean enhanceMarkdown, CardMeta look) {
+        return RawTag.splitText(content, meta(enhanceMarkdown, look));
+    }
+
+    /**
+     * The cards a text tag shows, as Components V2 JSON, for a preview.
+     *
+     * @param cards        each card as the JSON of the list of top-level components: one per variant for a tag with
+     *                     variants, otherwise one per page
+     * @param variants     the names of the variants, empty for none
+     * @param firstVariant the position of the variant shown first
+     */
+    public record Cards(List<String> cards, List<String> variants, int firstVariant) {
+        /**
+         * No cards, for a plain tag or another type.
+         */
+        public static final Cards NONE = new Cards(List.of(), List.of(), 0);
+
+        public Cards {
+            cards = List.copyOf(cards);
+            variants = List.copyOf(variants);
+        }
+    }
+
+    /**
+     * The cards a text tag shows, built as the bot builds them.
+     *
+     * @param content         the markdown
+     * @param enhanceMarkdown whether the markdown is enhanced
+     * @param look            how the tag looks
+     * @param repository      the identifier of the repository, or blank for none
+     * @param texts           the texts in the reader's language
+     * @return the cards, or {@link Cards#NONE} for a plain tag
+     */
+    public static Cards cards(String content, boolean enhanceMarkdown, CardMeta look, String repository, Texts texts) {
+        if (!look.isCard()) return Cards.NONE;
+        RawTagMeta meta = meta(enhanceMarkdown, look);
+        return cards(RawTag.splitText(content, meta), RawTag.variants(content, meta), look, repository, texts);
+    }
+
+    /**
+     * The cards of a stored text tag, built as the bot builds them.
+     *
+     * @param pages      the pages as Discord shows them; for a tag with variants, its introduction
+     * @param variants   the variants as Discord shows them, empty for none
+     * @param look       how the tag looks
+     * @param repository the identifier of the repository, or blank for none
+     * @param texts      the texts in the reader's language
+     * @return the cards, or {@link Cards#NONE} for a plain tag
+     */
+    public static Cards cards(
+            List<String> pages, List<TagVariant> variants, CardMeta look, String repository, Texts texts) {
+        if (!look.isCard()) return Cards.NONE;
+        ComponentSerializer serializer = new ComponentSerializer();
+        List<String> cards = TagCard.views(pages, variants, look, repository, texts).stream()
+                .map(card -> DataArray.fromCollection(serializer.serializeAll(List.of(card)))
+                        .toString())
+                .toList();
+        return new Cards(
+                cards, variants.stream().map(TagVariant::name).toList(), RawTag.defaultVariant(variants, look));
+    }
+
+    private static RawTagMeta meta(boolean enhanceMarkdown, CardMeta look) {
+        return new RawTagMeta(
+                "preview", "preview", List.of(), List.of(), null, TagType.TEXT, enhanceMarkdown, List.of(), look);
+    }
+
+    private static Checked text(String content, boolean enhanceMarkdown, CardMeta look) {
+        List<String> pages = pages(content, enhanceMarkdown, look);
+        if (look.steps()) {
+            try {
+                RawTag.checkSteps(content, meta(enhanceMarkdown, look));
+            } catch (IllegalArgumentException e) {
+                return Checked.refused(FieldErrors.STEPS, e.getMessage());
+            }
+        }
+        try {
+            RawTag.checkVariants(content);
+        } catch (IllegalArgumentException e) {
+            return Checked.refused(FieldErrors.VARIANTS, e.getMessage());
+        }
+        if (look.isCard()) {
+            try {
+                TagCard.check(pages, RawTag.variants(content, meta(enhanceMarkdown, look)), look);
+            } catch (IllegalArgumentException e) {
+                return Checked.refused(FieldErrors.TOO_LONG, e.getMessage());
+            }
+        }
+        return new Checked(pages, null, Map.of(), null);
     }
 
     private static Checked embed(String content) {
-        List<MessageEmbed> embeds;
-        String text;
+        EmbedContent.Embeds embeds;
         try {
-            embeds = BaseTag.parseEmbeds(content);
-            text = BaseTag.embedContent(content);
-        } catch (RuntimeException e) {
-            return Checked.refused(FieldErrors.INVALID_EMBED, e.getMessage());
-        }
-        if (embeds.size() > Message.MAX_EMBED_COUNT) return Checked.refused(FieldErrors.TOO_MANY, null);
-        if (embeds.stream().mapToInt(MessageEmbed::getLength).sum() > MessageEmbed.EMBED_MAX_LENGTH_BOT
-                || text.length() > Message.MAX_CONTENT_LENGTH) {
-            return Checked.refused(FieldErrors.TOO_LONG, null);
+            embeds = EmbedContent.parse(content);
+        } catch (EmbedContent.InvalidEmbeds e) {
+            String code = switch (e.problem()) {
+                case INVALID -> FieldErrors.INVALID_EMBED;
+                case TOO_MANY -> FieldErrors.TOO_MANY;
+                case TOO_LONG -> FieldErrors.TOO_LONG;
+            };
+            return Checked.refused(code, e.problem() == EmbedContent.Problem.INVALID ? e.getMessage() : null);
         }
         DataArray data = DataArray.empty();
-        embeds.forEach(embed -> data.add(embed.toData()));
+        embeds.embeds().forEach(embed -> data.add(embed.toData()));
         DataObject message = DataObject.empty().put("embeds", data);
-        if (!text.isEmpty()) message.put("content", text);
+        if (!embeds.text().isEmpty()) message.put("content", embeds.text());
         return new Checked(List.of(), message.toString(), Map.of(), null);
     }
 

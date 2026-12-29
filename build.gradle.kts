@@ -128,6 +128,8 @@ tasks {
         jvmArgs("-javaagent:${mockitoAgent.asPath}")
         environment.remove("KRILE_TOKEN")
         environment.remove("KRILE_OAUTH_SECRET")
+        environment.remove("KRILE_URL")
+        environment.remove("KRILE_REDIRECT_URI")
         testLogging {
             events("passed", "skipped", "failed")
         }

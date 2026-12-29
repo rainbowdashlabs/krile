@@ -40,6 +40,8 @@ class EnvironmentSecretsTest {
     void clear() {
         System.clearProperty("krile.token");
         System.clearProperty("krile.oauth.secret");
+        System.clearProperty("krile.url");
+        System.clearProperty("krile.oauth.redirect");
     }
 
     @Test
@@ -94,5 +96,19 @@ class EnvironmentSecretsTest {
         ConfigFile config = read(base, CONFIG.replace("clientSecret: file-secret", "clientSecret: \"\""));
 
         assertTrue(config.api().discord().enabled("123"));
+    }
+
+    @Test
+    void theAddressAndRedirectCanBeReplaced(@TempDir Path base) throws IOException {
+        System.setProperty("krile.url", "https://demo.trycloudflare.com/");
+        System.setProperty("krile.oauth.redirect", "https://demo.trycloudflare.com/api/v1/auth/discord/callback");
+
+        ConfigFile config = read(base, CONFIG);
+
+        assertEquals("https://demo.trycloudflare.com", config.api().url());
+        assertEquals(
+                "https://demo.trycloudflare.com/api/v1/auth/discord/callback",
+                config.api().discord().redirectUri());
+        assertFalse(Files.readString(base.resolve("config.yml")).contains("trycloudflare"));
     }
 }

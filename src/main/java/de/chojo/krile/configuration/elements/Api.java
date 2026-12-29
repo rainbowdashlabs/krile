@@ -6,6 +6,10 @@
 
 package de.chojo.krile.configuration.elements;
 
+import dev.chojo.ocular.override.Env;
+import dev.chojo.ocular.override.Overwrite;
+import dev.chojo.ocular.override.Prop;
+
 /**
  * The web API: the backend of the web interface, and the endpoint that lets repositories ask for an update, for example
  * from a CI workflow after a push.
@@ -17,7 +21,10 @@ public class Api {
     private boolean enabled = false;
     private String host = "0.0.0.0";
     private int port = 8080;
+
+    @Overwrite(env = @Env("KRILE_URL"), prop = @Prop("krile.url"), persist = false)
     private String url = "";
+
     private DiscordLogin discord = new DiscordLogin();
     private WebTheme theme = new WebTheme();
 

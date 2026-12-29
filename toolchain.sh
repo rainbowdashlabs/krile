@@ -59,6 +59,25 @@ dev_up() {
     fi
 }
 
+# Starts the dev stack behind a Cloudflare quick tunnel and prints the address and the Discord redirect.
+tunnel_up() {
+    dev_compose --profile tunnel up -d --force-recreate tunnel
+    local url="" waited=0
+    while [ -z "$url" ] && [ "$waited" -lt 60 ]; do
+        sleep 2
+        waited=$((waited + 2))
+        url=$(docker logs krile_dev_tunnel 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -n 1 || true)
+    done
+    if [ -z "$url" ]; then
+        echo "The tunnel shows no address after 60 seconds; see docker logs krile_dev_tunnel." >&2
+        exit 1
+    fi
+    export KRILE_URL="$url" KRILE_REDIRECT_URI="$url/api/v1/auth/discord/callback"
+    dev_up --profile full up -d --build "$@"
+    echo "The web interface is at $KRILE_URL."
+    echo "Add $KRILE_REDIRECT_URI as a redirect of the Discord application (OAuth2) before logging in."
+}
+
 usage() {
     cat <<'EOF'
 Usage: ./toolchain.sh <command> [args...]
@@ -118,6 +137,8 @@ Docker
   docker-app            Start database, backend and frontend from the working tree, detached, with
                         demo data; the frontend takes port 3000, the API 8080. Fills
                         docker/config/config.yml from its example on the first start
+  docker-app-tunnel     Like docker-app, reachable through a Cloudflare quick tunnel at a new
+                        trycloudflare.com address each start; shows the redirect to register
   docker-app-down       Stop the stack; the data survives, add -v to throw it away
   docker-app-restart    Restart the containers, which is how a backend change is picked up;
                         arguments name the services, e.g. `docker-app-restart krile`
@@ -217,7 +238,8 @@ case "$cmd" in
     docker-storage)      dev_compose --profile storage up -d "$@" ;;
     docker-storage-down) dev_compose --profile storage down "$@" ;;
     docker-app)          dev_up --profile full up -d --build "$@" ;;
-    docker-app-down)     dev_compose --profile full down "$@" ;;
+    docker-app-tunnel)   tunnel_up "$@" ;;
+    docker-app-down)     dev_compose --profile full --profile tunnel down "$@" ;;
     docker-app-restart)  dev_compose --profile full restart "$@" ;;
     docker-app-logs)     dev_compose --profile full logs -f "$@" ;;
     dev-reset)

@@ -1038,6 +1038,12 @@
             "type" : "integer",
             "format" : "int32"
           }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "required" : true,
@@ -1570,6 +1576,13 @@
             }
           }
         },
+        "parameters" : [ {
+          "name" : "language",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "required" : true,
           "content" : {
@@ -1739,6 +1752,12 @@
           "name" : "identifier",
           "in" : "query",
           "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
           "schema" : {
             "type" : "string"
           }
@@ -1947,6 +1966,12 @@
           "name" : "tag",
           "in" : "query",
           "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
           "schema" : {
             "type" : "string"
           }
@@ -2215,6 +2240,28 @@
         },
         "required" : [ "code" ]
       },
+      "Cards" : {
+        "type" : "object",
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "firstVariant" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "cards", "variants", "firstVariant" ]
+      },
       "Channel" : {
         "type" : "object",
         "properties" : {
@@ -2283,6 +2330,18 @@
           }
         },
         "required" : [ "docs", "invite", "support", "privacy", "tos" ]
+      },
+      "GalleryImage" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "url", "description" ]
       },
       "GuildDetail" : {
         "type" : "object",
@@ -2519,9 +2578,34 @@
           },
           "content" : {
             "type" : "string"
+          },
+          "layout" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TagLayout"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accent" : {
+            "type" : [ "string", "null" ]
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GalleryImage"
+            }
+          },
+          "thumbnail" : {
+            "type" : [ "string", "null" ]
+          },
+          "steps" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "defaultVariant" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content" ]
+        "required" : [ "id", "name", "aliases", "categories", "type", "image", "enhanceMarkdown", "related", "content", "layout", "accent", "images", "thumbnail", "steps", "defaultVariant" ]
       },
       "KrileTagPreview" : {
         "type" : "object",
@@ -2531,9 +2615,12 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "cards" : {
+            "$ref" : "#/components/schemas/Cards"
           }
         },
-        "required" : [ "pages" ]
+        "required" : [ "pages", "cards" ]
       },
       "KrileTagRevision" : {
         "type" : "object",
@@ -3063,6 +3150,40 @@
           "image" : {
             "type" : [ "string", "null" ]
           },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GalleryImage"
+            }
+          },
+          "thumbnail" : {
+            "type" : [ "string", "null" ]
+          },
+          "layout" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TagLayout"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accent" : {
+            "type" : [ "string", "null" ]
+          },
+          "steps" : {
+            "type" : "boolean"
+          },
+          "defaultVariant" : {
+            "type" : [ "string", "null" ]
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TagVariant"
+            }
+          },
+          "cards" : {
+            "$ref" : "#/components/schemas/Cards"
+          },
           "aliases" : {
             "type" : "array",
             "items" : {
@@ -3095,7 +3216,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "proposable", "type", "pages", "image", "aliases", "categories", "authors", "related", "views", "link" ]
+        "required" : [ "tagId", "tag", "identifier", "repositoryName", "listed", "proposable", "type", "pages", "image", "images", "thumbnail", "layout", "accent", "steps", "defaultVariant", "variants", "cards", "aliases", "categories", "authors", "related", "views", "link" ]
       },
       "TagEntry" : {
         "type" : "object",
@@ -3138,6 +3259,10 @@
           }
         },
         "required" : [ "id", "tagId", "tag", "repositoryId", "identifier", "repositoryName", "aliases", "categories", "views" ]
+      },
+      "TagLayout" : {
+        "type" : "string",
+        "enum" : [ "PLAIN", "CARD" ]
       },
       "TagPage" : {
         "type" : "object",
@@ -3183,9 +3308,12 @@
           },
           "detail" : {
             "type" : [ "string", "null" ]
+          },
+          "cards" : {
+            "$ref" : "#/components/schemas/Cards"
           }
         },
-        "required" : [ "pages", "message", "errors", "detail" ]
+        "required" : [ "pages", "message", "errors", "detail", "cards" ]
       },
       "TagPreviewInput" : {
         "type" : "object",
@@ -3205,12 +3333,52 @@
           },
           "related" : {
             "type" : [ "boolean", "null" ]
+          },
+          "image" : {
+            "type" : [ "string", "null" ]
+          },
+          "layout" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TagLayout"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "accent" : {
+            "type" : [ "string", "null" ]
+          },
+          "images" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/GalleryImage"
+            }
+          },
+          "thumbnail" : {
+            "type" : [ "string", "null" ]
+          },
+          "steps" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "defaultVariant" : {
+            "type" : [ "string", "null" ]
           }
         }
       },
       "TagType" : {
         "type" : "string",
         "enum" : [ "TEXT", "EMBED", "COMPONENTS" ]
+      },
+      "TagVariant" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "content" ]
       },
       "Theme" : {
         "type" : "object",

@@ -66,6 +66,66 @@
                         "type": "string"
                     }
                 },
+                "layout": {
+                    "type": "string",
+                    "enum": ["card", "plain"],
+                    "description": "Show a text tag as a card. An accent, images, a thumbnail, steps and variants make a card on their own."
+                },
+                "accent": {
+                    "type": "string",
+                    "pattern": "^#?[0-9a-fA-F]{6}$",
+                    "description": "The accent colour of a card as #rrggbb."
+                },
+                "images": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "description": "The gallery of a card, shown below the text on the first page. At most 10 https addresses.",
+                    "items": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "uri",
+                                "pattern": "^https://",
+                                "maxLength": 1000
+                            },
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["url"],
+                                "properties": {
+                                    "url": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "pattern": "^https://",
+                                        "maxLength": 1000
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "maxLength": 1024,
+                                        "description": "The text read out in place of the image."
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                "thumbnail": {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https://",
+                    "maxLength": 1000,
+                    "description": "An https address of an image shown beside the text of a card, on every page."
+                },
+                "steps": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Make the pages of a card the steps of a tutorial. Needs at least two pages split by <new_page>."
+                },
+                "default": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "The name of the variant a variant tag shows first."
+                },
                 "$schema": {
                     "type": "string",
                     "description": ""

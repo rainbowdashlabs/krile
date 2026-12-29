@@ -209,3 +209,18 @@ export type TagPreviewInput = components['schemas']['TagPreviewInput']
  * A tag's content as Krile sends it, with the rules it breaks.
  */
 export type TagPreview = components['schemas']['TagPreview']
+
+/**
+ * One image of the gallery of a card.
+ */
+export type GalleryImage = components['schemas']['GalleryImage']
+
+/**
+ * The cards of a text tag shown as a card, as Components V2 JSON, with its variants.
+ */
+export type Cards = components['schemas']['Cards']
+
+/**
+ * One variant of a tag, below its introduction.
+ */
+export type TagVariant = components['schemas']['TagVariant']

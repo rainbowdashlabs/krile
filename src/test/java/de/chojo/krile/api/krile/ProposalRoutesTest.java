@@ -87,7 +87,8 @@ class ProposalRoutesTest extends DatabaseTest {
                 directory,
                 data().repositories(),
                 new ProposalService(new ProposalData(), tags, mock(ReportService.class), configuration),
-                new Editors(directory, data().authors()));
+                new Editors(directory, data().authors()),
+                language -> (key, entries) -> key);
         AccessCheck check = new AccessCheck(sessions, mock(GuildAccess.class), owners, configuration);
         server = ApiService.create(Set.of(routes), check::check).start("127.0.0.1", 0);
         repositoryId = insertKrileRepository("krile", "docs");
@@ -151,6 +152,19 @@ class ProposalRoutesTest extends DatabaseTest {
         assertEquals(
                 404, send("POST", proposalsOf("krile:krile/unknown"), NEW_TAG).statusCode());
         assertEquals(404, send("POST", ProposalRoutes.PROPOSALS, NEW_TAG).statusCode());
+    }
+
+    @Test
+    void aProposedCardIsPreviewedAsItsCards() throws IOException, InterruptedException {
+        String card = """
+                {"id": "card", "name": "Card", "type": "TEXT", "accent": "#7f5af0", "content": "Hi"}""";
+        String path =
+                ProposalRoutes.PREVIEW + "?identifier=" + URLEncoder.encode("krile:krile/docs", StandardCharsets.UTF_8);
+
+        HttpResponse<String> preview = send("POST", path, card);
+
+        assertEquals(200, preview.statusCode(), preview.body());
+        assertEquals(1, JSON.readTree(preview.body()).get("cards").get("cards").size());
     }
 
     @Test

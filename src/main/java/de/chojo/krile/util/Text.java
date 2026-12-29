@@ -38,17 +38,28 @@ public class Text {
         return compressChunks(lines, maxLength, "\n").stream().toList();
     }
 
+    /**
+     * Joins chunks with a delimiter into as few parts as possible, none of them longer than {@code maxLength}
+     * counting the delimiters between the chunks. A single chunk longer than that stays a part of its own.
+     *
+     * @param chunks    the chunks in order
+     * @param maxLength the longest a part may be
+     * @param delimiter what joins two chunks
+     * @return the parts
+     */
     public static List<String> compressChunks(List<String> chunks, int maxLength, String delimiter) {
         List<String> join = new LinkedList<>();
         List<String> split = new ArrayList<>();
         int length = 0;
         for (String chunk : chunks) {
-            if (length + chunk.length() > maxLength) {
+            int added = join.isEmpty() ? chunk.length() : delimiter.length() + chunk.length();
+            if (!join.isEmpty() && length + added > maxLength) {
                 split.add(String.join(delimiter, join));
                 join.clear();
                 length = 0;
+                added = chunk.length();
             }
-            length += chunk.length();
+            length += added;
             join.add(chunk);
         }
         split.add(String.join(delimiter, join));

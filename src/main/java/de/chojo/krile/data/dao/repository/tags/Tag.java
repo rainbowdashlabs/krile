@@ -9,6 +9,7 @@ package de.chojo.krile.data.dao.repository.tags;
 import de.chojo.krile.data.access.AuthorData;
 import de.chojo.krile.data.access.CategoryData;
 import de.chojo.krile.data.base.BaseTag;
+import de.chojo.krile.data.base.TagVariant;
 import de.chojo.krile.data.dao.Author;
 import de.chojo.krile.data.dao.Category;
 import de.chojo.krile.data.dao.Identifier;
@@ -16,6 +17,7 @@ import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Source;
 import de.chojo.krile.data.dao.repository.tags.tag.Meta;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.FileMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.util.Texts;
 import de.chojo.sadu.mapper.wrapper.Row;
@@ -24,6 +26,7 @@ import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.utils.TimeFormat;
 import org.intellij.lang.annotations.Language;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.net.URLEncoder;
@@ -44,6 +47,7 @@ public final class Tag extends BaseTag<Meta> {
     private final String tagId;
     private final Repository repository;
     private String tag;
+    private @Nullable List<TagVariant> variants;
 
     public Tag(
             int id,
@@ -149,6 +153,41 @@ public final class Tag extends BaseTag<Meta> {
         this.text = text;
         this.tag = raw.meta().tag();
         meta.update(raw);
+        updateVariants(raw.meta().type() == TagType.TEXT ? raw.variants() : List.of());
+    }
+
+    private void updateVariants(List<TagVariant> variants) {
+        query("DELETE FROM tag_variant WHERE tag_id = ?")
+                .single(call().bind(id()))
+                .delete();
+        this.variants = variants;
+        if (variants.isEmpty()) return;
+        @Language("postgresql")
+        var insert = """
+                INSERT INTO tag_variant(tag_id, position, name, content)
+                SELECT ?, variant.position - 1, variant.name, variant.content
+                FROM unnest(?::TEXT[], ?::TEXT[]) WITH ORDINALITY AS variant(name, content, position)""";
+        query(insert)
+                .single(call().bind(id())
+                        .bind(variants.stream().map(TagVariant::name).toList(), PostgreSqlTypes.TEXT)
+                        .bind(variants.stream().map(TagVariant::content).toList(), PostgreSqlTypes.TEXT))
+                .insert();
+    }
+
+    /**
+     * The variants of the tag, loaded once.
+     *
+     * @return the variants in their order, empty for a tag without variants
+     */
+    @Override
+    public List<TagVariant> variants() {
+        if (variants == null) {
+            variants = query("SELECT name, content FROM tag_variant WHERE tag_id = ? ORDER BY position")
+                    .single(call().bind(id()))
+                    .map(row -> new TagVariant(row.getString("name"), row.getString("content")))
+                    .all();
+        }
+        return variants;
     }
 
     /**

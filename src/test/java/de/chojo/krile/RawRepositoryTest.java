@@ -6,6 +6,7 @@
 
 package de.chojo.krile;
 
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.repo.RawRepository;
@@ -74,7 +75,8 @@ class RawRepositoryTest {
                 oldConf.owners(),
                 oldConf.guild(),
                 oldConf.invite(),
-                oldConf.docs());
+                oldConf.docs(),
+                oldConf.accent() == null ? null : CardMeta.hex(oldConf.accent()));
         configuration.setAccessible(true);
         configuration.set(sub, newConf);
         List<RawTag> tags = sub.tags();

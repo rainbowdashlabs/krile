@@ -10,6 +10,9 @@ import de.chojo.krile.data.DatabaseTest;
 import de.chojo.krile.data.access.TagRevisionData;
 import de.chojo.krile.data.dao.Repository;
 import de.chojo.krile.data.dao.repository.Visibility;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.CardMeta;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.GalleryImage;
+import de.chojo.krile.data.dao.repository.tags.tag.meta.TagLayout;
 import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.service.Refusal;
 import de.chojo.krile.service.RefusalCode;
@@ -111,6 +114,15 @@ class KrileExportServiceTest extends DatabaseTest {
         assertNull(config.guild());
     }
 
+    private static final String OS_CONTENT = """
+            Pick yours.
+            <variant name="Windows">
+            Run the installer.
+            </variant>
+            <variant name="Linux">
+            Run the script.
+            </variant>""";
+
     @Test
     void theImportReadsEveryTagBackAndSkipsDeletedOnes() throws Exception {
         tags.create(
@@ -134,13 +146,53 @@ class KrileExportServiceTest extends DatabaseTest {
         tags.create(
                 repository,
                 OWNER,
+                new KrileTagInput(
+                        "card",
+                        "Card",
+                        List.of(),
+                        List.of(),
+                        TagType.TEXT,
+                        null,
+                        true,
+                        List.of(),
+                        "A card\n<new_page>\nIts second step",
+                        TagLayout.CARD,
+                        "#7f5af0",
+                        List.of(
+                                new GalleryImage("https://example.com/one.png", null),
+                                new GalleryImage("https://example.com/two.png", "Two")),
+                        "https://example.com/logo.png",
+                        true,
+                        null));
+        tags.create(
+                repository,
+                OWNER,
+                new KrileTagInput(
+                        "os",
+                        "OS",
+                        List.of(),
+                        List.of(),
+                        TagType.TEXT,
+                        null,
+                        true,
+                        List.of(),
+                        OS_CONTENT,
+                        null,
+                        null,
+                        List.of(),
+                        null,
+                        false,
+                        "Linux"));
+        tags.create(
+                repository,
+                OWNER,
                 new KrileTagInput("old", "Old", List.of(), List.of(), TagType.TEXT, null, true, List.of(), "Gone"));
         tags.delete(repository, OWNER, "old");
 
         Map<String, String> files = unzip(exports.export(repository));
 
         assertEquals(
-                List.of("krile.yml", "tags/install.md", "tags/setup.md"),
+                List.of("krile.yml", "tags/card.md", "tags/install.md", "tags/os.md", "tags/setup.md"),
                 files.keySet().stream().sorted().toList());
         RepoConfig config = IMPORT.readValue(files.get("krile.yml"), RepoConfig.class);
         assertEquals("Docs", config.name());
@@ -158,6 +210,21 @@ class KrileExportServiceTest extends DatabaseTest {
         assertEquals("# Install\n\nRun it.\n<new_page>\nThen more.", file.content());
         assertTrue(RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/setup.md")), "setup", "setup")
                 .enhanceMarkdown());
+        assertEquals(
+                new CardMeta(
+                        TagLayout.CARD,
+                        0x7f5af0,
+                        List.of(
+                                new GalleryImage("https://example.com/one.png", null),
+                                new GalleryImage("https://example.com/two.png", "Two")),
+                        "https://example.com/logo.png",
+                        true),
+                RawTagMeta.parse(TagParser.parseTagFile(files.get("tags/card.md")), "card", "card")
+                        .card());
+        assertEquals(CardMeta.PLAIN, meta.card());
+        TagFile os = TagParser.parseTagFile(files.get("tags/os.md"));
+        assertEquals(OS_CONTENT, os.content());
+        assertEquals("Linux", RawTagMeta.parse(os, "os", "os").card().defaultVariant());
     }
 
     @Test

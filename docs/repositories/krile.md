@@ -46,8 +46,12 @@ The tag list of the editor shows every tag, deleted ones included, and has a sea
 - **Related tags:** up to 25 tags of the same repository, offered in a menu below the tag.
 - **Content:** the text of the tag, up to 25 pages. `<new_page>` starts a new [page](../tags/paginated.md).
   An embed or components tag is written as blocks, or as JSON in the **JSON** view of the same editor.
+- **Card:** a text tag can be a [card](../tags/card.md) with an accent colour, a gallery, a thumbnail and
+  [steps](../tags/steps.md). [Variants](../tags/variants.md) are written in the content with their markers; the form
+  lists the variants it finds, to pick the one shown first.
 
 The preview next to the form shows the tag as Discord would, with Krile's buttons below a components tag.
+A card shows as the bot builds it, with its pages or steps to switch between, or its variants to pick from.
 **Dark Discord** on the preview switches between Discord's light and dark look.
 Each save adds a revision.
 If someone else saved the tag after you opened it, saving is refused and the form offers to load their version.

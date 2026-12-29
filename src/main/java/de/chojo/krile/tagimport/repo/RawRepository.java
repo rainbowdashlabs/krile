@@ -6,15 +6,16 @@
 
 package de.chojo.krile.tagimport.repo;
 
+import de.chojo.krile.commands.tag.TagCard;
 import de.chojo.krile.configuration.Configuration;
 import de.chojo.krile.configuration.elements.RepositoryLocation;
 import de.chojo.krile.data.dao.Identifier;
-import de.chojo.krile.data.dao.repository.tags.tag.meta.TagType;
 import de.chojo.krile.tagimport.exception.ImportException;
 import de.chojo.krile.tagimport.exception.ParsingException;
 import de.chojo.krile.tagimport.tag.RawTag;
 import de.chojo.krile.tagimport.tag.parsing.ComponentsContent;
 import de.chojo.krile.tagimport.tag.parsing.DocTagParser;
+import de.chojo.krile.tagimport.tag.parsing.EmbedContent;
 import de.chojo.krile.tagimport.tag.parsing.TagParser;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
@@ -172,17 +173,20 @@ public class RawRepository {
         Map<String, String> ids = new HashMap<>();
         Map<String, String> names = new HashMap<>();
         List<RawTag> tags = new ArrayList<>();
-        for (RawTag tag : fileTags()) {
+        Integer accent = configuration().accent();
+        for (RawTag file : fileTags()) {
+            RawTag tag = file.withDefaultAccent(accent);
             String location = tag.fileMeta().fileName();
             checkContent(tag, location);
             claim(ids, names, tag, location);
             tags.add(tag);
         }
         for (DocTagParser.DocTag docTag : docTags()) {
-            String location = "%s:%d".formatted(docTag.tag().fileMeta().fileName(), docTag.line());
-            checkContent(docTag.tag(), location);
-            claim(ids, names, docTag.tag(), location);
-            tags.add(docTag.tag());
+            RawTag tag = docTag.tag().withDefaultAccent(accent);
+            String location = "%s:%d".formatted(tag.fileMeta().fileName(), docTag.line());
+            checkContent(tag, location);
+            claim(ids, names, tag, location);
+            tags.add(tag);
         }
         return tags;
     }
@@ -195,11 +199,25 @@ public class RawRepository {
      * @param location the file of the tag, with the line for a tag in documentation
      * @throws ParsingException if the content breaks a rule
      */
-    static void checkContent(RawTag tag, String location) throws ParsingException {
-        if (tag.meta().type() != TagType.COMPONENTS) return;
+    public static void checkContent(RawTag tag, String location) throws ParsingException {
         try {
-            ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
-        } catch (ComponentsContent.InvalidComponents e) {
+            switch (tag.meta().type()) {
+                case COMPONENTS ->
+                    ComponentsContent.parse(tag.text(), !tag.meta().related().isEmpty());
+                case EMBED -> EmbedContent.parse(tag.text());
+                case TEXT -> {
+                    if (tag.meta().card().steps()) RawTag.checkSteps(tag.text(), tag.meta());
+                    RawTag.checkVariants(tag.text());
+                    if (!RawTag.knowsDefaultVariant(tag.text(), tag.meta())) {
+                        throw new IllegalArgumentException("default is no variant of the tag: "
+                                + tag.meta().card().defaultVariant());
+                    }
+                    if (tag.meta().card().isCard())
+                        TagCard.check(
+                                tag.splitText(), tag.variants(), tag.meta().card());
+                }
+            }
+        } catch (ComponentsContent.InvalidComponents | EmbedContent.InvalidEmbeds | IllegalArgumentException e) {
             throw new ParsingException("%s: %s".formatted(location, e.getMessage()), e);
         }
     }

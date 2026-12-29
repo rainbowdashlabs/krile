@@ -16,6 +16,7 @@ import {
     repositoryRoute,
     repositoryTitle,
     searchOf,
+    tagImage,
     tagRoute,
 } from './browse'
 
@@ -118,5 +119,15 @@ describe('plainText', () => {
 describe('pageFailureStatus', () => {
     it.each([[400, 404], [404, 404], [500, 502], [undefined, 502]])('maps %s to %i', (status, page) => {
         expect(pageFailureStatus(status)).toBe(page)
+    })
+})
+
+describe('tagImage', () => {
+    it('takes the image, then the first of the gallery, then the thumbnail', () => {
+        const one = {url: 'https://example.com/one.png', description: null}
+        expect(tagImage({image: 'https://example.com/plain.png', images: [], thumbnail: null})).toBe('https://example.com/plain.png')
+        expect(tagImage({image: null, images: [one], thumbnail: 'https://example.com/logo.png'})).toBe(one.url)
+        expect(tagImage({image: null, images: [], thumbnail: 'https://example.com/logo.png'})).toBe('https://example.com/logo.png')
+        expect(tagImage({image: null, images: [], thumbnail: null})).toBeNull()
     })
 })
